@@ -35,7 +35,7 @@ final class InstallerTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['storage/owner-password', 'storage/setup-failures.json', 'storage/signature.html', 'config.php'] as $file) {
+        foreach (['storage/owner-password', 'storage/setup-failures.json', 'storage/signature.html', 'storage/setup-code.txt', 'config.php'] as $file) {
             @unlink($this->dir . '/' . $file);
         }
         @rmdir($this->storage);
@@ -75,6 +75,10 @@ final class InstallerTest extends TestCase
             'access' => 'draft', 'public_url' => 'https://estafette.example.com/', 'owner_password' => 'correct horse battery',
             'owner_password_again' => 'correct horse battery',
         ];
+        if (!array_key_exists('setup_code', $form)) {
+            @mkdir($this->storage, 0700, true);
+            $form['setup_code'] = Installer::setupCode($this->storage);
+        }
 
         return $this->installer()->handle(new Request('POST', '/setup', ['Accept-Language' => $lang], [], $form), 'https://estafette.example.com');
     }
@@ -106,9 +110,34 @@ final class InstallerTest extends TestCase
         self::assertSame('fr', $config->get('language'));
         self::assertTrue((new OwnerPassword($this->storage . '/owner-password'))->verify('correct horse battery'));
 
+        self::assertFileDoesNotExist($this->storage . '/setup-code.txt');
+
         // Once installed, the page is gone.
         self::assertSame(404, $this->installer()->handle(new Request('GET', '/setup'), 'https://estafette.example.com')->status);
         self::assertSame(404, $this->post([])->status);
+    }
+
+    public function testRequiresTheCodeFromTheStorageFolder(): void
+    {
+        $page = $this->installer()->handle(new Request('GET', '/setup'), 'https://estafette.example.com');
+        self::assertStringContainsString('setup-code.txt', $page->body);
+        $code = (string) file_get_contents($this->storage . '/setup-code.txt');
+        self::assertMatchesRegularExpression('/^[A-Z2-9]{4}-[A-Z2-9]{4}\n$/', $code);
+        self::assertSame('0600', substr(sprintf('%o', fileperms($this->storage . '/setup-code.txt')), -4));
+        self::assertSame(trim($code), Installer::setupCode($this->storage), 'the code stays the same until installed');
+
+        foreach (['', 'AAAA-AAAA'] as $wrong) {
+            $refused = $this->post(['setup_code' => $wrong]);
+            self::assertSame(400, $refused->status);
+            self::assertStringContainsString('Wrong installation code', $refused->body);
+        }
+        self::assertSame([], $this->logins, 'the mailbox is never tried without the code');
+        self::assertFileDoesNotExist($this->config);
+
+        // Typed in lower case, without the dash: accepted.
+        $done = $this->post(['setup_code' => strtolower(str_replace('-', '', trim($code)))]);
+        self::assertSame(200, $done->status);
+        self::assertFileExists($this->config);
     }
 
     public function testRefusesAWrongMailboxPasswordAndWritesNothing(): void

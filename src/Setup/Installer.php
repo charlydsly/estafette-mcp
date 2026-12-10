@@ -65,6 +65,12 @@ final class Installer
             'email' => '', 'name' => '', 'host' => '', 'port' => '993', 'encryption' => 'ssl', 'username' => '',
             'timezone' => 'Europe/Paris', 'language' => $lang, 'access' => 'draft', 'public_url' => $publicUrl, 'signature' => '',
         ];
+        // Proof that the visitor controls the hosting: a code written in a file
+        // only the owner can open (file manager, FTP or shell).
+        $code = self::setupCode($this->storagePath);
+        if ($code === '') {
+            return $this->page($lang, $values, [], 'storage');
+        }
         if ($request->method !== 'POST') {
             return $this->page($lang, $values);
         }
@@ -76,6 +82,12 @@ final class Installer
         $values['port'] = $values['port'] === '' ? '993' : $values['port'];
         if ($this->failures() >= self::MAX_FAILURES_PER_HOUR) {
             return $this->page($lang, $values, [], 'blocked');
+        }
+        $given = strtoupper((string) preg_replace('/[^a-z0-9]/i', '', (string) $request->input('setup_code')));
+        if ($code === '' || !hash_equals(str_replace('-', '', $code), $given)) {
+            $this->recordFailure();
+
+            return $this->page($lang, $values, ['setup_code' => 'setup_code']);
         }
         $errors = $this->validate($values, (string) $request->input('mailbox_password'), (string) $request->input('owner_password'), (string) $request->input('owner_password_again'));
         if ($errors !== []) {
@@ -135,6 +147,7 @@ final class Installer
         if (!ConfigWriter::write($this->configPath, $config)) {
             return $this->page($lang, $values, [], 'write_failed');
         }
+        @unlink($this->storagePath . '/' . self::CODE_FILE);
 
         return $this->done($lang, rtrim($values['public_url'], '/') . '/mcp', $host);
     }
@@ -189,6 +202,33 @@ final class Installer
         return $errors;
     }
 
+    public const CODE_FILE = 'setup-code.txt';
+
+    /**
+     * The installation code, created on first use in storage/setup-code.txt
+     * (mode 0600). Empty when it cannot be written.
+     */
+    public static function setupCode(string $storagePath): string
+    {
+        $file = $storagePath . '/' . self::CODE_FILE;
+        if (is_file($file)) {
+            $code = strtoupper(trim((string) file_get_contents($file)));
+            if (preg_match('/^[A-Z2-9]{4}-[A-Z2-9]{4}$/', $code) === 1) {
+                return $code;
+            }
+        }
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($i = 0; $i < 8; $i++) {
+            $code .= ($i === 4 ? '-' : '') . $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+        $old = umask(0077);
+        $ok = @file_put_contents($file, $code . "\n", LOCK_EX);
+        umask($old);
+
+        return $ok === false ? '' : $code;
+    }
+
     private function failures(): int
     {
         $file = $this->storagePath . '/setup-failures.json';
@@ -211,6 +251,9 @@ final class Installer
     private const TEXT = [
         'en' => [
             'title' => 'Install Estafette',
+            'proof' => 'Installation code', 'setup_code' => 'Code from the storage/setup-code.txt file',
+            'proof_hint' => 'To prove the hosting is yours, open the file estafette/storage/setup-code.txt in your host\'s file manager (or run "php bin/estafette setup-code") and copy the code here.',
+            'err_setup_code' => 'Wrong installation code. Copy it again from storage/setup-code.txt.',
             'intro' => 'Connect your mailbox. The connection is tested before anything is saved. This page disappears once Estafette is installed.',
             'mailbox' => 'Mailbox', 'email' => 'Email address', 'name' => 'Your name, as recipients see it', 'host' => 'IMAP server (empty: found automatically)',
             'port' => 'Port', 'encryption' => 'Encryption', 'username' => 'IMAP username (empty: the email address)', 'mailbox_password' => 'Mailbox password',
@@ -241,6 +284,9 @@ final class Installer
         ],
         'fr' => [
             'title' => 'Installer Estafette',
+            'proof' => 'Code d’installation', 'setup_code' => 'Code du fichier storage/setup-code.txt',
+            'proof_hint' => 'Pour prouver que l’hébergement est à vous, ouvrez le fichier estafette/storage/setup-code.txt dans le gestionnaire de fichiers de votre hébergeur (ou lancez « php bin/estafette setup-code ») et copiez le code ici.',
+            'err_setup_code' => 'Code d’installation incorrect. Recopiez-le depuis storage/setup-code.txt.',
             'intro' => 'Connectez votre boîte mail. La connexion est testée avant tout enregistrement. Cette page disparaît une fois Estafette installé.',
             'mailbox' => 'Boîte mail', 'email' => 'Adresse mail', 'name' => 'Votre nom, tel que les destinataires le voient', 'host' => 'Serveur IMAP (vide : trouvé automatiquement)',
             'port' => 'Port', 'encryption' => 'Chiffrement', 'username' => 'Identifiant IMAP (vide : l’adresse mail)', 'mailbox_password' => 'Mot de passe de la boîte',
@@ -318,6 +364,8 @@ final class Installer
             $body .= '<p class="alert">' . $e($t['err_imap_failed']) . '<br><small>' . $e($detail) . '</small></p>';
         }
         $body .= '<form method="post" action="setup" autocomplete="off">'
+            . '<h2>' . $e($t['proof']) . '</h2><p class="hint">' . $e($t['proof_hint']) . '</p>'
+            . $field('setup_code', 'text', 'required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH"')
             . '<h2>' . $e($t['mailbox']) . '</h2>'
             . $field('email', 'email', 'required autocomplete="email"')
             . $field('name')
@@ -398,7 +446,7 @@ final class Installer
             h1{font-size:1.4rem;margin:0 0 .5rem}h2{font-size:1rem;margin:1.75rem 0 .25rem;text-transform:uppercase;letter-spacing:.06em;color:#5c5c58}
             label{display:block;margin-top:.9rem;font-weight:600;font-size:.92rem}input,select{width:100%;box-sizing:border-box;padding:.6rem;margin-top:.3rem;font:inherit;border:1px solid #c9c9c4;border-radius:8px;background:#fff}
             .row{display:flex;gap:.75rem}.row>div{flex:1}.error{display:block;color:#8a1c1c;font-size:.85rem;margin-top:.25rem}
-            .alert{background:#fdeaea;color:#8a1c1c;padding:.75rem;border-radius:8px}.url{font:600 1rem ui-monospace,monospace;background:#f4f4f2;padding:.75rem;border-radius:8px;word-break:break-all}
+            .hint{color:#55554f;font-size:.9rem}.alert{background:#fdeaea;color:#8a1c1c;padding:.75rem;border-radius:8px}.url{font:600 1rem ui-monospace,monospace;background:#f4f4f2;padding:.75rem;border-radius:8px;word-break:break-all}
             button{margin-top:1.5rem;width:100%;padding:.8rem;font:inherit;font-weight:600;border:0;border-radius:8px;background:#1d1d1b;color:#fff;cursor:pointer}
             .checks{list-style:none;padding:0;margin:.5rem 0;font-size:.92rem}.checks .ko{color:#8a1c1c;font-weight:600}
             textarea{width:100%;box-sizing:border-box;padding:.6rem;margin-top:.3rem;font:13px ui-monospace,monospace;border:1px solid #c9c9c4;border-radius:8px}

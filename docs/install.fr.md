@@ -29,13 +29,14 @@ Les noms de menu changent d'un panneau à l'autre : cherchez le plus proche.
 4. **Déposez Estafette** (3 minutes environ). Téléchargez `estafette-x.y.z.zip` depuis les [versions publiées](https://github.com/charlydsly/estafette-mcp/releases). Dans le *Gestionnaire de fichiers* du panneau, déposez-le dans votre dossier personnel (celui qui contient `public_html`) et décompressez-le. Vous obtenez un dossier `estafette`.
 5. **Ouvrez tout de suite la page d'installation** (5 minutes environ) : `https://estafette.example.com/setup`.
    - Le haut de la page vérifie votre hébergement. Corrigez ce qui est marqué ✗ avant de continuer.
+   - **Code d'installation** : dans le *Gestionnaire de fichiers*, ouvrez le fichier `estafette/storage/setup-code.txt` (il apparaît quand vous ouvrez la page) et copiez le code dans le premier champ. Cela prouve que l'hébergement est à vous : personne d'autre ne peut installer Estafette à votre place.
    - Saisissez votre adresse mail et son mot de passe. Les serveurs mail sont trouvés automatiquement ; sinon, ouvrez *Réglages des serveurs* et indiquez ce que votre hébergeur appelle « serveur IMAP » ou « serveur entrant ».
    - Choisissez ce que les agents ont le droit de faire. Le réglage par défaut, *lire, trier et préparer des brouillons*, n'envoie jamais rien tout seul.
    - Choisissez un **mot de passe Estafette** : 12 caractères minimum, différent de celui de la boîte. Vous le taperez pour autoriser ChatGPT ou Claude.
    - Facultatif : collez le code HTML de votre signature.
    - Cliquez sur **Installer**. La connexion à votre boîte est testée avant tout enregistrement. La page disparaît ensuite définitivement.
 
-   Faites cette étape juste après le dépôt : tant qu'elle n'est pas faite, quelqu'un qui trouverait l'adresse pourrait y installer sa propre boîte. Rien de vous ne serait exposé, mais il faudrait supprimer `config.php` et recommencer.
+   Pas de gestionnaire de fichiers ? Si votre hébergeur propose un terminal, `php bin/estafette setup-code` affiche le même code.
 6. **Facultatif : alertes « nouveau mail »** (2 minutes). La dernière page affiche une commande. Panneau : *Tâches Cron*, « Une fois par minute », collez la commande. Voir [events.fr.md](events.fr.md).
 7. **Connectez votre agent** : voir [Connecter votre agent](#connecter-votre-agent).
 
