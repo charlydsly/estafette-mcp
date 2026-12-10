@@ -18,7 +18,7 @@ final class Guide
             . '<p class="es-guide__pick">' . Html::e($lang->t('guide.pick')) . '</p><div class="es-agents">';
         foreach (['chatgpt' => 'ChatGPT', 'claude' => 'Claude', 'other' => $lang->t('guide.other')] as $key => $label) {
             $html .= '<details class="es-agent" name="es-agent"' . ($key === 'chatgpt' ? ' open' : '') . '><summary class="es-agent__name">' . Html::e($label) . '</summary><ol class="es-agent__steps">';
-            foreach ($lang->list('guide.' . $key) as $step) {
+            foreach ($lang->list('guide.' . ($key === 'other' ? 'other_steps' : $key)) as $step) {
                 $html .= '<li>' . Html::e($step) . '</li>';
             }
             $html .= '</ol></details>';

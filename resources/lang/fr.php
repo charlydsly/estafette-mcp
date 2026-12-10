@@ -172,6 +172,12 @@ return [
         'Claude ouvre une page d’Estafette : tapez votre mot de passe Estafette et choisissez Autoriser.',
         'Avec les offres Team et Enterprise, c’est un propriétaire qui l’ajoute dans Paramètres de l’organisation, Connecteurs.',
     ],
+    'guide.other_steps' => [
+        'Dans votre agent, cherchez « serveur MCP », « connecteur » ou « intégration », de type distant (HTTP).',
+        'Collez l’adresse ci-dessus et choisissez l’authentification OAuth si on vous le demande.',
+        'Une page d’Estafette s’ouvre : tapez votre mot de passe Estafette et choisissez Autoriser.',
+        'Pour Claude Code : claude mcp add --transport http estafette <adresse>, puis /mcp.',
+    ],
     'guide.cron_title' => 'Facultatif : alertes « nouveau mail »',
     'guide.cron_text' => 'Pour que votre agent soit prévenu dès qu’un mail arrive, ajoutez une tâche cron qui tourne chaque minute avec cette commande.',
     'guide.cron_steps' => 'Avec cPanel : ouvrez Tâches Cron, choisissez « Une fois par minute (* * * * *) », collez la commande et ajoutez-la.',
