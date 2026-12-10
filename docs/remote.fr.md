@@ -16,7 +16,9 @@ Installé sur un serveur, Estafette donne à votre boîte mail une adresse MCP c
 2. **https** : vérifiez que le sous-domaine a un certificat (cPanel *État SSL/TLS*, AutoSSL ou Let's Encrypt). Attendez que `https://estafette.example.com` s'ouvre sans avertissement.
 3. **Version de PHP** : dans *Sélectionner une version de PHP* ou *MultiPHP Manager*, choisissez 8.2 ou plus pour le sous-domaine et vérifiez que `pdo_sqlite` est activé.
 4. **Fichiers** : téléchargez `estafette-x.y.z.zip` depuis les [versions publiées](https://github.com/charlydsly/estafette-mcp/releases), déposez-le dans votre dossier personnel avec le *Gestionnaire de fichiers* et décompressez-le. Vous obtenez un dossier `estafette/` dont le `public/` correspond à l'étape 1.
-5. **Configuration** : ouvrez le *Terminal* de cPanel (ou connectez-vous en SSH) et lancez :
+5. **Configuration sans terminal** : juste après la décompression, ouvrez `https://estafette.example.com/setup`. Renseignez les réglages de la boîte, l'adresse publique et un mot de passe Estafette (celui que vous taperez pour autoriser un agent). La connexion à la boîte est testée avant tout enregistrement, puis la page disparaît définitivement et affiche l'adresse à donner à votre agent. Faites-le tout de suite : tant que ce n'est pas fait, quelqu'un qui trouverait l'adresse pourrait y installer sa propre boîte (rien de vous ne serait exposé, mais il faudrait supprimer `config.php` et recommencer).
+
+   **Ou avec un terminal** : ouvrez le *Terminal* de cPanel (ou connectez-vous en SSH) et lancez :
 
    ```bash
    cd ~/estafette
