@@ -4,12 +4,12 @@
 
 Estafette can **read** an IMAP mailbox (folders, list, search, read, conversations), **sort** it (mark, move, create folders, Trash) and **write** (new email, reply, forward, draft), with your HTML signature added automatically. By default nothing is sent: the agent prepares drafts, which you send from your mail app. Reading does not mark a message as read, and nothing is ever deleted permanently.
 
-At this stage the MCP server runs locally (stdio): it plugs into Claude Code, Claude Desktop or an IDE. Remote access for ChatGPT and claude.ai (HTTP + OAuth) comes in phase 3.
+This page runs the MCP server locally (stdio): it plugs into Claude Code, Claude Desktop or an IDE. To connect ChatGPT or claude.ai, install Estafette on a server: see [Remote access](remote.md).
 
 ## Requirements
 
 - PHP 8.2 or newer on the command line, with the `mbstring`, `openssl` and `iconv` extensions (available almost everywhere).
-- Composer, during the preview (ready-to-use archives come with phase 3).
+- Composer (or the ready-to-use archive described in [Remote access](remote.md)).
 - Your mailbox's IMAP server (often `mail.your-domain.com`, port 993) and its password.
 
 On a Mac: `brew install php composer`. On shared hosting with SSH access, PHP and Composer are usually already installed.

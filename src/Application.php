@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 namespace Estafette;
 
+use Estafette\Http\HttpApp;
+use Estafette\Http\McpEndpoint;
+use Estafette\OAuth\AuthorizationServer;
+use Estafette\OAuth\ConsentPage;
+use Estafette\OAuth\HttpsMetadataFetcher;
+use Estafette\OAuth\MetadataFetcher;
+use Estafette\OAuth\OwnerPassword;
+use Estafette\OAuth\Store;
 use Estafette\Imap\ImapClient;
 use Estafette\Mail\Mailbox;
 use Estafette\Mail\MailboxSettings;
@@ -34,7 +42,7 @@ use Estafette\Tools\TrashMessages;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '0.1.0-alpha';
+    public const VERSION = '0.2.0-alpha';
 
     /**
      * What the agent may do, chosen at installation. Each level includes the
@@ -96,7 +104,9 @@ final class Application
 
     public function storagePath(): string
     {
-        return (string) $this->config->get('storage_path', dirname(__DIR__) . '/storage');
+        $env = getenv('ESTAFETTE_STORAGE');
+
+        return (string) $this->config->get('storage_path', is_string($env) && $env !== '' ? $env : dirname(__DIR__) . '/storage');
     }
 
     public function signature(): Signature
@@ -218,5 +228,70 @@ final class Application
     public function server(?\Closure $logger = null): Server
     {
         return new Server(self::NAME, self::VERSION, $this->instructions(), $this->tools(), $logger);
+    }
+
+    // Remote access (HTTP + OAuth) ---------------------------------------
+
+    /** The public address of the installation, e.g. https://estafette.example.com. */
+    public function publicUrl(): string
+    {
+        $url = $this->config->get('public_url');
+        if (!is_string($url) || $url === '') {
+            throw new \RuntimeException('Missing setting: public_url (the https address of this installation).');
+        }
+        $parts = parse_url($url);
+        $local = in_array($parts['host'] ?? '', ['localhost', '127.0.0.1'], true);
+        if (!isset($parts['scheme'], $parts['host']) || ($parts['scheme'] !== 'https' && !($parts['scheme'] === 'http' && $local))) {
+            throw new \RuntimeException('public_url must start with https:// (http is allowed for localhost only).');
+        }
+
+        return AuthorizationServer::canonical($url);
+    }
+
+    public function oauthStore(): Store
+    {
+        return new Store($this->storagePath() . '/estafette.sqlite');
+    }
+
+    public function ownerPassword(): OwnerPassword
+    {
+        return new OwnerPassword($this->storagePath() . '/owner-password');
+    }
+
+    /** Random key that signs the consent form; created on first use. */
+    public function secretKey(): string
+    {
+        $path = $this->storagePath() . '/secret.key';
+        if (!is_file($path)) {
+            if (!is_dir(dirname($path))) {
+                mkdir(dirname($path), 0700, true);
+            }
+            $old = umask(0077);
+            file_put_contents($path, bin2hex(random_bytes(32)), LOCK_EX);
+            umask($old);
+        }
+
+        return trim((string) file_get_contents($path));
+    }
+
+    public function authorizationServer(?MetadataFetcher $fetcher = null): AuthorizationServer
+    {
+        return new AuthorizationServer(
+            $this->oauthStore(),
+            $this->publicUrl(),
+            $this->ownerPassword(),
+            $this->secretKey(),
+            new ConsentPage($this->config->email(), $this->access(), $this->language()),
+            $fetcher ?? new HttpsMetadataFetcher(),
+        );
+    }
+
+    public function httpApp(?\Closure $logger = null, ?MetadataFetcher $fetcher = null): HttpApp
+    {
+        return new HttpApp(
+            $this->authorizationServer($fetcher),
+            new McpEndpoint(fn (): Server => $this->server($logger)),
+            $logger,
+        );
     }
 }

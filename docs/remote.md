@@ -1,0 +1,85 @@
+# Remote access: ChatGPT, Claude and other agents (preview)
+
+[Version française](remote.fr.md)
+
+Installed on a server, Estafette gives your mailbox an MCP address such as `https://estafette.example.com/mcp`. You paste it into ChatGPT, claude.ai or any agent that supports remote MCP servers. The first time, the agent opens an Estafette page where you approve it with **your Estafette password** (not your mailbox password). The agent then receives a token that only works on your Estafette.
+
+## What you need
+
+- A subdomain with https, for example `estafette.example.com`. A dedicated subdomain is the simplest: everything then sits at the root, where agents look for it.
+- PHP 8.2 or newer with the `mbstring`, `openssl`, `iconv` and `pdo_sqlite` extensions (standard on most hosts).
+- Your mailbox's IMAP server and its password, typed once in a terminal on the server.
+
+## Option A: shared hosting (cPanel, for example o2switch)
+
+1. **Subdomain**: in cPanel, open *Domains* (or *Subdomains*) and create `estafette.example.com` with the document root `estafette/public` (outside `public_html`).
+2. **https**: make sure the subdomain has a certificate (cPanel *SSL/TLS Status*, AutoSSL or Let's Encrypt). Wait until `https://estafette.example.com` opens without a warning.
+3. **PHP version**: in *Select PHP Version* or *MultiPHP Manager*, choose 8.2 or newer for the subdomain and check that `pdo_sqlite` is enabled.
+4. **Files**: download `estafette-x.y.z.zip` from the [releases](https://github.com/charlydsly/estafette-mcp/releases), upload it to your home folder with the *File Manager* and extract it. You get an `estafette/` folder whose `public/` matches step 1.
+5. **Configuration**: open cPanel's *Terminal* (or connect over SSH) and run:
+
+   ```bash
+   cd ~/estafette
+   php bin/estafette init        # mailbox settings; answer the "public https address" question with https://estafette.example.com
+   php bin/estafette check       # tests IMAP, SMTP and remote access
+   php bin/estafette password    # the password you will type to approve an agent
+   php bin/estafette url         # the address to give your agent
+   ```
+
+   If the terminal command is `php` in an older version, use the one your host names, such as `/usr/local/bin/php82` or `ea-php82`.
+
+The `config.php` file and the `storage/` folder stay outside the web root and are never served.
+
+## Option B: VPS or cloud with Docker
+
+On a server with Docker and a domain pointing to it:
+
+```bash
+git clone https://github.com/charlydsly/estafette-mcp.git
+cd estafette-mcp/docker
+cp compose.example.yml compose.yml      # replace estafette.example.com with your domain
+docker compose build
+docker compose run --rm --user www-data estafette php bin/estafette init
+docker compose run --rm --user www-data estafette php bin/estafette password
+docker compose up -d
+```
+
+Caddy gets the https certificate on its own. The configuration and the data live in the `estafette-data` volume (`/data` in the container).
+
+## Connect your agent
+
+The address is the one shown by `php bin/estafette url`, ending in `/mcp`.
+
+**ChatGPT** (developer mode, depending on your plan): open *Plugins*, select **+**, then **Add custom MCP server**. Enter a name (Estafette), the address, and choose **OAuth** authentication. Confirm, create the plugin, install it, then use it in a conversation. ChatGPT asks for confirmation before each tool that changes the mailbox.
+
+**Claude** (claude.ai, Desktop and mobile): open *Customize > Connectors*, select **Add custom connector**, enter the address and add it. If the dialog offers a choice of OAuth client, keep **Use Claude's published identity**. On Team and Enterprise plans, an Owner adds it in *Organization settings > Connectors*.
+
+**Claude Code**: `claude mcp add --transport http estafette https://estafette.example.com/mcp`, then `/mcp` to sign in.
+
+In each case a page opens: it shows which app is asking, the mailbox and what the agent will be allowed to do. Type your Estafette password and choose **Allow**.
+
+## Manage connected agents
+
+```bash
+php bin/estafette connections        # who is connected
+php bin/estafette revoke <id>        # disconnect one agent
+php bin/estafette revoke all         # disconnect everything
+php bin/estafette unlock             # after too many wrong passwords
+```
+
+What an agent may do is set by `access` in `config.php` (read, draft, send, delete), for every agent.
+
+## Security
+
+- Two different passwords: the **mailbox password** stays in `config.php` on your server; the **Estafette password** only approves new agents. Only its hash is stored.
+- OAuth 2.1 with PKCE, tokens bound to your Estafette address, valid one hour and renewed automatically. A renewal token that is used twice disconnects the agent (sign of a copy).
+- Five wrong passwords from the same address block the page for 15 minutes; twenty in an hour block it for everyone until `php bin/estafette unlock`.
+- Tokens and codes are stored hashed in `storage/estafette.sqlite`: a copy of this file opens nothing.
+- The consent page has no JavaScript and cannot be shown inside another site.
+
+## Technical details
+
+- MCP endpoint: `POST /mcp` (Streamable HTTP, protocol 2026-07-28, also answers 2025-03-26 to 2025-11-25 clients). Stateless: no session, no SSE stream.
+- Discovery: `/.well-known/oauth-protected-resource/mcp` (RFC 9728) and `/.well-known/oauth-authorization-server` (RFC 8414).
+- Clients: Client ID Metadata Documents (`client_id_metadata_document_supported`) and Dynamic Client Registration (`/register`). Loopback redirects (Claude Code) match on any port.
+- Issuer returned in the authorization response (RFC 9207), resource indicators (RFC 8707), revocation at `/revoke` (RFC 7009).

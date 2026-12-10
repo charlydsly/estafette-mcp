@@ -4,7 +4,7 @@
 
 [Lire en français](README.fr.md)
 
-> **Status: pre-release.** Phases 1 and 2 of the [roadmap](ROADMAP.md) are in progress: from a local agent (Claude Code, Claude Desktop), Estafette can already read and sort any IMAP mailbox, and write drafts, replies and emails with your HTML signature. It is not ready for everyday use yet. To try it: [docs/try-it.md](docs/try-it.md).
+> **Status: pre-release.** Phases 1 to 3 of the [roadmap](ROADMAP.md) are in progress: Estafette can already read and sort any IMAP mailbox, and write drafts, replies and emails with your HTML signature, from a local agent (Claude Code, Claude Desktop) or, installed on a server, from ChatGPT and claude.ai over OAuth. It is not ready for everyday use yet. To try it: [docs/try-it.md](docs/try-it.md) (local) and [docs/remote.md](docs/remote.md) (server).
 
 ---
 

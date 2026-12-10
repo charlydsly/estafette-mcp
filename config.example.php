@@ -38,6 +38,9 @@ return [
         // 'host' => 'smtp.example.com',
         // 'username' => '…', 'password' => '…' (or ESTAFETTE_SMTP_PASSWORD)
     ],
+    // Remote access for ChatGPT, Claude… (https address of this installation, without /mcp).
+    // Accès à distance pour ChatGPT, Claude… (adresse https de l'installation, sans /mcp).
+    // 'public_url' => 'https://estafette.example.com',
     // HTML signature (install with "php bin/estafette signature file.html").
     // 'signature' => __DIR__ . '/storage/signature.html',
     'limits' => [

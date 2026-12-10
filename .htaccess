@@ -1,0 +1,14 @@
+# Safety net: if the document root points here instead of public/,
+# nothing of the installation (config.php, storage/) can be downloaded.
+# Filet de sécurité : si la racine du site pointe ici au lieu de public/,
+# rien de l'installation (config.php, storage/) n'est téléchargeable.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>
+<FilesMatch "^(config\.php|.*\.sqlite|.*\.key|owner-password|composer\.(json|lock))$">
+    Require all denied
+</FilesMatch>

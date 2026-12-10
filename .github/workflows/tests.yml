@@ -32,7 +32,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, openssl, iconv
+          extensions: mbstring, openssl, iconv, pdo_sqlite, curl
           coverage: none
       - run: composer install --no-interaction --no-progress
       - name: Wait for the IMAP server
@@ -47,3 +47,20 @@ jobs:
           ESTAFETTE_TEST_IMAP_HOST: 127.0.0.1
           ESTAFETTE_TEST_IMAP_PORT: '3143'
           ESTAFETTE_TEST_SMTP_PORT: '3025'
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t estafette .
+      - name: Smoke test of the image
+        run: |
+          mkdir -p data
+          cat > data/config.php <<'PHP'
+          <?php return ['account' => ['email' => 'you@example.com'], 'imap' => ['host' => 'mail.example.com'], 'public_url' => 'http://localhost:8080'];
+          PHP
+          docker run -d --name est -p 8080:80 -v "$PWD/data/config.php:/data/config.php:ro" estafette
+          for i in $(seq 1 20); do curl -fsS http://localhost:8080/.well-known/oauth-protected-resource/mcp && break; sleep 1; done
+          echo
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8080/mcp -H 'Content-Type: application/json' -d '{}')" = 401
+          docker exec est php bin/estafette version

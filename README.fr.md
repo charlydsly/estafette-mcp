@@ -4,7 +4,7 @@
 
 [Read in English](README.md)
 
-> **Statut : préversion.** Les étapes 1 et 2 de la [feuille de route](ROADMAP.fr.md) sont en cours : depuis un agent local (Claude Code, Claude Desktop), Estafette sait déjà lire et trier n'importe quelle boîte IMAP, et rédiger brouillons, réponses et mails avec votre signature HTML. Ce n'est pas encore prêt pour un usage quotidien. Pour l'essayer : [docs/try-it.fr.md](docs/try-it.fr.md).
+> **Statut : préversion.** Les étapes 1 à 3 de la [feuille de route](ROADMAP.fr.md) sont en cours : Estafette sait déjà lire et trier n'importe quelle boîte IMAP, et rédiger brouillons, réponses et mails avec votre signature HTML, depuis un agent local (Claude Code, Claude Desktop) ou, installé sur un serveur, depuis ChatGPT et claude.ai via OAuth. Ce n'est pas encore prêt pour un usage quotidien. Pour l'essayer : [docs/try-it.fr.md](docs/try-it.fr.md) (en local) et [docs/remote.fr.md](docs/remote.fr.md) (sur un serveur).
 
 ---
 

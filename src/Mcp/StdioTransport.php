@@ -8,8 +8,8 @@ namespace Estafette\Mcp;
  * MCP over stdio: one JSON-RPC message per line on stdin and stdout.
  * Anything else (logs) goes to stderr, never to stdout.
  *
- * Used for local clients (Claude Code, Claude Desktop, IDEs). The HTTP
- * transport for remote agents arrives in phase 3.
+ * Used for local clients (Claude Code, Claude Desktop, IDEs). Remote agents
+ * use the HTTP transport (src/Http/McpEndpoint.php).
  */
 final class StdioTransport
 {
