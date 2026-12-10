@@ -28,16 +28,16 @@ Les noms de menu changent d'un panneau à l'autre : cherchez le plus proche.
 3. **Choisissez PHP 8.2 ou plus** (1 minute). Panneau : *Sélectionner une version de PHP*, *MultiPHP Manager* ou *Réglages PHP*. Vérifiez que l'extension `pdo_sqlite` est activée (elle l'est en général).
 4. **Déposez Estafette** (3 minutes environ). Téléchargez `estafette-x.y.z.zip` depuis les [versions publiées](https://github.com/charlydsly/estafette-mcp/releases). Dans le *Gestionnaire de fichiers* du panneau, déposez-le dans votre dossier personnel (celui qui contient `public_html`) et décompressez-le. Vous obtenez un dossier `estafette`.
 5. **Ouvrez tout de suite la page d'installation** (5 minutes environ) : `https://estafette.example.com/setup`.
-   - Le haut de la page vérifie votre hébergement. Corrigez ce qui est marqué ✗ avant de continuer.
+   - La première page vérifie votre hébergement. Corrigez ce qui est marqué ✗ avant de continuer, puis cliquez sur **Commencer**. L'installation se fait ensuite étape par étape, avec la liste des étapes à gauche.
    - **Code d'installation** : dans le *Gestionnaire de fichiers*, ouvrez le fichier `estafette/storage/setup-code.txt` (il apparaît quand vous ouvrez la page) et copiez le code dans le premier champ. Cela prouve que l'hébergement est à vous : personne d'autre ne peut installer Estafette à votre place.
-   - Saisissez votre adresse mail et son mot de passe. Les serveurs mail sont trouvés automatiquement ; sinon, ouvrez *Réglages des serveurs* et indiquez ce que votre hébergeur appelle « serveur IMAP » ou « serveur entrant ».
-   - Choisissez ce que les agents ont le droit de faire. Le réglage par défaut, *lire, trier et préparer des brouillons*, n'envoie jamais rien tout seul.
+   - Saisissez votre adresse mail et son mot de passe. Les serveurs mail sont trouvés automatiquement ; sinon, ouvrez *Je veux régler les serveurs moi-même* et indiquez ce que votre hébergeur appelle « serveur IMAP » ou « serveur entrant ».
+   - Choisissez ce que les agents ont le droit de faire avec le curseur (4 niveaux, chacun s'ajoute au précédent). Le niveau recommandé, *lire, trier et préparer des brouillons*, n'envoie jamais rien tout seul.
    - Choisissez un **mot de passe Estafette** : 12 caractères minimum, différent de celui de la boîte. Vous le taperez pour autoriser ChatGPT ou Claude.
-   - Facultatif : collez le code HTML de votre signature.
-   - Cliquez sur **Installer**. La connexion à votre boîte est testée avant tout enregistrement. La page disparaît ensuite définitivement.
+   - Facultatif : déposez le fichier `.html` de votre signature, ou collez son code HTML. Choisissez la langue et le fuseau horaire de vos mails.
+   - Cliquez sur **Installer Estafette**. La connexion à votre boîte est testée avant tout enregistrement. La dernière page donne l'adresse à coller dans votre agent, avec les étapes pour ChatGPT, Claude et les autres agents. La page d'installation se verrouille ensuite définitivement ; tout reste disponible dans les réglages (`/settings`).
 
    Pas de gestionnaire de fichiers ? Si votre hébergeur propose un terminal, `php bin/estafette setup-code` affiche le même code.
-6. **Facultatif : alertes « nouveau mail »** (2 minutes). La dernière page affiche une commande. Panneau : *Tâches Cron*, « Une fois par minute », collez la commande. Voir [events.fr.md](events.fr.md).
+6. **Facultatif : alertes « nouveau mail »** (2 minutes). La dernière page (carte *Être prévenu des nouveaux mails*) affiche une commande. Panneau : *Tâches Cron*, « Une fois par minute », collez la commande. Voir [events.fr.md](events.fr.md).
 7. **Connectez votre agent** : voir [Connecter votre agent](#connecter-votre-agent).
 
 ## VPS ou cloud avec Docker

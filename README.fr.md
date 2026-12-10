@@ -4,7 +4,7 @@
 
 [Read in English](README.md)
 
-> **Statut : préversion.** Les étapes 1 à 5 de la [feuille de route](ROADMAP.fr.md) sont en cours : Estafette sait déjà lire et trier n'importe quelle boîte IMAP, et rédiger brouillons, réponses et mails avec votre signature HTML, depuis un agent local (Claude Code, Claude Desktop) ou, installé sur un serveur, depuis ChatGPT et claude.ai via OAuth. Il peut aussi prévenir votre agent quand un mail arrive ([docs/events.fr.md](docs/events.fr.md)). Ce n'est pas encore prêt pour un usage quotidien. Pour l'installer sur votre hébergement : [docs/install.fr.md](docs/install.fr.md) (environ 15 minutes, sans coder). Développeurs : [docs/try-it.fr.md](docs/try-it.fr.md) (en local) et [docs/remote.fr.md](docs/remote.fr.md) (détails serveur).
+> **Statut : préversion ([dernière version](https://github.com/charlydsly/estafette-mcp/releases)).** Les étapes 1 à 5 de la [feuille de route](ROADMAP.fr.md) sont construites et leurs critères sont en cours de vérification : Estafette sait déjà lire et trier n'importe quelle boîte IMAP, et rédiger brouillons, réponses et mails avec votre signature HTML, depuis un agent local (Claude Code, Claude Desktop) ou, installé sur un serveur, depuis ChatGPT et claude.ai via OAuth. Il peut aussi prévenir votre agent quand un mail arrive ([docs/events.fr.md](docs/events.fr.md)). Ce n'est pas encore prêt pour un usage quotidien. Pour l'installer sur votre hébergement : [docs/install.fr.md](docs/install.fr.md) (environ 15 minutes, sans coder, page d'installation guidée en français ou en anglais). Développeurs : [docs/try-it.fr.md](docs/try-it.fr.md) (en local) et [docs/remote.fr.md](docs/remote.fr.md) (détails serveur).
 
 ---
 
@@ -27,7 +27,7 @@ Toute personne dont l'adresse mail est hébergée chez un hébergeur web (cPanel
 | | Statut |
 |---|---|
 | **Hébergement** : mutualisé (cPanel, Plesk), VPS, cloud, machine locale | Mutualisé et VPS validés en premier, les autres via les bêta-testeurs |
-| **Serveurs mail** : tout serveur IMAP/SMTP standard avec TLS | Prévu |
+| **Serveurs mail** : tout serveur IMAP/SMTP standard avec TLS | Testé sur un mutualisé (cPanel), les autres via les bêta-testeurs |
 | **Agents** : ChatGPT, Claude | Testés pour la v1 |
 | **Agents** : Le Chat, Grok, Muse et autres clients MCP | Ouverts aux bêta-testeurs |
 
@@ -39,9 +39,10 @@ Guide pas à pas : [docs/install.fr.md](docs/install.fr.md).
 
 
 1. **Installez** Estafette sur votre hébergement : en déposant une archive, avec Docker, ou en demandant à votre agent de code de suivre [AGENTS.md](AGENTS.md).
-2. **Ouvrez la page d'installation** de votre propre serveur, saisissez le mot de passe de votre boîte et collez votre signature. Les réglages des serveurs sont détectés automatiquement.
-3. **Ajoutez l'URL MCP** à votre agent et autorisez-le (OAuth 2.1).
-4. **Utilisez-le** : « Classe les réponses de la semaine dans un dossier Prospects », « Prépare une réponse à Claire pour proposer jeudi », « Qu'est-ce qui est arrivé depuis hier soir ? ».
+2. **Ouvrez la page d'installation** de votre propre serveur et suivez les cinq courtes étapes : code d'installation, boîte mail, ce que les agents peuvent faire, mot de passe Estafette, signature. Les réglages des serveurs sont détectés automatiquement.
+3. **Modifiez tout plus tard** dans la page des réglages (`/settings`) : agents, niveau d'accès, signature, mots de passe, alertes « nouveau mail ».
+4. **Ajoutez l'URL MCP** à votre agent et autorisez-le (OAuth 2.1).
+5. **Utilisez-le** : « Classe les réponses de la semaine dans un dossier Prospects », « Prépare une réponse à Claire pour proposer jeudi », « Qu'est-ce qui est arrivé depuis hier soir ? ».
 
 ## Choix techniques
 
