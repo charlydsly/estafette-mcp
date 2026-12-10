@@ -13,6 +13,11 @@ declare(strict_types=1);
  *   php bin/estafette signature <file>     install the HTML signature
  *   php bin/estafette send-test [address]  send a test email (signature check)
  *   php bin/estafette mcp                  run the MCP server on stdio (local clients)
+ *   php bin/estafette password             set the password asked when an agent connects
+ *   php bin/estafette url                  show the address to give ChatGPT or Claude
+ *   php bin/estafette connections          list connected agents
+ *   php bin/estafette revoke [all|<id>]    disconnect agents
+ *   php bin/estafette unlock               lift the lock after too many wrong passwords
  */
 
 use Estafette\Application;
@@ -75,6 +80,15 @@ try {
             }
             $signature = $app->signature();
             echo $signature->isEmpty() ? "Signature: none (php bin/estafette signature <file.html>).\n" : "Signature: OK.\n";
+            if ($config->get('public_url') !== null) {
+                echo "\nRemote access: {$app->publicUrl()}/mcp\n";
+                echo '  pdo_sqlite: ' . (extension_loaded('pdo_sqlite') ? 'OK' : 'MISSING (ask your host to enable it)') . "\n";
+                echo '  Estafette password: ' . ($app->ownerPassword()->isSet() ? 'set' : 'not set (php bin/estafette password)') . "\n";
+                $app->oauthStore();
+                echo "  OAuth storage: OK\n";
+            } else {
+                echo "\nRemote access: off (add 'public_url' to config.php to connect ChatGPT or Claude).\n";
+            }
             echo "\nAll good.\n";
             exit(0);
 
@@ -157,6 +171,68 @@ try {
             (new Estafette\Mcp\StdioTransport($app->server($err)))->run();
             exit(0);
 
+        case 'password':
+            $app = new Application(Config::load());
+            echo "This password is asked on the page where you approve a new agent (ChatGPT, Claude…).\n";
+            echo "Choose a new one: not your mailbox password, at least " . Estafette\OAuth\OwnerPassword::MIN_LENGTH . " characters.\n";
+            $first = askHidden('Estafette password (hidden)');
+            $second = askHidden('Again (hidden)');
+            if ($first !== $second) {
+                $err('The two passwords differ. Nothing changed.');
+                exit(1);
+            }
+            $app->ownerPassword()->set($first);
+            echo "Password saved (only its hash is kept).\n";
+            exit(0);
+
+        case 'url':
+            $app = new Application(Config::load());
+            $url = $app->publicUrl();
+            echo "MCP server address to give your agent:\n\n  $url/mcp\n\n";
+            echo "Authentication: OAuth (the agent opens a page where you approve it with your Estafette password).\n";
+            echo "Check: $url/.well-known/oauth-protected-resource/mcp should show a JSON document.\n";
+            if (!$app->ownerPassword()->isSet()) {
+                echo "\nFirst set your Estafette password: php bin/estafette password\n";
+            }
+            exit(0);
+
+        case 'connections':
+            $app = new Application(Config::load());
+            $connections = $app->oauthStore()->connections();
+            if ($connections === []) {
+                echo "No agent is connected.\n";
+                exit(0);
+            }
+            foreach ($connections as $c) {
+                printf("%s  %-30s connected %s, last token %s\n", substr($c['family'], 0, 8), mb_substr($c['name'], 0, 30), date('Y-m-d H:i', $c['created_at']), date('Y-m-d H:i', $c['last_used']));
+            }
+            echo "\nDisconnect one with: php bin/estafette revoke <id> (or revoke all).\n";
+            exit(0);
+
+        case 'revoke':
+            $app = new Application(Config::load());
+            $store = $app->oauthStore();
+            $target = $argv[2] ?? '';
+            if ($target === 'all') {
+                $store->revokeAll();
+                echo "All agents are disconnected. They will have to be approved again.\n";
+                exit(0);
+            }
+            $matches = array_values(array_filter($store->connections(), static fn (array $c): bool => $target !== '' && str_starts_with($c['family'], $target)));
+            if (count($matches) !== 1) {
+                $err('Give the id shown by "php bin/estafette connections", or "all".');
+                exit(2);
+            }
+            $store->revokeFamily($matches[0]['family']);
+            echo "Disconnected: {$matches[0]['name']}.\n";
+            exit(0);
+
+        case 'unlock':
+            $app = new Application(Config::load());
+            $app->oauthStore()->clearEvents('login_failed');
+            echo "Login lock lifted.\n";
+            exit(0);
+
         case 'version':
         case '--version':
             echo Application::NAME . ' ' . Application::VERSION . "\n";
@@ -174,6 +250,13 @@ try {
                   php bin/estafette signature <file>     install your HTML signature
                   php bin/estafette send-test [address]  send a test email to check the signature
                   php bin/estafette mcp                  run the MCP server on stdio
+
+                Remote access (ChatGPT, Claude…):
+                  php bin/estafette password             set the password asked when an agent connects
+                  php bin/estafette url                  show the address to give your agent
+                  php bin/estafette connections          list connected agents
+                  php bin/estafette revoke [all|<id>]    disconnect agents
+                  php bin/estafette unlock               lift the lock after too many wrong passwords
 
                 TXT;
             exit($command === 'help' || $command === '--help' ? 0 : 2);
@@ -233,6 +316,12 @@ function init(Closure $err): int
 
         return 2;
     }
+    $publicUrl = ask('Public https address of this installation, for ChatGPT or Claude (leave empty for local use only)', '');
+    if ($publicUrl !== '' && !preg_match('#^https://[^/\s]+#', $publicUrl)) {
+        $err('The address must start with https://, e.g. https://estafette.example.com');
+
+        return 2;
+    }
     $password = askHidden('Mailbox password (hidden)');
     if ($password === '') {
         $err('The password cannot be empty.');
@@ -269,19 +358,19 @@ function init(Closure $err): int
         // SMTP uses the same server and password by default.
         'smtp' => ['port' => 465, 'encryption' => 'ssl'],
     ];
-    $php = "<?php\n\n// Generated by \"php bin/estafette init\". Never commit or share this file.\n\nreturn "
-        . var_export($config, true) . ";\n";
-    $old = umask(0077);
-    $written = file_put_contents($path, $php, LOCK_EX);
-    umask($old);
-    if ($written === false) {
+    if ($publicUrl !== '') {
+        $config['public_url'] = rtrim($publicUrl, '/');
+    }
+    if (!\Estafette\Setup\ConfigWriter::write($path, $config)) {
         $err("Could not write $path.");
 
         return 1;
     }
-    @chmod($path, 0600);
     echo "Saved to $path (readable by your user only).\n";
     echo "Next: php bin/estafette check\n";
+    if ($publicUrl !== '') {
+        echo "Then: php bin/estafette password (for remote access)\n";
+    }
 
     return 0;
 }

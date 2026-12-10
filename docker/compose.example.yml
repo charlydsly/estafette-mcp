@@ -1,0 +1,26 @@
+# Example for a VPS: Estafette behind Caddy, which gets the https
+# certificate on its own. Replace estafette.example.com with your domain,
+# point its DNS to the server, then: docker compose up -d
+#
+# Exemple pour un VPS : Estafette derrière Caddy, qui obtient seul le
+# certificat https. Remplacez estafette.example.com par votre domaine.
+services:
+  estafette:
+    build: ..
+    restart: unless-stopped
+    volumes:
+      - estafette-data:/data
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    command: caddy reverse-proxy --from estafette.example.com --to estafette:80
+    volumes:
+      - caddy-data:/data
+
+volumes:
+  estafette-data:
+  caddy-data:

@@ -16,6 +16,7 @@ final class Server
 {
     public const MODERN_VERSIONS = ['2026-07-28'];
     public const LEGACY_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
+    public const META_PROTOCOL_VERSION = 'io.modelcontextprotocol/protocolVersion';
 
     private const META_VERSION = 'io.modelcontextprotocol/protocolVersion';
     private const META_SERVER_INFO = 'io.modelcontextprotocol/serverInfo';
@@ -46,8 +47,12 @@ final class Server
      * @param mixed $message
      * @return array<mixed>|null
      */
-    public function handle(mixed $message): ?array
+    public function handle(mixed $message, ?string $transportVersion = null): ?array
     {
+        // Over HTTP each request is on its own: a legacy client states its version in a header.
+        if ($transportVersion !== null && in_array($transportVersion, self::LEGACY_VERSIONS, true)) {
+            $this->negotiated ??= $transportVersion;
+        }
         if (is_array($message) && array_is_list($message) && $message !== []) {
             $responses = array_values(array_filter(array_map(fn ($m) => $this->handleOne($m), $message)));
 

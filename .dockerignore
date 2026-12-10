@@ -1,0 +1,7 @@
+.git
+vendor
+storage
+dist
+config.php
+tests
+*.zip

@@ -1,0 +1,253 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Estafette\OAuth;
+
+/**
+ * Everything the authorization server remembers, in one SQLite file in
+ * storage/. Codes and tokens are kept as SHA-256 hashes only: a copy of the
+ * file gives nobody access to the mailbox.
+ */
+final class Store
+{
+    private \PDO $pdo;
+
+    public function __construct(string $path)
+    {
+        if (!extension_loaded('pdo_sqlite')) {
+            throw new \RuntimeException('The pdo_sqlite PHP extension is required for remote access.');
+        }
+        $dir = dirname($path);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0700, true);
+        }
+        $new = !is_file($path);
+        $this->pdo = new \PDO('sqlite:' . $path, null, null, [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION]);
+        if ($new) {
+            @chmod($path, 0600);
+        }
+        $this->pdo->exec('PRAGMA busy_timeout = 5000');
+        $this->migrate();
+    }
+
+    public static function hash(string $secret): string
+    {
+        return hash('sha256', $secret);
+    }
+
+    private function migrate(): void
+    {
+        $this->pdo->exec(<<<'SQL'
+            CREATE TABLE IF NOT EXISTS clients (
+                client_id TEXT PRIMARY KEY,
+                secret_hash TEXT,
+                name TEXT NOT NULL,
+                redirect_uris TEXT NOT NULL,
+                auth_method TEXT NOT NULL,
+                source TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER
+            );
+            CREATE TABLE IF NOT EXISTS codes (
+                code_hash TEXT PRIMARY KEY,
+                client_id TEXT NOT NULL,
+                redirect_uri TEXT NOT NULL,
+                challenge TEXT NOT NULL,
+                resource TEXT NOT NULL,
+                scope TEXT NOT NULL,
+                expires_at INTEGER NOT NULL,
+                used INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE TABLE IF NOT EXISTS tokens (
+                token_hash TEXT PRIMARY KEY,
+                kind TEXT NOT NULL,
+                client_id TEXT NOT NULL,
+                resource TEXT NOT NULL,
+                scope TEXT NOT NULL,
+                family TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                expires_at INTEGER NOT NULL,
+                revoked INTEGER NOT NULL DEFAULT 0
+            );
+            CREATE INDEX IF NOT EXISTS tokens_family ON tokens (family);
+            CREATE TABLE IF NOT EXISTS events (
+                kind TEXT NOT NULL,
+                ip TEXT NOT NULL,
+                at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS events_kind_at ON events (kind, at);
+            SQL);
+    }
+
+    // Clients -------------------------------------------------------------
+
+    /** @param list<string> $redirectUris */
+    public function saveClient(string $clientId, ?string $secretHash, string $name, array $redirectUris, string $authMethod, string $source, ?int $expiresAt = null): void
+    {
+        $this->pdo->prepare('REPLACE INTO clients (client_id, secret_hash, name, redirect_uris, auth_method, source, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([$clientId, $secretHash, $name, json_encode($redirectUris, JSON_UNESCAPED_SLASHES), $authMethod, $source, time(), $expiresAt]);
+    }
+
+    /** @return array{client_id: string, secret_hash: ?string, name: string, redirect_uris: list<string>, auth_method: string, source: string, created_at: int, expires_at: ?int}|null */
+    public function client(string $clientId): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM clients WHERE client_id = ?');
+        $stmt->execute([$clientId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false) {
+            return null;
+        }
+        $row['redirect_uris'] = json_decode((string) $row['redirect_uris'], true) ?: [];
+        $row['created_at'] = (int) $row['created_at'];
+        $row['expires_at'] = $row['expires_at'] === null ? null : (int) $row['expires_at'];
+
+        return $row;
+    }
+
+    public function countClients(string $source): int
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM clients WHERE source = ?');
+        $stmt->execute([$source]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    // Authorization codes -------------------------------------------------
+
+    public function saveCode(string $code, string $clientId, string $redirectUri, string $challenge, string $resource, string $scope, int $ttl): void
+    {
+        $this->pdo->prepare('INSERT INTO codes (code_hash, client_id, redirect_uri, challenge, resource, scope, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            ->execute([self::hash($code), $clientId, $redirectUri, $challenge, $resource, $scope, time() + $ttl]);
+    }
+
+    /**
+     * Marks the code as used and returns it. A second use returns it with
+     * used = 1, so the caller can revoke what the first use produced.
+     *
+     * @return array{code_hash: string, client_id: string, redirect_uri: string, challenge: string, resource: string, scope: string, expires_at: int, used: int}|null
+     */
+    public function consumeCode(string $code): ?array
+    {
+        $hash = self::hash($code);
+        $this->pdo->beginTransaction();
+        $stmt = $this->pdo->prepare('SELECT * FROM codes WHERE code_hash = ?');
+        $stmt->execute([$hash]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row !== false) {
+            $this->pdo->prepare('UPDATE codes SET used = 1 WHERE code_hash = ?')->execute([$hash]);
+        }
+        $this->pdo->commit();
+        if ($row === false) {
+            return null;
+        }
+        $row['expires_at'] = (int) $row['expires_at'];
+        $row['used'] = (int) $row['used'];
+
+        return $row;
+    }
+
+    // Tokens --------------------------------------------------------------
+
+    public function saveToken(string $token, string $kind, string $clientId, string $resource, string $scope, string $family, int $ttl): void
+    {
+        $this->pdo->prepare('INSERT INTO tokens (token_hash, kind, client_id, resource, scope, family, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([self::hash($token), $kind, $clientId, $resource, $scope, $family, time(), time() + $ttl]);
+    }
+
+    /** @return array{token_hash: string, kind: string, client_id: string, resource: string, scope: string, family: string, created_at: int, expires_at: int, revoked: int}|null */
+    public function token(string $token, string $kind): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM tokens WHERE token_hash = ? AND kind = ?');
+        $stmt->execute([self::hash($token), $kind]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false) {
+            return null;
+        }
+        foreach (['created_at', 'expires_at', 'revoked'] as $key) {
+            $row[$key] = (int) $row[$key];
+        }
+
+        return $row;
+    }
+
+    /** Revokes a refresh token; returns false if it was already revoked (a replay). */
+    public function revokeToken(string $tokenHash): bool
+    {
+        $stmt = $this->pdo->prepare('UPDATE tokens SET revoked = 1 WHERE token_hash = ? AND revoked = 0');
+        $stmt->execute([$tokenHash]);
+
+        return $stmt->rowCount() === 1;
+    }
+
+    public function revokeFamily(string $family): void
+    {
+        $this->pdo->prepare('UPDATE tokens SET revoked = 1 WHERE family = ?')->execute([$family]);
+    }
+
+    public function revokeAll(): int
+    {
+        return $this->pdo->exec('UPDATE tokens SET revoked = 1 WHERE revoked = 0') ?: 0;
+    }
+
+    /**
+     * Active connections: one line per token family that still has a valid
+     * refresh or access token.
+     *
+     * @return list<array{family: string, client_id: string, name: string, created_at: int, last_used: int}>
+     */
+    public function connections(): array
+    {
+        $rows = $this->pdo->query(<<<'SQL'
+            SELECT t.family, t.client_id, COALESCE(c.name, t.client_id) AS name, MIN(t.created_at) AS created_at, MAX(t.created_at) AS last_used
+            FROM tokens t LEFT JOIN clients c ON c.client_id = t.client_id
+            GROUP BY t.family
+            HAVING SUM(CASE WHEN t.revoked = 0 AND t.expires_at > strftime('%s','now') THEN 1 ELSE 0 END) > 0
+            ORDER BY last_used DESC
+            SQL)->fetchAll(\PDO::FETCH_ASSOC);
+
+        return array_map(static fn (array $r): array => [
+            'family' => (string) $r['family'],
+            'client_id' => (string) $r['client_id'],
+            'name' => (string) $r['name'],
+            'created_at' => (int) $r['created_at'],
+            'last_used' => (int) $r['last_used'],
+        ], $rows);
+    }
+
+    // Rate limiting -------------------------------------------------------
+
+    public function recordEvent(string $kind, string $ip): void
+    {
+        $this->pdo->prepare('INSERT INTO events (kind, ip, at) VALUES (?, ?, ?)')->execute([$kind, $ip, time()]);
+    }
+
+    public function countEvents(string $kind, int $sinceSeconds, ?string $ip = null): int
+    {
+        $sql = 'SELECT COUNT(*) FROM events WHERE kind = ? AND at > ?';
+        $args = [$kind, time() - $sinceSeconds];
+        if ($ip !== null) {
+            $sql .= ' AND ip = ?';
+            $args[] = $ip;
+        }
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($args);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function clearEvents(string $kind): void
+    {
+        $this->pdo->prepare('DELETE FROM events WHERE kind = ?')->execute([$kind]);
+    }
+
+    /** Removes what has expired, so the file stays small. */
+    public function prune(): void
+    {
+        $now = time();
+        $this->pdo->prepare('DELETE FROM codes WHERE expires_at < ?')->execute([$now - 3600]);
+        $this->pdo->prepare('DELETE FROM tokens WHERE expires_at < ?')->execute([$now - 86400]);
+        $this->pdo->prepare('DELETE FROM events WHERE at < ?')->execute([$now - 86400]);
+        $this->pdo->prepare("DELETE FROM clients WHERE source = 'cimd' AND expires_at < ?")->execute([$now]);
+    }
+}

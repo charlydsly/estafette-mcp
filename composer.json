@@ -13,6 +13,9 @@
         "symfony/mailer": "^7.2",
         "zbateson/mail-mime-parser": "^3.0"
     },
+    "suggest": {
+        "ext-pdo_sqlite": "Required for remote access (OAuth storage)."
+    },
     "require-dev": {
         "phpunit/phpunit": "^11.5"
     },

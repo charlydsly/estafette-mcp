@@ -4,12 +4,12 @@
 
 Estafette sait **lire** une boîte mail IMAP (dossiers, liste, recherche, lecture, conversations), la **trier** (marquer, déplacer, créer un dossier, corbeille) et **écrire** (nouveau mail, réponse, transfert, brouillon), avec votre signature HTML ajoutée d'office. Par défaut, rien ne part : l'agent prépare des brouillons, que vous envoyez depuis votre logiciel de mail. Lire ne marque pas un message comme lu, et rien n'est jamais supprimé définitivement.
 
-À ce stade, le serveur MCP fonctionne en local (stdio) : il se branche sur Claude Code, Claude Desktop ou un IDE. L'accès distant pour ChatGPT et claude.ai (HTTP + OAuth) arrive à la phase 3.
+Cette page fait tourner le serveur MCP en local (stdio) : il se branche sur Claude Code, Claude Desktop ou un IDE. Pour connecter ChatGPT ou claude.ai, installez Estafette sur un serveur : voir [Accès à distance](remote.fr.md).
 
 ## Ce qu'il faut
 
 - PHP 8.2 ou plus récent en ligne de commande, avec les extensions `mbstring`, `openssl` et `iconv` (présentes presque partout).
-- Composer, le temps de la préversion (les archives prêtes à l'emploi arriveront avec la phase 3).
+- Composer (ou l'archive prête à l'emploi décrite dans [Accès à distance](remote.fr.md)).
 - L'adresse du serveur IMAP de votre boîte (souvent `mail.votre-domaine.fr`, port 993) et son mot de passe.
 
 Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accès SSH (O2Switch, par exemple), PHP et Composer sont déjà installés.
