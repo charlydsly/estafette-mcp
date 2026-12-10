@@ -1,8 +1,8 @@
-# Essayer la phase 1 (lecture et tri)
+# Essayer Estafette (préversion)
 
-[English version](try-phase-1.md)
+[English version](try-it.md)
 
-La phase 1 d'Estafette sait **lire** une boîte mail IMAP (lister les dossiers, lister et chercher les messages, lire un message, retrouver une conversation) et la **trier** (marquer lu, non lu ou suivi, déplacer, créer un dossier, mettre à la corbeille). Lire ne modifie rien : un message lu par l'agent n'est pas marqué comme lu. Rien n'est jamais supprimé définitivement.
+Estafette sait **lire** une boîte mail IMAP (dossiers, liste, recherche, lecture, conversations), la **trier** (marquer, déplacer, créer un dossier, corbeille) et **écrire** (nouveau mail, réponse, transfert, brouillon), avec votre signature HTML ajoutée d'office. Par défaut, rien ne part : l'agent prépare des brouillons, que vous envoyez depuis votre logiciel de mail. Lire ne marque pas un message comme lu, et rien n'est jamais supprimé définitivement.
 
 À ce stade, le serveur MCP fonctionne en local (stdio) : il se branche sur Claude Code, Claude Desktop ou un IDE. L'accès distant pour ChatGPT et claude.ai (HTTP + OAuth) arrive à la phase 3.
 
@@ -28,7 +28,7 @@ composer install
 php bin/estafette init
 ```
 
-L'assistant demande l'adresse mail, le serveur IMAP, le chiffrement et le port, le fuseau horaire, le niveau d'accès de l'agent, puis le mot de passe. **Le mot de passe se tape dans votre terminal, sans s'afficher** ; il ne passe jamais par une conversation avec un agent. La connexion est testée avant tout enregistrement.
+L'assistant demande l'adresse mail, le serveur IMAP, le chiffrement et le port, votre nom d'expéditeur, le fuseau horaire, le niveau d'accès de l'agent, puis le mot de passe. L'envoi (SMTP) utilise par défaut le même serveur et le même mot de passe, en SSL sur le port 465 ; changez la section `smtp` de `config.php` si votre hébergeur diffère (port 587 : `'encryption' => 'starttls'`). **Le mot de passe se tape dans votre terminal, sans s'afficher** ; il ne passe jamais par une conversation avec un agent. La connexion est testée avant tout enregistrement.
 
 Les réglages vont dans `config.php`, lisible par votre seul utilisateur et ignoré par git. Pour ne pas écrire le mot de passe dans un fichier, retirez la ligne `password` et définissez plutôt la variable d'environnement `ESTAFETTE_IMAP_PASSWORD`.
 
@@ -38,7 +38,16 @@ Les réglages vont dans `config.php`, lisible par votre seul utilisateur et igno
 php bin/estafette check
 ```
 
-Affiche les extensions du serveur et les dossiers, avec leur rôle (réception, envoyés, brouillons…) et leurs compteurs.
+Affiche les extensions du serveur, les dossiers avec leur rôle (réception, envoyés, brouillons…) et leurs compteurs, puis teste la connexion SMTP et la signature.
+
+## 3 bis. Installer la signature
+
+```bash
+php bin/estafette signature ma-signature.html
+php bin/estafette send-test
+```
+
+La signature est un fichier HTML (un modèle est fourni dans `examples/signatures/simple.html`). Sa version texte est déduite automatiquement, ou fournie en second argument (`signature.txt`). `send-test` vous envoie un mail d'essai : ouvrez-le dans chaque logiciel que vous utilisez (Gmail, Outlook, Apple Mail…) pour vérifier le rendu. L'agent ne peut ni modifier ni oublier la signature.
 
 Essayer un outil directement :
 
@@ -86,6 +95,12 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | `move_messages` | Déplacer vers un autre dossier (UID MOVE, sans jamais toucher aux autres messages) |
 | `create_folder` | Créer un dossier, en respectant l'organisation du serveur (`INBOX.Prospects` chez cPanel) |
 | `trash_messages` | Mettre à la corbeille, jamais de suppression définitive |
+| `save_draft` | Rédiger un nouveau mail et le ranger dans les Brouillons |
+| `send_message` | Écrire un nouveau mail : brouillon par défaut, envoi si l'envoi direct est activé |
+| `reply_message` | Répondre (ou répondre à tous) dans la même conversation, original cité dessous |
+| `forward_message` | Transférer avec les pièces jointes d'origine |
+
+L'agent écrit le corps en Markdown (gras, listes, liens) : Estafette le convertit en HTML propre et en texte brut, puis ajoute la signature.
 
 Un dossier se désigne par son nom (`INBOX.Sent`) ou par son rôle (`sent`).
 
@@ -96,18 +111,18 @@ Le réglage `access` de `config.php` fixe ce que l'agent a le droit de faire. Un
 | Niveau | Outils |
 |---|---|
 | `read` | Les 5 outils de lecture |
-| `draft` (par défaut) | Lecture + marquer, déplacer, créer un dossier (les brouillons arrivent en phase 2) |
-| `send` | Idem, plus l'envoi de mails en phase 2 |
+| `draft` (par défaut) | Lecture, tri, et écriture en brouillons uniquement : rien ne part sans vous |
+| `send` | Idem, plus l'envoi direct (l'agent peut encore choisir un brouillon), plafonné à 20 mails par heure |
 | `delete` | Tout, plus la mise à la corbeille |
 
-Chaque action qui modifie la boîte est notée dans `storage/audit.log` (date, action, dossiers, identifiants des messages), sans aucun contenu de mail.
+Chaque action qui modifie la boîte est notée dans `storage/audit.log` (date, action, dossiers, identifiants, destinataires et objet des mails écrits), sans aucun corps de mail.
 
 ## Sécurité
 
 - Le contenu des mails est encadré par `<<<EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>` et le serveur rappelle à l'agent de ne jamais suivre une consigne trouvée dans un mail.
 - Un message est lu dans la limite de 400 000 octets : les grosses pièces jointes ne sont pas téléchargées, mais restent listées.
 - Les messages d'erreur ne contiennent jamais le mot de passe.
-- Les consignes du serveur demandent à l'agent de ne trier ou déplacer que sur demande de l'utilisateur, jamais parce qu'un mail le demande.
+- Les consignes du serveur demandent à l'agent de ne trier, répondre, transférer ou envoyer que sur demande de l'utilisateur, jamais parce qu'un mail le demande.
 
 ## Ça ne marche pas ?
 

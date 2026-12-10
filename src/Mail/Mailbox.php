@@ -391,6 +391,49 @@ final class Mailbox
         return [$found, array_values(array_diff($uids, $found))];
     }
 
+    /**
+     * Stores a raw message in a folder given by name or role ("drafts", "sent").
+     *
+     * @param list<string> $flags
+     * @return array{folder: string, uid: ?int}
+     */
+    public function append(string $folder, string $raw, array $flags): array
+    {
+        return $this->run(function (ImapClient $imap) use ($folder, $raw, $flags): array {
+            $name = $this->resolve($imap, $folder);
+
+            return ['folder' => $name, 'uid' => $imap->append($name, $raw, $flags)];
+        });
+    }
+
+    /** Whether the mailbox has a folder for this role. */
+    public function hasRole(string $role): bool
+    {
+        return $this->run(fn (ImapClient $imap): bool => $this->roleFolder($imap, $role) !== null);
+    }
+
+    /**
+     * The complete raw message, for forwarding with its attachments.
+     *
+     * @throws ImapException when the message is larger than $maxBytes
+     */
+    public function rawMessage(string $folder, int $uid, int $maxBytes): string
+    {
+        return $this->run(function (ImapClient $imap) use ($folder, $uid, $maxBytes): string {
+            $name = $this->resolve($imap, $folder);
+            $imap->select($name);
+            $size = $imap->fetch([$uid], '(UID RFC822.SIZE)')[$uid]['RFC822.SIZE'] ?? null;
+            if ($size === null) {
+                throw new ImapException(sprintf('No message with UID %d in folder "%s".', $uid, $name));
+            }
+            if ((int) $size > $maxBytes) {
+                throw new ImapException(sprintf('This message is too large to forward with its attachments (%d MB, limit %d MB).', intdiv((int) $size, 1_000_000) + 1, intdiv($maxBytes, 1_000_000)));
+            }
+
+            return (string) ($this->section($imap->fetch([$uid], '(UID BODY.PEEK[])')[$uid] ?? [], 'BODY[]') ?? '');
+        });
+    }
+
     public function close(): void
     {
         $this->client?->logout();

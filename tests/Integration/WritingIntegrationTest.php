@@ -1,0 +1,255 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Estafette\Tests\Integration;
+
+use Estafette\Application;
+use Estafette\Config;
+use Estafette\Imap\ImapClient;
+use Estafette\Imap\ImapException;
+use Estafette\Imap\Literal;
+use Estafette\Imap\SearchQuery;
+use Estafette\Mail\Mailbox;
+use Estafette\Mail\MessageParser;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Drafts, replies, forwards and sending against disposable servers.
+ * Sending runs only when ESTAFETTE_TEST_SMTP_PORT is set (GreenMail).
+ * NEVER point it at a real mailbox.
+ */
+final class WritingIntegrationTest extends TestCase
+{
+    private static string $host;
+    private static int $port;
+    private static ?int $smtpPort;
+    private static string $user;
+    private static string $password;
+    private static string $storage;
+
+    public static function setUpBeforeClass(): void
+    {
+        $host = getenv('ESTAFETTE_TEST_IMAP_HOST');
+        if (!is_string($host) || $host === '') {
+            self::markTestSkipped('Set ESTAFETTE_TEST_IMAP_HOST to run the IMAP integration tests (disposable server only).');
+        }
+        self::$host = $host;
+        self::$port = (int) (getenv('ESTAFETTE_TEST_IMAP_PORT') ?: 3143);
+        $smtp = getenv('ESTAFETTE_TEST_SMTP_PORT');
+        self::$smtpPort = is_string($smtp) && $smtp !== '' ? (int) $smtp : null;
+        self::$user = (string) (getenv('ESTAFETTE_TEST_IMAP_USER') ?: 'test');
+        self::$password = (string) (getenv('ESTAFETTE_TEST_IMAP_PASSWORD') ?: 'secret-test');
+
+        self::$storage = sys_get_temp_dir() . '/estafette-test-' . bin2hex(random_bytes(4));
+        mkdir(self::$storage, 0700, true);
+        file_put_contents(self::$storage . '/signature.html', '<table><tr><td><b>Test Exemple</b><br><a href="https://example.com">example.com</a></td></tr></table>');
+
+        $imap = self::client();
+        $existing = array_column($imap->listFolders(), 'name');
+        foreach (['Drafts', 'Sent', 'Écrire'] as $folder) {
+            if (!in_array($folder, $existing, true)) {
+                $imap->command('CREATE', [$imap->mailbox($folder)]);
+            }
+            $info = $imap->select($folder, false);
+            if ($info['exists'] > 0) {
+                $imap->command('STORE', ['1:*', '+FLAGS.SILENT', '(\\Deleted)']);
+                $imap->command('EXPUNGE');
+            }
+        }
+        $raw = <<<'MAIL'
+            From: Claire Exemple <claire@example.org>
+            To: test@example.com, Bob <bob@example.net>
+            Cc: Team <team@example.org>
+            Subject: Planning du projet
+            Date: Tue, 08 Dec 2026 09:30:00 +0100
+            Message-ID: <planning-1@example.org>
+            MIME-Version: 1.0
+            Content-Type: multipart/mixed; boundary="b1"
+
+            --b1
+            Content-Type: text/plain; charset=UTF-8
+
+            Peux-tu confirmer jeudi ?
+            --b1
+            Content-Type: application/pdf; name="planning.pdf"
+            Content-Disposition: attachment; filename="planning.pdf"
+            Content-Transfer-Encoding: base64
+
+            JVBERi0xLjQgcGxhbm5pbmc=
+            --b1--
+            MAIL;
+        $imap->append('Écrire', str_replace("\n", "\r\n", $raw), []);
+        $imap->logout();
+    }
+
+    public static function tearDownAfterClass(): void
+    {
+        if (isset(self::$storage) && is_dir(self::$storage)) {
+            array_map('unlink', glob(self::$storage . '/*') ?: []);
+            rmdir(self::$storage);
+        }
+    }
+
+    private static function client(): ImapClient
+    {
+        $client = ImapClient::connect(self::$host, self::$port, 'none', false, 10);
+        $client->login(self::$user, self::$password);
+
+        return $client;
+    }
+
+    private function app(string $access): Application
+    {
+        return new Application(Config::fromArray([
+            'account' => ['email' => 'test@example.com', 'name' => 'Test Exemple'],
+            'imap' => ['host' => self::$host, 'port' => self::$port, 'encryption' => 'none', 'username' => self::$user, 'password' => self::$password, 'verify_peer' => false],
+            'smtp' => ['port' => self::$smtpPort ?? 25, 'encryption' => 'none'],
+            'access' => $access,
+            'storage_path' => self::$storage,
+            'timezone' => 'Europe/Paris',
+            'limits' => ['max_sends_per_hour' => 2],
+        ]));
+    }
+
+    /** @return array<string, mixed> */
+    private function call(Application $app, string $tool, array $args): array
+    {
+        $response = $app->server()->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $args]]);
+        $result = $response['result'];
+        self::assertFalse($result['isError'], $result['content'][0]['text']);
+
+        return $result['structuredContent'];
+    }
+
+    private function originalUid(): int
+    {
+        $mailbox = new Mailbox(static fn (): ImapClient => self::client());
+
+        return $mailbox->listMessages('Écrire', 1)['messages'][0]['uid'];
+    }
+
+    /** @return array{0: string, 1: list<string>} raw message and flags */
+    private function stored(string $folder, int $uid): array
+    {
+        $imap = self::client();
+        $imap->select($folder);
+        $data = $imap->fetch([$uid], '(UID FLAGS BODY.PEEK[])')[$uid];
+        $imap->logout();
+
+        return [(string) $data['BODY[]'], $data['FLAGS']];
+    }
+
+    public function testDraftModeSendMessageCreatesDraftWithSignature(): void
+    {
+        $result = $this->call($this->app('draft'), 'send_message', [
+            'to' => ['claire@example.org'],
+            'bcc' => ['archive@example.com'],
+            'subject' => 'Proposition été 2027',
+            'body' => "Bonjour Claire,\n\nVoici **ma proposition**.",
+        ]);
+        self::assertSame('draft', $result['mode']);
+        self::assertSame('Drafts', $result['folder']);
+        self::assertNotNull($result['uid']);
+
+        [$raw, $flags] = $this->stored('Drafts', $result['uid']);
+        self::assertContains('\\Draft', $flags);
+        self::assertStringContainsString('Bcc: archive@example.com', $raw);
+        $parsed = MessageParser::parse($raw);
+        self::assertSame('Proposition été 2027', $parsed->getSubject());
+        self::assertStringContainsString('<strong>ma proposition</strong>', (string) $parsed->getHtmlContent());
+        self::assertStringContainsString('<b>Test Exemple</b>', (string) $parsed->getHtmlContent());
+        self::assertStringContainsString("-- \nTest Exemple", str_replace("\r\n", "\n", (string) $parsed->getTextContent()));
+        self::assertSame('Test Exemple', $parsed->getHeader('From')->getAddresses()[0]->getName());
+        self::assertFileExists(self::$storage . '/audit.log');
+    }
+
+    public function testReplyAllDraftKeepsThreadAndLeavesOutOwnAddress(): void
+    {
+        $result = $this->call($this->app('draft'), 'reply_message', [
+            'folder' => 'Écrire',
+            'uid' => $this->originalUid(),
+            'reply_all' => true,
+            'body' => 'Jeudi me va.',
+        ]);
+        self::assertSame(['claire@example.org'], $result['to']);
+        self::assertSame(['bob@example.net', 'team@example.org'], $result['cc']);
+        self::assertSame('Re: Planning du projet', $result['subject']);
+
+        [$raw] = $this->stored('Drafts', $result['uid']);
+        self::assertStringContainsString('In-Reply-To: <planning-1@example.org>', $raw);
+        $text = str_replace("\r\n", "\n", (string) MessageParser::parse($raw)->getTextContent());
+        self::assertStringContainsString('Claire Exemple <claire@example.org> wrote:', $text);
+        self::assertStringContainsString('> Peux-tu confirmer jeudi ?', $text);
+        self::assertStringNotContainsString('EXTERNAL_UNTRUSTED', $text);
+    }
+
+    public function testForwardKeepsAttachments(): void
+    {
+        $result = $this->call($this->app('draft'), 'forward_message', [
+            'folder' => 'Écrire',
+            'uid' => $this->originalUid(),
+            'to' => ['bob@example.net'],
+            'body' => 'Pour info.',
+        ]);
+        self::assertSame('Fwd: Planning du projet', $result['subject']);
+        [$raw] = $this->stored('Drafts', $result['uid']);
+        $parsed = MessageParser::parse($raw);
+        self::assertSame('planning.pdf', $parsed->getAttachmentPart(0)?->getFilename());
+        self::assertSame('%PDF-1.4 planning', $parsed->getAttachmentPart(0)?->getContent());
+        self::assertStringContainsString('Forwarded message', (string) $parsed->getTextContent());
+    }
+
+    public function testInvalidRecipientIsRefused(): void
+    {
+        $response = $this->app('draft')->server()->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => [
+            'name' => 'save_draft', 'arguments' => ['to' => ['not-an-address'], 'subject' => 'x', 'body' => 'y'],
+        ]]);
+        self::assertTrue($response['result']['isError']);
+        self::assertStringContainsString('not a valid email address', $response['result']['content'][0]['text']);
+    }
+
+    public function testSendModeDeliversKeepsCopyAndEnforcesLimit(): void
+    {
+        if (self::$smtpPort === null) {
+            self::markTestSkipped('Set ESTAFETTE_TEST_SMTP_PORT to test sending (GreenMail).');
+        }
+        $app = $this->app('send');
+        $subject = 'Envoi réel ' . bin2hex(random_bytes(3));
+        $result = $this->call($app, 'send_message', [
+            'to' => ['test@example.com'],
+            'subject' => $subject,
+            'body' => 'Message **envoyé** par Estafette.',
+        ]);
+        self::assertSame('sent', $result['mode']);
+        self::assertSame('Sent', $result['sent_copy']['folder']);
+
+        // Delivered to the recipient (the test mailbox itself).
+        $mailbox = new Mailbox(static fn (): ImapClient => self::client());
+        $found = 0;
+        for ($i = 0; $i < 20 && $found === 0; $i++) {
+            usleep(200_000);
+            $found = $mailbox->search('INBOX', (new SearchQuery())->subject($subject))['total'];
+        }
+        self::assertSame(1, $found);
+
+        // draft_only still saves a draft in send mode.
+        $draft = $this->call($app, 'send_message', ['to' => ['test@example.com'], 'subject' => 'Brouillon', 'body' => 'x', 'draft_only' => true]);
+        self::assertSame('draft', $draft['mode']);
+
+        // The hourly cap (2 in this test) stops the third send.
+        $this->call($app, 'send_message', ['to' => ['test@example.com'], 'subject' => $subject . ' 2', 'body' => 'x']);
+        $response = $app->server()->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => [
+            'name' => 'send_message', 'arguments' => ['to' => ['test@example.com'], 'subject' => 'Trop', 'body' => 'x'],
+        ]]);
+        self::assertTrue($response['result']['isError']);
+        self::assertStringContainsString('Sending limit reached', $response['result']['content'][0]['text']);
+    }
+
+    public function testReadAccessHasNoWritingTools(): void
+    {
+        $names = array_map(static fn ($t) => $t->name(), $this->app('read')->tools());
+        self::assertNotContains('send_message', $names);
+        self::assertNotContains('save_draft', $names);
+    }
+}

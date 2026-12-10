@@ -25,11 +25,14 @@ final class HtmlToText
                     return $label;
                 }
                 $plainHref = preg_replace('#^mailto:#i', '', $href) ?? $href;
+                $bare = static fn (string $v): string => strtolower(rtrim(preg_replace('#^(https?://(www\.)?|tel:|mailto:)#i', '', str_replace(' ', '', $v)) ?? $v, '/'));
                 if ($label === '' ) {
                     return $plainHref;
                 }
 
-                return html_entity_decode($label, ENT_QUOTES | ENT_HTML5, 'UTF-8') === $plainHref
+                $decoded = html_entity_decode($label, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+                return $decoded === $plainHref || $bare($decoded) === $bare($href) || ltrim($bare($decoded), '+0') === ltrim($bare($href), '+0')
                     ? $label
                     : $label . ' (' . $plainHref . ')';
             },
@@ -43,6 +46,7 @@ final class HtmlToText
         $text = strip_tags($text);
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = str_replace("\u{00A0}", ' ', $text);
+        $text = preg_replace('/^[ \t]+/m', '', $text) ?? $text;
 
         return Text::tidy($text);
     }
