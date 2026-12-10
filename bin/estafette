@@ -56,7 +56,7 @@ try {
                     "  %-40s %-8s %s\n",
                     $folder['name'],
                     $folder['role'] ?? '',
-                    $folder['selectable'] ? sprintf('%s messages, %s unread', $folder['messages'] ?? '?', $folder['unread'] ?? '?') : '(not selectable)',
+                    $folder['selectable'] ? sprintf('%s message%s, %s unread', $folder['messages'] ?? '?', ($folder['messages'] ?? 0) === 1 ? '' : 's', $folder['unread'] ?? '?') : '(not selectable)',
                 );
             }
             $app->mailbox()->close();

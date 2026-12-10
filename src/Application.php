@@ -95,7 +95,9 @@ final class Application
     {
         $storage = (string) $this->config->get('storage_path', dirname(__DIR__) . '/storage');
 
-        return new AuditLog($storage . '/audit.log');
+        $timezone = $this->config->get('timezone');
+
+        return new AuditLog($storage . '/audit.log', is_string($timezone) ? $timezone : null);
     }
 
     /** @return list<Tool> */

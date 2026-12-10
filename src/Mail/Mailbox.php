@@ -465,7 +465,27 @@ final class Mailbox
                 return $item['name'];
             }
         }
-        $role = mb_strtolower($folder);
+        // Short names: "Prospects" for "INBOX.Prospects" (cPanel), or the last
+        // segment of a nested folder when only one folder has that name.
+        $lower = mb_strtolower($folder);
+        $leafMatches = [];
+        foreach ($folders as $item) {
+            $delimiter = $item['delimiter'];
+            if ($delimiter === null || $delimiter === '') {
+                continue;
+            }
+            if (mb_strtolower($item['name']) === 'inbox' . mb_strtolower($delimiter) . $lower) {
+                return $item['name'];
+            }
+            $parts = explode($delimiter, $item['name']);
+            if (mb_strtolower((string) end($parts)) === $lower) {
+                $leafMatches[] = $item['name'];
+            }
+        }
+        if (count($leafMatches) === 1) {
+            return $leafMatches[0];
+        }
+        $role = $lower;
         if (in_array($role, Folders::ROLES, true)) {
             $found = $this->roleFolder($imap, $role);
             if ($found !== null) {

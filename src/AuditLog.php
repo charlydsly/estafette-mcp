@@ -11,7 +11,7 @@ namespace Estafette;
  */
 final class AuditLog
 {
-    public function __construct(private readonly ?string $path)
+    public function __construct(private readonly ?string $path, private readonly ?string $timezone = null)
     {
     }
 
@@ -26,9 +26,20 @@ final class AuditLog
             @mkdir($dir, 0700, true);
         }
         $line = json_encode(
-            ['time' => (new \DateTimeImmutable())->format(\DateTimeInterface::ATOM), 'action' => $action] + $details,
+            ['time' => $this->now(), 'action' => $action] + $details,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
         );
         @file_put_contents($this->path, $line . "\n", FILE_APPEND | LOCK_EX);
+    }
+
+    private function now(): string
+    {
+        $now = new \DateTimeImmutable();
+        try {
+            $now = $now->setTimezone(new \DateTimeZone($this->timezone ?? date_default_timezone_get()));
+        } catch (\Exception) {
+        }
+
+        return $now->format(\DateTimeInterface::ATOM);
     }
 }
