@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Estafette\Imap;
+
+/**
+ * Lists attachments from a parsed BODYSTRUCTURE, without downloading them.
+ *
+ * Used when a message is larger than the fetch limit, so attachments beyond
+ * the limit still appear in get_message.
+ */
+final class BodyStructure
+{
+    /**
+     * @param list<mixed> $structure the BODYSTRUCTURE value from FETCH
+     * @return list<array{filename: string, content_type: string, size: int, inline: bool}>
+     */
+    public static function attachments(array $structure): array
+    {
+        $out = [];
+        self::walk($structure, $out);
+
+        return $out;
+    }
+
+    /**
+     * @param list<mixed> $part
+     * @param list<array{filename: string, content_type: string, size: int, inline: bool}> $out
+     */
+    private static function walk(array $part, array &$out): void
+    {
+        if ($part === []) {
+            return;
+        }
+        if (is_array($part[0])) {
+            // Multipart: child parts first, then the subtype and extensions.
+            foreach ($part as $child) {
+                if (!is_array($child)) {
+                    break; // the subtype: what follows are extensions, not parts
+                }
+                self::walk($child, $out);
+            }
+
+            return;
+        }
+        $type = strtolower((string) ($part[0] ?? ''));
+        $subtype = strtolower((string) ($part[1] ?? ''));
+        $params = self::pairs($part[2] ?? null);
+        $encoding = strtolower((string) ($part[5] ?? ''));
+        $size = (int) ($part[6] ?? 0);
+        $dispositionIndex = match (true) {
+            $type === 'text' => 9,
+            $type === 'message' && $subtype === 'rfc822' => 11,
+            default => 8,
+        };
+        $disposition = is_array($part[$dispositionIndex] ?? null) ? $part[$dispositionIndex] : [];
+        $dispositionType = strtolower((string) ($disposition[0] ?? ''));
+        $dispositionParams = self::pairs($disposition[1] ?? null);
+
+        $filename = $dispositionParams['filename'] ?? $params['name'] ?? null;
+        $isAttachment = $dispositionType === 'attachment'
+            || ($filename !== null && $type !== 'text')
+            || ($type !== 'text' && $type !== 'multipart' && $dispositionType !== 'inline' && !($type === 'message' && $subtype === 'delivery-status'));
+        if (!$isAttachment) {
+            return;
+        }
+
+        $out[] = [
+            'filename' => $filename !== null ? self::decode($filename) : 'attachment-' . (count($out) + 1),
+            'content_type' => $type . '/' . $subtype,
+            'size' => $encoding === 'base64' ? intdiv($size * 3, 4) : $size,
+            'inline' => $dispositionType === 'inline',
+        ];
+    }
+
+    /** @return array<string, string> lower-cased keys */
+    private static function pairs(mixed $list): array
+    {
+        if (!is_array($list)) {
+            return [];
+        }
+        $out = [];
+        $continuations = [];
+        for ($i = 0; $i + 1 < count($list); $i += 2) {
+            $key = strtolower((string) $list[$i]);
+            $value = (string) $list[$i + 1];
+            // RFC 2231: filename*=utf-8''caf%C3%A9.pdf, or split as filename*0*, filename*1*…
+            if (preg_match('/^([a-z0-9_-]+)\*(\d+)?\*?$/', $key, $m)) {
+                $continuations[$m[1]][(int) ($m[2] ?? 0)] = $value;
+                continue;
+            }
+            $out[$key] = $value;
+        }
+        foreach ($continuations as $key => $parts) {
+            ksort($parts);
+            $joined = implode('', $parts);
+            if (preg_match("/^([A-Za-z0-9_-]+)'[^']*'(.*)$/s", $joined, $m)) {
+                $decoded = rawurldecode($m[2]);
+                $converted = @mb_convert_encoding($decoded, 'UTF-8', $m[1]);
+                $joined = is_string($converted) ? $converted : $decoded;
+            }
+            $out[$key] = $joined;
+        }
+
+        return $out;
+    }
+
+    private static function decode(string $value): string
+    {
+        if (str_contains($value, '=?')) {
+            $decoded = @iconv_mime_decode($value, ICONV_MIME_DECODE_CONTINUE_ON_ERROR, 'UTF-8');
+            if (is_string($decoded) && $decoded !== '') {
+                return $decoded;
+            }
+        }
+
+        return mb_check_encoding($value, 'UTF-8') ? $value : mb_convert_encoding($value, 'UTF-8', 'ISO-8859-1');
+    }
+}

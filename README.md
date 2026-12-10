@@ -4,7 +4,7 @@
 
 [Lire en français](README.fr.md)
 
-> **Status: pre-release, not usable yet.** The project is in its planning phase. The first code lands in phase 1 of the [roadmap](ROADMAP.md). Watch the repository to follow along.
+> **Status: pre-release.** Phase 1 of the [roadmap](ROADMAP.md) is in progress: Estafette can already read any IMAP mailbox from a local agent (Claude Code, Claude Desktop). It is read-only and not ready for everyday use yet. To try it: [docs/try-phase-1.md](docs/try-phase-1.md).
 
 ---
 

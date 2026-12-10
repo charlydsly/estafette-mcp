@@ -1,0 +1,46 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3', '8.4']
+    services:
+      # Disposable IMAP server with a fake account, used by the integration tests.
+      greenmail:
+        image: greenmail/standalone:2.1.3
+        env:
+          GREENMAIL_OPTS: >-
+            -Dgreenmail.setup.test.imap
+            -Dgreenmail.hostname=0.0.0.0
+            -Dgreenmail.users=test:secret-test@example.com
+        ports:
+          - 3143:3143
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, openssl, iconv
+          coverage: none
+      - run: composer install --no-interaction --no-progress
+      - name: Wait for the IMAP server
+        run: |
+          for i in $(seq 1 30); do
+            (echo > /dev/tcp/127.0.0.1/3143) 2>/dev/null && exit 0
+            sleep 1
+          done
+          echo "GreenMail did not start" && exit 1
+      - run: vendor/bin/phpunit
+        env:
+          ESTAFETTE_TEST_IMAP_HOST: 127.0.0.1
+          ESTAFETTE_TEST_IMAP_PORT: '3143'
