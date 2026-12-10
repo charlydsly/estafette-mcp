@@ -163,6 +163,12 @@ function init(Closure $err): int
     }
     $port = (int) ask('IMAP port', $encryption === 'ssl' ? '993' : '143');
     $username = ask('IMAP username', $email);
+    $timezone = ask('Time zone for dates', systemTimezone());
+    if (!in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
+        $err('Unknown time zone, e.g. Europe/Paris.');
+
+        return 2;
+    }
     $password = askHidden('Mailbox password (hidden)');
     if ($password === '') {
         $err('The password cannot be empty.');
@@ -185,6 +191,7 @@ function init(Closure $err): int
 
     $config = [
         'account' => ['email' => $email],
+        'timezone' => $timezone,
         'imap' => [
             'host' => $host,
             'port' => $port,
@@ -209,6 +216,20 @@ function init(Closure $err): int
     echo "Next: php bin/estafette check\n";
 
     return 0;
+}
+
+function systemTimezone(): string
+{
+    $tz = getenv('TZ');
+    if (is_string($tz) && in_array($tz, DateTimeZone::listIdentifiers(), true)) {
+        return $tz;
+    }
+    $link = @readlink('/etc/localtime');
+    if (is_string($link) && preg_match('#zoneinfo/(.+)$#', $link, $m) && in_array($m[1], DateTimeZone::listIdentifiers(), true)) {
+        return $m[1];
+    }
+
+    return date_default_timezone_get();
 }
 
 function ask(string $question, ?string $default = null): string

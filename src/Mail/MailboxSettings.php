@@ -16,6 +16,8 @@ final class MailboxSettings
         public readonly int $defaultBodyChars = 20_000,
         /** Messages returned at most by one list or search call. */
         public readonly int $maxListLimit = 100,
+        /** Time zone of the dates returned to the agent (e.g. "Europe/Paris"); null keeps PHP's default. */
+        public readonly ?string $timezone = null,
     ) {
     }
 }

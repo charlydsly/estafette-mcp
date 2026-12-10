@@ -21,6 +21,7 @@ return [
         'verify_peer' => true,        // keep true: the server certificate is checked
         'timeout' => 30,
     ],
+    'timezone' => 'Europe/Paris',     // dates returned to the agent / fuseau des dates
     'limits' => [
         'max_fetch_bytes' => 400000,  // bytes read at most per message
         'max_body_chars' => 20000,    // body characters returned by default

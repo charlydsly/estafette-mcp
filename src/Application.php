@@ -58,6 +58,7 @@ final class Application
             new MailboxSettings(
                 maxFetchBytes: (int) $this->config->get('limits.max_fetch_bytes', 400_000),
                 defaultBodyChars: (int) $this->config->get('limits.max_body_chars', 20_000),
+                timezone: is_string($this->config->get('timezone')) ? $this->config->get('timezone') : null,
             ),
         );
     }

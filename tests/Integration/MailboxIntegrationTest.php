@@ -9,6 +9,7 @@ use Estafette\Imap\ImapException;
 use Estafette\Imap\Literal;
 use Estafette\Imap\SearchQuery;
 use Estafette\Mail\Mailbox;
+use Estafette\Mail\MailboxSettings;
 use Estafette\Mcp\Server;
 use Estafette\Tools\GetMessage;
 use Estafette\Tools\GetThread;
@@ -144,7 +145,7 @@ final class MailboxIntegrationTest extends TestCase
 
     private function mailbox(): Mailbox
     {
-        return new Mailbox(static fn (): ImapClient => self::client());
+        return new Mailbox(static fn (): ImapClient => self::client(), new MailboxSettings(timezone: 'Europe/Paris'));
     }
 
     public function testListsFoldersWithRolesAndUtf8Names(): void
@@ -168,6 +169,9 @@ final class MailboxIntegrationTest extends TestCase
         self::assertSame('Réunion de jeudi', $page1['messages'][0]['subject']);
         self::assertSame(['name' => 'Zoé Martin', 'email' => 'zoe@example.org'], $page1['messages'][0]['from']);
         self::assertTrue($page1['messages'][0]['has_attachments']);
+        self::assertSame('2026-12-09T08:15:00+01:00', $page1['messages'][0]['date']);
+        self::assertStringEndsWith('+01:00', (string) $page1['messages'][0]['received_at']);
+        self::assertNotContains('\\Recent', $page1['messages'][0]['flags']);
         self::assertNotNull($page1['next_before_uid']);
 
         $page2 = $mailbox->listMessages('inbox', 2, false, $page1['next_before_uid']);

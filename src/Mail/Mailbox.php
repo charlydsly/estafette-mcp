@@ -385,7 +385,7 @@ final class Mailbox
     {
         return [
             'message_id' => $headers['message_id'],
-            'date' => $headers['date'] ?? $this->internalDate($item),
+            'date' => $this->localDate($headers['date']) ?? $this->internalDate($item),
             'received_at' => $this->internalDate($item),
             'from' => $headers['from'],
             'reply_to' => $headers['reply_to'],
@@ -416,8 +416,15 @@ final class Mailbox
     private function flags(array $item): array
     {
         $flags = $item['FLAGS'] ?? [];
+        if (!is_array($flags)) {
+            return [];
+        }
 
-        return is_array($flags) ? array_values(array_filter($flags, 'is_string')) : [];
+        // \Recent is session-specific noise for an agent: leave it out.
+        return array_values(array_filter(
+            $flags,
+            static fn ($flag): bool => is_string($flag) && strcasecmp($flag, '\\Recent') !== 0,
+        ));
     }
 
     /** @param array<string, mixed> $item */
@@ -441,6 +448,21 @@ final class Mailbox
         }
         $date = \DateTimeImmutable::createFromFormat('d-M-Y H:i:s O', trim($value));
 
-        return $date === false ? null : $date->format(\DateTimeInterface::ATOM);
+        return $date === false ? null : $this->localDate($date->format(\DateTimeInterface::ATOM));
+    }
+
+    /** Expresses an ISO 8601 date in the configured time zone, so all dates read alike. */
+    private function localDate(?string $iso): ?string
+    {
+        if ($iso === null) {
+            return null;
+        }
+        try {
+            $zone = new \DateTimeZone($this->settings->timezone ?? date_default_timezone_get());
+
+            return (new \DateTimeImmutable($iso))->setTimezone($zone)->format(\DateTimeInterface::ATOM);
+        } catch (\Exception) {
+            return $iso;
+        }
     }
 }
