@@ -381,8 +381,10 @@ final class Installer
         $body .= '</ol>';
 
         $open = static fn (string $step, string $intro = '') => '<section class="es-step" id="step-' . $step . '" data-step="' . $step . '" aria-labelledby="step-' . $step . '-title">'
-            . '<p class="es-step__count">' . Html::e($lang->t('setup.step_count', ['n' => (int) array_search($step, self::STEPS, true) + 1, 'total' => count(self::STEPS)])) . '</p>'
+            . '<div class="es-step__head"><div class="es-step__heading">'
             . '<h2 class="es-step__title" id="step-' . $step . '-title" tabindex="-1">' . Html::e($lang->t('setup.title_' . $step)) . '</h2>'
+            . '<p class="es-step__count">' . Html::e($lang->t('setup.step_count', ['n' => (int) array_search($step, self::STEPS, true) + 1, 'total' => count(self::STEPS)])) . '</p>'
+            . '</div><span class="es-ring" aria-hidden="true" style="--es-p:' . round(((int) array_search($step, self::STEPS, true)) / count(self::STEPS) * 100) . '%"></span></div>'
             . ($intro !== '' ? '<p class="es-step__intro">' . $intro . '</p>' : '');
         $close = static fn (bool $first = false) => '<p class="es-step__status" role="status" aria-live="polite" data-status></p>'
             . '<div class="es-step__nav" data-js-only hidden>'
