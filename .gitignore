@@ -1,0 +1,41 @@
+# Configuration réelle et secrets : jamais dans le dépôt
+# Real configuration and secrets: never in the repository
+.env
+.env.*
+!.env.example
+config.php
+config.local.php
+/storage/
+/data/
+*.sqlite
+*.sqlite-journal
+*.db
+*.key
+*.pem
+*.p12
+secrets/
+
+# Dépendances et builds / Dependencies and builds
+/vendor/
+/node_modules/
+/dist/
+/build/
+*.zip
+
+# Journaux et caches / Logs and caches
+*.log
+/logs/
+/cache/
+.phpunit.cache/
+.php-cs-fixer.cache
+
+# Éditeurs et systèmes / Editors and OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Fichiers locaux des agents / Local agent files
+.claude/settings.local.json
+CLAUDE.local.md

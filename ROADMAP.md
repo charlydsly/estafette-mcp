@@ -1,0 +1,24 @@
+# Roadmap
+
+[Version française](ROADMAP.fr.md)
+
+Each phase delivers something usable and ends with a verifiable exit criterion. Durations are not fixed.
+
+| Phase | Version | What gets built | Exit criterion |
+|---|---|---|---|
+| 0 · Planning | before any code | Plan, decisions, name, license (AGPL-3.0) | Decisions settled ✅ |
+| 1 · Reading | v0.1-alpha | Light IMAP core in PHP, no framework; reading and sorting tools | Works on a real shared-hosting mailbox |
+| 2 · Sending and signature | v0.1 | Send, reply, drafts, Markdown; HTML signature; draft mode by default | Signature renders correctly in Gmail, Outlook and Apple Mail |
+| 3 · Remote and secure | v0.2 | HTTP transport, OAuth 2.1, shared-hosting archive and Docker image; ChatGPT and Claude | Third-party security review |
+| 4 · Events | v0.3 | MCP Events (webhook, poll, stream); IMAP IDLE listener restarted by cron | No missed email over 7 days |
+| 5 · General availability | v1.0 | Setup assistant per hosting type, docs, agent-driven install | Installed in under 15 minutes by people who don't code |
+
+## Testing strategy
+
+- **v1** is validated on one shared host and one VPS, with ChatGPT and Claude.
+- **Other hosts and agents** (Le Chat, Grok, Muse…) are covered by beta testers, who report their results in the "Tested with" table of the README.
+
+## Out of scope
+
+- Gmail and Microsoft 365 (official connectors exist).
+- Deciding what to do with incoming email: Estafette emits events, your agent reacts.

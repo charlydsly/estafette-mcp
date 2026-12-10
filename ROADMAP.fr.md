@@ -1,0 +1,24 @@
+# Feuille de route
+
+[English version](ROADMAP.md)
+
+Chaque étape livre quelque chose d'utilisable et se ferme sur un critère vérifiable. Les durées ne sont pas fixées.
+
+| Étape | Version | Ce qui est construit | Critère pour passer à la suite |
+|---|---|---|---|
+| 0 · Cadrage | avant tout code | Plan, décisions, nom, licence (AGPL-3.0) | Décisions tranchées ✅ |
+| 1 · Lecture | v0.1-alpha | Cœur IMAP léger en PHP, sans framework ; outils de lecture et de rangement | Fonctionne sur une vraie boîte en mutualisé |
+| 2 · Envoi et signature | v0.1 | Envoi, réponse, brouillons, Markdown ; signature HTML ; mode brouillon par défaut | Signature correcte dans Gmail, Outlook et Apple Mail |
+| 3 · Distant et sécurisé | v0.2 | Transport HTTP, OAuth 2.1, archive pour mutualisé et image Docker ; ChatGPT et Claude | Revue de sécurité par un tiers |
+| 4 · Événements | v0.3 | MCP Events (webhook, relève, flux) ; écoute IMAP IDLE relancée par cron | Aucun mail manqué sur 7 jours |
+| 5 · Grand public | v1.0 | Assistant d'installation par type d'hébergement, documentation, installation par un agent | Installé en moins de 15 minutes par des personnes qui ne codent pas |
+
+## Stratégie de test
+
+- **La v1** est validée sur un mutualisé et un VPS, avec ChatGPT et Claude.
+- **Les autres hébergeurs et agents** (Le Chat, Grok, Muse…) sont couverts par des bêta-testeurs, qui remontent leurs résultats dans le tableau « Testé avec » du README.
+
+## Hors périmètre
+
+- Gmail et Microsoft 365 (des connecteurs officiels existent).
+- Décider quoi faire des mails reçus : Estafette émet les événements, votre agent réagit.
