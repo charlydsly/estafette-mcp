@@ -28,16 +28,16 @@ Menu names vary between panels: look for the closest one.
 3. **Choose PHP 8.2 or newer** (1 minute). Panel: *Select PHP Version*, *MultiPHP Manager* or *PHP settings*. Check that the `pdo_sqlite` extension is enabled (it usually is).
 4. **Upload Estafette** (about 3 minutes). Download `estafette-x.y.z.zip` from the [releases](https://github.com/charlydsly/estafette-mcp/releases). In the panel's *File Manager*, upload it to your home folder (the folder that contains `public_html`) and extract it. You get a folder named `estafette`.
 5. **Open the setup page right away** (about 5 minutes): `https://estafette.example.com/setup`.
-   - The top of the page checks your hosting. Fix what is marked ✗ before going on.
+   - The first page checks your hosting. Fix what is marked ✗ before going on, then click **Start**. The setup then goes step by step, with the list of steps on the left.
    - **Installation code**: in the *File Manager*, open the file `estafette/storage/setup-code.txt` (it appears when you open the page) and copy the code into the first field. This proves the hosting is yours: nobody else can install Estafette in your place.
-   - Enter your email address and its password. The mail servers are found automatically; if not, open *Server settings* and enter what your host calls the "IMAP server" or "incoming server".
-   - Choose what agents may do. The default, *read, sort and write drafts*, never sends anything on its own.
+   - Enter your email address and its password. The mail servers are found automatically; if not, open *I want to set the servers myself* and enter what your host calls the "IMAP server" or "incoming server".
+   - Choose what agents may do with the slider (4 levels, each one adds to the previous). The recommended level, *read, sort and write drafts*, never sends anything on its own.
    - Choose an **Estafette password**: at least 12 characters, different from the mailbox one. You will type it to approve ChatGPT or Claude.
-   - Optional: paste the HTML code of your email signature.
-   - Click **Install**. The connection to your mailbox is tested before anything is saved. The page then disappears for good.
+   - Optional: drop your signature's `.html` file, or paste its HTML code. Choose the language and time zone of your emails.
+   - Click **Install Estafette**. The connection to your mailbox is tested before anything is saved. The last page gives the address to paste into your agent, with steps for ChatGPT, Claude and other agents. The setup page then locks for good; everything stays available in the settings (`/settings`).
 
    No file manager? If your host gives you a terminal, `php bin/estafette setup-code` shows the same code.
-6. **Optional: new email alerts** (2 minutes). The last page shows a command. Panel: *Cron Jobs*, "Once Per Minute", paste the command. See [events.md](events.md).
+6. **Optional: new email alerts** (2 minutes). The last page (card *Get told about new email*) shows a command. Panel: *Cron Jobs*, "Once Per Minute", paste the command. See [events.md](events.md).
 7. **Connect your agent**: see [Connect your agent](#connect-your-agent).
 
 ## VPS or cloud with Docker

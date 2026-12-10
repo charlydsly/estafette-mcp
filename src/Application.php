@@ -50,7 +50,7 @@ use Estafette\Tools\TrashMessages;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '0.4.0-alpha';
+    public const VERSION = '0.5.0-alpha';
 
     /**
      * What the agent may do, chosen at installation. Each level includes the

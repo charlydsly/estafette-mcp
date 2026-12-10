@@ -4,7 +4,7 @@
 
 [Lire en français](README.fr.md)
 
-> **Status: pre-release.** Phases 1 to 5 of the [roadmap](ROADMAP.md) are in progress: Estafette can already read and sort any IMAP mailbox, and write drafts, replies and emails with your HTML signature, from a local agent (Claude Code, Claude Desktop) or, installed on a server, from ChatGPT and claude.ai over OAuth. It can also tell your agent when an email arrives ([docs/events.md](docs/events.md)). It is not ready for everyday use yet. To install it on your hosting: [docs/install.md](docs/install.md) (about 15 minutes, no coding). Developers: [docs/try-it.md](docs/try-it.md) (local) and [docs/remote.md](docs/remote.md) (server details).
+> **Status: pre-release ([latest version](https://github.com/charlydsly/estafette-mcp/releases)).** Phases 1 to 5 of the [roadmap](ROADMAP.md) are built and their exit criteria are being checked: Estafette can already read and sort any IMAP mailbox, and write drafts, replies and emails with your HTML signature, from a local agent (Claude Code, Claude Desktop) or, installed on a server, from ChatGPT and claude.ai over OAuth. It can also tell your agent when an email arrives ([docs/events.md](docs/events.md)). It is not ready for everyday use yet. To install it on your hosting: [docs/install.md](docs/install.md) (about 15 minutes, no coding, guided setup page in English or French). Developers: [docs/try-it.md](docs/try-it.md) (local) and [docs/remote.md](docs/remote.md) (server details).
 
 ---
 
@@ -27,7 +27,7 @@ Anyone with an email address hosted by a web host (cPanel, Plesk, OVH, Infomania
 | | Status |
 |---|---|
 | **Hosting**: shared hosting (cPanel, Plesk), VPS, cloud, local machine | Shared hosting and VPS validated first, others through beta testers |
-| **Mail servers**: any standard IMAP/SMTP server over TLS | Planned |
+| **Mail servers**: any standard IMAP/SMTP server over TLS | Tested on one shared host (cPanel), others through beta testers |
 | **Agents**: ChatGPT, Claude | Tested for v1 |
 | **Agents**: Le Chat, Grok, Muse and other MCP clients | Open to beta testers |
 
@@ -39,9 +39,10 @@ Step by step guide: [docs/install.md](docs/install.md).
 
 
 1. **Install** Estafette on your hosting: upload an archive, use Docker, or ask your coding agent to follow [AGENTS.md](AGENTS.md).
-2. **Open the setup page** on your own server, enter your mailbox password and paste your signature. Server settings are detected automatically.
-3. **Add the MCP URL** to your agent and authorize it (OAuth 2.1).
-4. **Use it**: "Sort the replies from this week into a Prospects folder", "Draft an answer to Claire proposing Thursday", "What arrived since last night?".
+2. **Open the setup page** on your own server and follow the five short steps: installation code, mailbox, what agents may do, Estafette password, signature. Server settings are detected automatically.
+3. **Change anything later** in the settings page (`/settings`): agents, access level, signature, passwords, new email alerts.
+4. **Add the MCP URL** to your agent and authorize it (OAuth 2.1).
+5. **Use it**: "Sort the replies from this week into a Prospects folder", "Draft an answer to Claire proposing Thursday", "What arrived since last night?".
 
 ## Technical choices
 

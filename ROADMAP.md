@@ -13,6 +13,8 @@ Each phase delivers something usable and ends with a verifiable exit criterion. 
 | 4 · Events | v0.3 | MCP Events (webhook, poll, stream); IMAP IDLE listener restarted by cron | No missed email over 7 days |
 | 5 · General availability | v1.0 | Setup assistant per hosting type, docs, agent-driven install | Installed in under 15 minutes by people who don't code |
 
+**Where we are (v0.5.0-alpha):** phases 1 to 5 are built and usable as a preview, including the guided setup page and the settings page. Still open before v1.0: signature check in Gmail, Outlook and Apple Mail, a third-party security review, 7 days without a missed email, and installs by people who don't code.
+
 ## Testing strategy
 
 - **v1** is validated on one shared host and one VPS, with ChatGPT and Claude.
