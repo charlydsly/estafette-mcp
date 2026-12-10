@@ -10,6 +10,8 @@ declare(strict_types=1);
  *   php bin/estafette check                test the IMAP connection and show the folders
  *   php bin/estafette tools                list the MCP tools
  *   php bin/estafette call <tool> [json]   run one tool and print its JSON result
+ *   php bin/estafette signature <file>     install the HTML signature
+ *   php bin/estafette send-test [address]  send a test email (signature check)
  *   php bin/estafette mcp                  run the MCP server on stdio (local clients)
  */
 
@@ -60,11 +62,24 @@ try {
                 );
             }
             $app->mailbox()->close();
+            echo "\nSMTP {$config->smtpHost()}:{$config->smtpPort()} ({$config->smtpEncryption()})… ";
+            try {
+                $app->smtpSender()->test();
+                echo "OK.\n";
+            } catch (Estafette\Mail\SendException $e) {
+                echo "failed.\n" . $e->getMessage() . "\n";
+                if (in_array($app->access(), ['send', 'delete'], true)) {
+                    exit(1);
+                }
+                echo "(Only needed for direct sending: drafts work without SMTP.)\n";
+            }
+            $signature = $app->signature();
+            echo $signature->isEmpty() ? "Signature: none (php bin/estafette signature <file.html>).\n" : "Signature: OK.\n";
             echo "\nAll good.\n";
             exit(0);
 
         case 'tools':
-            $app = new Application(Config::fromArray(['access' => 'delete']));
+            $app = new Application(Config::fromArray(['access' => 'delete', 'account' => ['email' => 'you@example.com'], 'imap' => ['host' => 'mail.example.com']]));
             foreach ($app->tools() as $tool) {
                 printf("%-18s %s\n", $tool->name(), $tool->description());
             }
@@ -99,6 +114,44 @@ try {
             $app->mailbox()->close();
             exit(0);
 
+        case 'signature':
+            $config = Config::load();
+            $app = new Application($config);
+            $source = $argv[2] ?? '';
+            if ($source === '' || !is_file($source)) {
+                $err('Usage: php bin/estafette signature <signature.html> [signature.txt]');
+                exit(2);
+            }
+            $target = (string) $config->get('signature', $app->storagePath() . '/signature.html');
+            if (!is_dir(dirname($target))) {
+                mkdir(dirname($target), 0700, true);
+            }
+            copy($source, $target);
+            $textSource = $argv[3] ?? null;
+            $textTarget = preg_replace('/\.html?$/i', '.txt', $target);
+            if ($textSource !== null && is_file($textSource) && $textTarget !== $target) {
+                copy($textSource, $textTarget);
+            } elseif ($textTarget !== $target && is_file($textTarget)) {
+                unlink($textTarget);
+            }
+            echo "Signature saved to $target.\nText version:\n\n" . ($app->signature()->text ?? '(empty)') . "\n\n";
+            echo "Next: php bin/estafette send-test, then check the result in your mail apps.\n";
+            exit(0);
+
+        case 'send-test':
+            $config = Config::load();
+            $app = new Application($config);
+            $to = $argv[2] ?? $config->email();
+            $email = $app->composer()->compose(new Estafette\Mail\Outgoing(
+                to: [$to],
+                subject: 'Estafette: signature test',
+                markdown: "Hello,\n\nThis is a **test email** sent by Estafette to check how your signature looks.\n\n- A list item\n- Another one\n\nSee [the project](https://github.com/charlydsly/estafette-mcp).",
+            ));
+            $app->smtpSender()->send($email);
+            $app->auditLog()->record('send_test', ['to' => [$to]]);
+            echo "Test email sent to $to. Open it in each mail app you use (Gmail, Outlook, Apple Mail…).\n";
+            exit(0);
+
         case 'mcp':
             $app = new Application(Config::load());
             (new Estafette\Mcp\StdioTransport($app->server($err)))->run();
@@ -118,6 +171,8 @@ try {
                   php bin/estafette check                test the IMAP connection and show the folders
                   php bin/estafette tools                list the MCP tools
                   php bin/estafette call <tool> [json]   run one tool, e.g. call list_messages '{"limit":5}'
+                  php bin/estafette signature <file>     install your HTML signature
+                  php bin/estafette send-test [address]  send a test email to check the signature
                   php bin/estafette mcp                  run the MCP server on stdio
 
                 TXT;
@@ -163,12 +218,15 @@ function init(Closure $err): int
     }
     $port = (int) ask('IMAP port', $encryption === 'ssl' ? '993' : '143');
     $username = ask('IMAP username', $email);
+    $name = ask('Your name, as recipients will see it', '');
     $timezone = ask('Time zone for dates', systemTimezone());
     if (!in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
         $err('Unknown time zone, e.g. Europe/Paris.');
 
         return 2;
     }
+    $language = strtolower(ask('Language of reply and forward headers: en or fr', str_starts_with($timezone, 'Europe/Paris') ? 'fr' : 'en'));
+    $language = str_starts_with($language, 'fr') ? 'fr' : 'en';
     $access = strtolower(ask('Agent access: read, draft (read + sort), send, delete', 'draft'));
     if (!in_array($access, Application::ACCESS_LEVELS, true)) {
         $err('Choose read, draft, send or delete.');
@@ -196,8 +254,9 @@ function init(Closure $err): int
     echo "Connection OK.\n";
 
     $config = [
-        'account' => ['email' => $email],
+        'account' => ['email' => $email, 'name' => $name],
         'timezone' => $timezone,
+        'language' => $language,
         'access' => $access,
         'imap' => [
             'host' => $host,
@@ -207,6 +266,8 @@ function init(Closure $err): int
             'password' => $password,
             'verify_peer' => true,
         ],
+        // SMTP uses the same server and password by default.
+        'smtp' => ['port' => 465, 'encryption' => 'ssl'],
     ];
     $php = "<?php\n\n// Generated by \"php bin/estafette init\". Never commit or share this file.\n\nreturn "
         . var_export($config, true) . ";\n";

@@ -11,6 +11,7 @@
 return [
     'account' => [
         'email' => 'you@example.com',
+        'name' => 'Camille Exemple',  // sender name / nom d'expéditeur
     ],
     'imap' => [
         'host' => 'mail.example.com',
@@ -23,12 +24,24 @@ return [
     ],
     // What the agent may do / ce que l'agent a le droit de faire :
     //   read   = read only / lecture seule
-    //   draft  = read + sort (mark, move, create folders); drafts in phase 2 (default)
-    //   send   = + send email (phase 2)
+    //   draft  = read + sort + write drafts only, nothing is sent (default)
+    //   send   = + direct sending (capped per hour)
     //   delete = + move to Trash (never a permanent deletion)
     'access' => 'draft',
     'timezone' => 'Europe/Paris',     // dates returned to the agent / fuseau des dates
+    'language' => 'en',               // "en" or "fr": reply and forward headers / en-têtes de réponse et de transfert
+    // Sending: same server and password as IMAP unless set here.
+    // Envoi : même serveur et mot de passe qu'IMAP, sauf réglage ici.
+    'smtp' => [
+        'port' => 465,
+        'encryption' => 'ssl',        // "ssl" (465) or "starttls" (587)
+        // 'host' => 'smtp.example.com',
+        // 'username' => '…', 'password' => '…' (or ESTAFETTE_SMTP_PASSWORD)
+    ],
+    // HTML signature (install with "php bin/estafette signature file.html").
+    // 'signature' => __DIR__ . '/storage/signature.html',
     'limits' => [
+        'max_sends_per_hour' => 20,   // direct sending cap / plafond d'envois
         'max_fetch_bytes' => 400000,  // bytes read at most per message
         'max_body_chars' => 20000,    // body characters returned by default
     ],

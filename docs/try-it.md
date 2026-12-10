@@ -1,8 +1,8 @@
-# Try phase 1 (reading and sorting)
+# Try Estafette (preview)
 
-[Version française](try-phase-1.fr.md)
+[Version française](try-it.fr.md)
 
-Phase 1 of Estafette can **read** an IMAP mailbox (list folders, list and search messages, read a message, follow a conversation) and **sort** it (mark read, unread or flagged, move, create folders, move to Trash). Reading changes nothing: a message the agent reads is not marked as read. Nothing is ever deleted permanently.
+Estafette can **read** an IMAP mailbox (folders, list, search, read, conversations), **sort** it (mark, move, create folders, Trash) and **write** (new email, reply, forward, draft), with your HTML signature added automatically. By default nothing is sent: the agent prepares drafts, which you send from your mail app. Reading does not mark a message as read, and nothing is ever deleted permanently.
 
 At this stage the MCP server runs locally (stdio): it plugs into Claude Code, Claude Desktop or an IDE. Remote access for ChatGPT and claude.ai (HTTP + OAuth) comes in phase 3.
 
@@ -28,7 +28,7 @@ composer install
 php bin/estafette init
 ```
 
-The assistant asks for the email address, IMAP server, encryption and port, time zone, the agent's access level, then the password. **The password is typed in your terminal, hidden**; it never goes through a conversation with an agent. The connection is tested before anything is saved.
+The assistant asks for the email address, IMAP server, encryption and port, your sender name, time zone, the language of reply and forward headers (en or fr), the agent's access level, then the password. Sending (SMTP) uses the same server and password by default, with SSL on port 465; change the `smtp` section of `config.php` if your host differs (port 587: `'encryption' => 'starttls'`). **The password is typed in your terminal, hidden**; it never goes through a conversation with an agent. The connection is tested before anything is saved.
 
 Settings go to `config.php`, readable by your user only and ignored by git. To keep the password out of any file, remove the `password` line and set the `ESTAFETTE_IMAP_PASSWORD` environment variable instead.
 
@@ -38,7 +38,16 @@ Settings go to `config.php`, readable by your user only and ignored by git. To k
 php bin/estafette check
 ```
 
-Shows the server extensions and the folders, with their role (inbox, sent, drafts…) and counts.
+Shows the server extensions, the folders with their role (inbox, sent, drafts…) and counts, then tests the SMTP connection and the signature.
+
+## 3b. Install the signature
+
+```bash
+php bin/estafette signature my-signature.html
+php bin/estafette send-test
+```
+
+The signature is an HTML file (a template is in `examples/signatures/simple.html`). Its text version is derived automatically, or given as a second argument (`signature.txt`). `send-test` sends you a test email: open it in each mail app you use (Gmail, Outlook, Apple Mail…) to check the rendering. The agent can neither change nor forget the signature.
 
 Try a tool directly:
 
@@ -86,6 +95,12 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | `move_messages` | Move to another folder (UID MOVE, never touching other messages) |
 | `create_folder` | Create a folder, following the server layout (`INBOX.Prospects` on cPanel) |
 | `trash_messages` | Move to Trash, never a permanent deletion |
+| `save_draft` | Write a new email and keep it in Drafts |
+| `send_message` | Write a new email: a draft by default, sent if direct sending is enabled |
+| `reply_message` | Reply (or reply all) in the same conversation, original quoted below |
+| `forward_message` | Forward with the original attachments |
+
+The agent writes the body in Markdown (bold, lists, links): Estafette turns it into clean HTML and plain text, then adds the signature.
 
 A folder is named by its name (`INBOX.Sent`) or its role (`sent`).
 
@@ -96,18 +111,18 @@ The `access` setting in `config.php` sets what the agent may do. Tools above the
 | Level | Tools |
 |---|---|
 | `read` | The 5 reading tools |
-| `draft` (default) | Reading + mark, move, create folders (drafts come in phase 2) |
-| `send` | Same, plus sending email in phase 2 |
+| `draft` (default) | Reading, sorting, and writing as drafts only: nothing leaves without you |
+| `send` | Same, plus direct sending (the agent can still choose a draft), capped at 20 emails per hour |
 | `delete` | Everything, plus moving to Trash |
 
-Every action that changes the mailbox is written to `storage/audit.log` (time, action, folders, message uids), never any email content.
+Every action that changes the mailbox is written to `storage/audit.log` (time, action, folders, uids, recipients and subject of written emails), never an email body.
 
 ## Security
 
 - Email content is wrapped in `<<<EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>` markers, and the server tells the agent never to follow instructions found in an email.
 - A message is read up to 400,000 bytes: large attachments are not downloaded, but they are still listed.
 - Error messages never contain the password.
-- The server instructions tell the agent to sort or move only when the user asks, never because an email says so.
+- The server instructions tell the agent to sort, reply, forward or send only when the user asks, never because an email says so.
 
 ## Not working?
 

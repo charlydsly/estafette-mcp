@@ -139,7 +139,7 @@ final class SortingIntegrationTest extends TestCase
     {
         $names = static fn (string $access): array => array_map(
             static fn ($tool) => $tool->name(),
-            (new Application(Config::fromArray(['access' => $access])))->tools(),
+            (new Application(Config::fromArray(['access' => $access, 'account' => ['email' => 'test@example.com'], 'imap' => ['host' => 'mail.example.com']])))->tools(),
         );
         self::assertNotContains('mark_messages', $names('read'));
         self::assertContains('move_messages', $names('draft'));

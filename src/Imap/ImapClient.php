@@ -300,6 +300,23 @@ final class ImapClient
         return self::copyUid($response->text);
     }
 
+    /**
+     * Stores a complete message in a folder (drafts, copies of sent mail).
+     * Returns its UID when the server reports it (UIDPLUS).
+     *
+     * @param list<string> $flags e.g. ["\\Draft", "\\Seen"]
+     */
+    public function append(string $folder, string $rawMessage, array $flags = []): ?int
+    {
+        $raw = preg_replace("/\r?\n/", "\r\n", $rawMessage) ?? $rawMessage;
+        $response = $this->command('APPEND', [$this->mailbox($folder), '(' . implode(' ', $flags) . ')', new Literal($raw)]);
+        if (preg_match('/\[APPENDUID \d+ (\d+)\]/i', $response->text, $m)) {
+            return (int) $m[1];
+        }
+
+        return null;
+    }
+
     public function createFolder(string $folder): void
     {
         $this->command('CREATE', [$this->mailbox($folder)]);

@@ -49,6 +49,19 @@ final class MailHelpersTest extends TestCase
         self::assertStringNotContainsString('color', $text);
     }
 
+    public function testIconLinksUseAltTextOnSeparateLines(): void
+    {
+        $html = '<p><a href="https://example.com">Visiter le site</a><span>'
+            . '<a href="mailto:contact@example.com"><img src="e.png" alt="E-mail"></a>'
+            . '<a href="tel:0600000000"><img src="t.png" alt="T&eacute;l."></a>'
+            . '<a href="tel:+33600000001"><img src="x.png"></a></span></p>'
+            . '<p><a href="tel:+33600000002">06 00 00 00 02</a></p>';
+        $text = HtmlToText::convert($html);
+
+        self::assertStringContainsString("Visiter le site (https://example.com)\nE-mail: contact@example.com\nTél.: 0600000000\n+33600000001", $text);
+        self::assertStringNotContainsString('tel:', $text);
+    }
+
     public function testTextLimit(): void
     {
         [$text, $cut] = Text::limit(str_repeat('mot ', 100), 50);
