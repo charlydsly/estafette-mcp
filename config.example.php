@@ -21,6 +21,12 @@ return [
         'verify_peer' => true,        // keep true: the server certificate is checked
         'timeout' => 30,
     ],
+    // What the agent may do / ce que l'agent a le droit de faire :
+    //   read   = read only / lecture seule
+    //   draft  = read + sort (mark, move, create folders); drafts in phase 2 (default)
+    //   send   = + send email (phase 2)
+    //   delete = + move to Trash (never a permanent deletion)
+    'access' => 'draft',
     'timezone' => 'Europe/Paris',     // dates returned to the agent / fuseau des dates
     'limits' => [
         'max_fetch_bytes' => 400000,  // bytes read at most per message

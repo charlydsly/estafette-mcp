@@ -4,14 +4,14 @@ Instructions for AI coding agents working on this repository, and later for agen
 
 ## Project status
 
-Pre-release, phase 1 (read-only IMAP, local stdio MCP server). No release exists yet. Do not install Estafette on a server for a user until a release is published; the installation procedure will be written here at phase 5 of [ROADMAP.md](ROADMAP.md). Developers can try phase 1 with [docs/try-phase-1.md](docs/try-phase-1.md).
+Pre-release, phase 1 (IMAP reading and sorting, local stdio MCP server). No release exists yet. Do not install Estafette on a server for a user until a release is published; the installation procedure will be written here at phase 5 of [ROADMAP.md](ROADMAP.md). Developers can try phase 1 with [docs/try-phase-1.md](docs/try-phase-1.md).
 
 ## Code layout
 
 - `src/Imap/`: small IMAP client on plain PHP streams (no `imap` extension). Works by UID, opens folders with EXAMINE and fetches with BODY.PEEK. No MCP dependency.
 - `src/Mail/`: mailbox service on top of it (folders and roles, summaries, readable bodies, threads), MIME parsing via `zbateson/mail-mime-parser`.
 - `src/Mcp/`: transport-independent MCP server (protocol 2026-07-28 with `server/discover`, plus the `initialize` handshake of 2025-03-26 to 2025-11-25) and the stdio transport.
-- `src/Tools/`: one class per MCP tool.
+- `src/Tools/`: one class per MCP tool. Tools that change the mailbox extend `SortingTool`, are logged by `AuditLog` (storage/audit.log, no email content) and are exposed according to the `access` level (`Application::tools()`).
 - `bin/estafette`: command line (`init`, `check`, `tools`, `call`, `mcp`).
 - `tests/Unit` runs anywhere; `tests/Integration` needs a disposable IMAP server (GreenMail in CI) and **empties its mailbox**: set `ESTAFETTE_TEST_IMAP_HOST` only for a throwaway server.
 

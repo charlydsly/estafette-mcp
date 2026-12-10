@@ -246,6 +246,115 @@ final class ImapClient
         return $messages;
     }
 
+    /**
+     * Adds or removes flags on messages of the selected folder (opened read-write).
+     *
+     * @param list<int> $uids
+     * @param list<string> $flags e.g. ["\\Seen"]
+     */
+    public function store(array $uids, bool $add, array $flags): void
+    {
+        $this->requireWritable();
+        if ($uids === [] || $flags === []) {
+            return;
+        }
+        $this->command('UID STORE', [self::uidSet($uids), ($add ? '+' : '-') . 'FLAGS.SILENT', '(' . implode(' ', $flags) . ')']);
+    }
+
+    /**
+     * Moves messages to another folder and returns the new UIDs when the
+     * server reports them (UIDPLUS), keyed by old UID.
+     *
+     * Uses UID MOVE when available, otherwise UID COPY + flag + UID EXPUNGE
+     * on exactly these UIDs. Never a plain EXPUNGE, which would also erase
+     * other messages already flagged as deleted.
+     *
+     * @param list<int> $uids
+     * @return array<int, int>
+     */
+    public function move(array $uids, string $destination): array
+    {
+        $this->requireWritable();
+        if ($uids === []) {
+            return [];
+        }
+        $set = self::uidSet($uids);
+        if ($this->hasCapability('MOVE')) {
+            $response = $this->command('UID MOVE', [$set, $this->mailbox($destination)]);
+            $map = self::copyUid($response->text);
+            foreach ($response->untagged as $tokens) {
+                if (strtoupper((string) ($tokens[0] ?? '')) === 'OK' && is_string($tokens[1] ?? null)) {
+                    $map = $map ?: self::copyUid(implode(' ', array_filter($tokens, 'is_string')));
+                }
+            }
+
+            return $map;
+        }
+        if (!$this->hasCapability('UIDPLUS')) {
+            throw new ImapException('This server supports neither MOVE nor UIDPLUS: moving messages safely is not possible.');
+        }
+        $response = $this->command('UID COPY', [$set, $this->mailbox($destination)]);
+        $this->command('UID STORE', [$set, '+FLAGS.SILENT', '(\\Deleted)']);
+        $this->command('UID EXPUNGE', [$set]);
+
+        return self::copyUid($response->text);
+    }
+
+    public function createFolder(string $folder): void
+    {
+        $this->command('CREATE', [$this->mailbox($folder)]);
+        try {
+            $this->command('SUBSCRIBE', [$this->mailbox($folder)]);
+        } catch (ImapException) {
+            // Not subscribed: the folder exists anyway.
+        }
+    }
+
+    /**
+     * Reads "[COPYUID <validity> <old set> <new set>]".
+     *
+     * @return array<int, int>
+     */
+    public static function copyUid(string $text): array
+    {
+        if (!preg_match('/\[COPYUID \d+ ([0-9:,]+) ([0-9:,]+)\]/i', $text, $m)) {
+            return [];
+        }
+        $old = self::expandSet($m[1]);
+        $new = self::expandSet($m[2]);
+        if (count($old) !== count($new)) {
+            return [];
+        }
+
+        return array_combine($old, $new);
+    }
+
+    /** @return list<int> */
+    private static function expandSet(string $set): array
+    {
+        $out = [];
+        foreach (explode(',', $set) as $part) {
+            if (str_contains($part, ':')) {
+                [$a, $b] = array_map('intval', explode(':', $part, 2));
+                $range = range(min($a, $b), max($a, $b));
+                // Order follows the source order, ascending as the server sends it.
+                $out = array_merge($out, $a <= $b ? $range : array_reverse($range));
+            } else {
+                $out[] = (int) $part;
+            }
+        }
+
+        return $out;
+    }
+
+    private function requireWritable(): void
+    {
+        $this->requireSelected();
+        if ($this->selectedReadOnly) {
+            throw new ImapException('The folder is open read-only.');
+        }
+    }
+
     public function logout(): void
     {
         try {

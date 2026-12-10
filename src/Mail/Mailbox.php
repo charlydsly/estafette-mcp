@@ -11,11 +11,12 @@ use Estafette\Imap\ImapException;
 use Estafette\Imap\SearchQuery;
 
 /**
- * Read access to one mailbox, independent of MCP.
+ * Access to one mailbox, independent of MCP.
  *
- * Phase 1 is read-only by construction: folders are opened with EXAMINE and
- * bodies fetched with BODY.PEEK, so nothing on the server changes, not even
- * the "seen" flag.
+ * Reading never changes anything: folders are opened with EXAMINE and bodies
+ * fetched with BODY.PEEK, so not even the "seen" flag moves. Only the sorting
+ * methods (mark, move, trash, createFolder) open a folder read-write, and
+ * nothing is ever deleted permanently.
  */
 final class Mailbox
 {
@@ -245,6 +246,149 @@ final class Mailbox
 
             return ['thread_size' => count($messages), 'messages' => array_slice($messages, -$limit)];
         });
+    }
+
+    /**
+     * Marks messages as read, unread, flagged or unflagged.
+     *
+     * @param list<int> $uids
+     * @return array{folder: string, action: string, updated: list<int>, not_found: list<int>}
+     */
+    public function mark(string $folder, array $uids, string $action): array
+    {
+        [$add, $flag] = match ($action) {
+            'read' => [true, '\\Seen'],
+            'unread' => [false, '\\Seen'],
+            'flagged' => [true, '\\Flagged'],
+            'unflagged' => [false, '\\Flagged'],
+            default => throw new ImapException('Unknown action "' . $action . '": use read, unread, flagged or unflagged.'),
+        };
+
+        return $this->run(function (ImapClient $imap) use ($folder, $uids, $add, $flag, $action): array {
+            $name = $this->resolve($imap, $folder);
+            $imap->select($name, false);
+            [$found, $missing] = $this->existing($imap, $uids);
+            $imap->store($found, $add, [$flag]);
+
+            return ['folder' => $name, 'action' => $action, 'updated' => $found, 'not_found' => $missing];
+        });
+    }
+
+    /**
+     * Moves messages to another folder (name or role).
+     *
+     * @param list<int> $uids
+     * @return array{from: string, to: string, moved: list<array{uid: int, new_uid: ?int}>, not_found: list<int>}
+     */
+    public function move(string $folder, array $uids, string $destination): array
+    {
+        return $this->run(function (ImapClient $imap) use ($folder, $uids, $destination): array {
+            $from = $this->resolve($imap, $folder);
+            $to = $this->resolve($imap, $destination);
+            if ($from === $to) {
+                throw new ImapException(sprintf('The messages are already in "%s".', $to));
+            }
+
+            return $this->moveResolved($imap, $from, $to, $uids);
+        });
+    }
+
+    /**
+     * Moves messages to the Trash folder. Never deletes permanently.
+     *
+     * @param list<int> $uids
+     * @return array{from: string, to: string, moved: list<array{uid: int, new_uid: ?int}>, not_found: list<int>}
+     */
+    public function trash(string $folder, array $uids): array
+    {
+        return $this->run(function (ImapClient $imap) use ($folder, $uids): array {
+            $from = $this->resolve($imap, $folder);
+            $trash = $this->roleFolder($imap, 'trash');
+            if ($trash === null) {
+                throw new ImapException('No Trash folder was found on this mailbox, so nothing was deleted.');
+            }
+            if ($from === $trash) {
+                throw new ImapException('These messages are already in the Trash. Permanent deletion is not available.');
+            }
+
+            return $this->moveResolved($imap, $from, $trash, $uids);
+        });
+    }
+
+    /**
+     * Creates a folder, optionally inside a parent, following the server's
+     * layout (e.g. "INBOX.Prospects" on cPanel servers).
+     *
+     * @return array{created: string}
+     */
+    public function createFolder(string $name, ?string $parent = null): array
+    {
+        $name = trim($name);
+        if ($name === '' || preg_match('/[\x00-\x1f*%]/', $name)) {
+            throw new ImapException('Invalid folder name.');
+        }
+
+        return $this->run(function (ImapClient $imap) use ($name, $parent): array {
+            $folders = $this->folderList($imap, true);
+            $delimiter = $folders[0]['delimiter'] ?? '/';
+            $delimiter = $delimiter === null || $delimiter === '' ? '/' : $delimiter;
+            if ($parent !== null && trim($parent) !== '') {
+                $full = $this->resolve($imap, $parent) . $delimiter . $name;
+            } else {
+                $full = $name;
+                $others = array_filter($folders, static fn (array $f): bool => strcasecmp($f['name'], 'INBOX') !== 0);
+                $underInbox = $others !== [] && array_filter(
+                    $others,
+                    static fn (array $f): bool => stripos($f['name'], 'INBOX' . $delimiter) !== 0,
+                ) === [];
+                // Servers where every folder lives under INBOX (cPanel, Courier).
+                if ($underInbox && stripos($name, 'INBOX' . $delimiter) !== 0) {
+                    $full = 'INBOX' . $delimiter . $name;
+                }
+            }
+            foreach ($folders as $folder) {
+                if (mb_strtolower($folder['name']) === mb_strtolower($full)) {
+                    throw new ImapException(sprintf('The folder "%s" already exists.', $folder['name']));
+                }
+            }
+            $imap->createFolder($full);
+            $this->folderCache = null;
+
+            return ['created' => $full];
+        });
+    }
+
+    /**
+     * @param list<int> $uids
+     * @return array{from: string, to: string, moved: list<array{uid: int, new_uid: ?int}>, not_found: list<int>}
+     */
+    private function moveResolved(ImapClient $imap, string $from, string $to, array $uids): array
+    {
+        $imap->select($from, false);
+        [$found, $missing] = $this->existing($imap, $uids);
+        $map = $imap->move($found, $to);
+        $moved = array_map(static fn (int $uid): array => ['uid' => $uid, 'new_uid' => $map[$uid] ?? null], $found);
+
+        return ['from' => $from, 'to' => $to, 'moved' => $moved, 'not_found' => $missing];
+    }
+
+    /**
+     * Splits UIDs into those present in the selected folder and the others.
+     *
+     * @param list<int> $uids
+     * @return array{0: list<int>, 1: list<int>}
+     */
+    private function existing(ImapClient $imap, array $uids): array
+    {
+        $uids = array_values(array_unique(array_filter(array_map('intval', $uids), static fn (int $u): bool => $u > 0)));
+        if ($uids === []) {
+            return [[], []];
+        }
+        $found = $imap->search(['UID', ImapClient::uidSet($uids)]);
+        $found = array_values(array_intersect($uids, $found));
+        sort($found);
+
+        return [$found, array_values(array_diff($uids, $found))];
     }
 
     public function close(): void

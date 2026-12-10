@@ -110,4 +110,34 @@ final class ImapClientTest extends TestCase
         $this->expectExceptionMessage("Mailbox doesn't exist");
         (new ImapClient($fake))->select('Nope');
     }
+
+    public function testCopyUidParsing(): void
+    {
+        self::assertSame([3 => 10, 4 => 11, 9 => 12], ImapClient::copyUid('OK [COPYUID 1700 3:4,9 10:12] Done'));
+        self::assertSame([], ImapClient::copyUid('OK Done'));
+    }
+
+    public function testMoveFallbackExpungesOnlyTheseUids(): void
+    {
+        $fake = (new FakeTransport("* OK [CAPABILITY IMAP4rev1 UIDPLUS] ready\r\n"))
+            ->on('/^SELECT/', "* 3 EXISTS\r\n{tag} OK [READ-WRITE] done\r\n")
+            ->on('/^UID COPY /', "{tag} OK [COPYUID 5 7 20] Copied\r\n")
+            ->on('/^UID STORE /', "{tag} OK done\r\n")
+            ->on('/^UID EXPUNGE /', "* 2 EXPUNGE\r\n{tag} OK done\r\n");
+        $client = new ImapClient($fake);
+        $client->select('INBOX', false);
+
+        self::assertSame([7 => 20], $client->move([7], 'Archive'));
+        self::assertSame(['SELECT "INBOX"', 'UID COPY 7 "Archive"', 'UID STORE 7 +FLAGS.SILENT (\\Deleted)', 'UID EXPUNGE 7'], $fake->commands);
+        self::assertNotContains('EXPUNGE', $fake->commands);
+    }
+
+    public function testWritesRefusedOnReadOnlyFolder(): void
+    {
+        $fake = (new FakeTransport())->on('/^EXAMINE/', "* 1 EXISTS\r\n{tag} OK done\r\n");
+        $client = new ImapClient($fake);
+        $client->select('INBOX');
+        $this->expectException(\Estafette\Imap\ImapException::class);
+        $client->store([1], true, ['\\Seen']);
+    }
 }

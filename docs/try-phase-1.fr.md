@@ -1,8 +1,8 @@
-# Essayer la phase 1 (lecture seule)
+# Essayer la phase 1 (lecture et tri)
 
 [English version](try-phase-1.md)
 
-La phase 1 d'Estafette sait **lire** une boîte mail IMAP : lister les dossiers, lister et chercher les messages, lire un message et retrouver une conversation. Elle ne modifie rien sur le serveur : les dossiers sont ouverts en lecture seule et lire un message ne le marque pas comme lu.
+La phase 1 d'Estafette sait **lire** une boîte mail IMAP (lister les dossiers, lister et chercher les messages, lire un message, retrouver une conversation) et la **trier** (marquer lu, non lu ou suivi, déplacer, créer un dossier, mettre à la corbeille). Lire ne modifie rien : un message lu par l'agent n'est pas marqué comme lu. Rien n'est jamais supprimé définitivement.
 
 À ce stade, le serveur MCP fonctionne en local (stdio) : il se branche sur Claude Code, Claude Desktop ou un IDE. L'accès distant pour ChatGPT et claude.ai (HTTP + OAuth) arrive à la phase 3.
 
@@ -28,7 +28,7 @@ composer install
 php bin/estafette init
 ```
 
-L'assistant demande l'adresse mail, le serveur IMAP, le chiffrement et le port, puis le mot de passe. **Le mot de passe se tape dans votre terminal, sans s'afficher** ; il ne passe jamais par une conversation avec un agent. La connexion est testée avant tout enregistrement.
+L'assistant demande l'adresse mail, le serveur IMAP, le chiffrement et le port, le fuseau horaire, le niveau d'accès de l'agent, puis le mot de passe. **Le mot de passe se tape dans votre terminal, sans s'afficher** ; il ne passe jamais par une conversation avec un agent. La connexion est testée avant tout enregistrement.
 
 Les réglages vont dans `config.php`, lisible par votre seul utilisateur et ignoré par git. Pour ne pas écrire le mot de passe dans un fichier, retirez la ligne `password` et définissez plutôt la variable d'environnement `ESTAFETTE_IMAP_PASSWORD`.
 
@@ -82,14 +82,32 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | `search_messages` | Recherche côté serveur : expéditeur, destinataire, objet, texte, dates, non lus, suivis |
 | `get_message` | En-têtes, texte lisible (le HTML est converti), liste des pièces jointes |
 | `get_thread` | Toute la conversation, retrouvée dans le dossier, la Réception et les Envoyés |
+| `mark_messages` | Marquer lu, non lu, suivi ou non suivi (jusqu'à 100 messages à la fois) |
+| `move_messages` | Déplacer vers un autre dossier (UID MOVE, sans jamais toucher aux autres messages) |
+| `create_folder` | Créer un dossier, en respectant l'organisation du serveur (`INBOX.Prospects` chez cPanel) |
+| `trash_messages` | Mettre à la corbeille, jamais de suppression définitive |
 
 Un dossier se désigne par son nom (`INBOX.Sent`) ou par son rôle (`sent`).
+
+## Niveaux d'accès
+
+Le réglage `access` de `config.php` fixe ce que l'agent a le droit de faire. Un outil au-dessus du niveau choisi n'est pas proposé du tout à l'agent.
+
+| Niveau | Outils |
+|---|---|
+| `read` | Les 5 outils de lecture |
+| `draft` (par défaut) | Lecture + marquer, déplacer, créer un dossier (les brouillons arrivent en phase 2) |
+| `send` | Idem, plus l'envoi de mails en phase 2 |
+| `delete` | Tout, plus la mise à la corbeille |
+
+Chaque action qui modifie la boîte est notée dans `storage/audit.log` (date, action, dossiers, identifiants des messages), sans aucun contenu de mail.
 
 ## Sécurité
 
 - Le contenu des mails est encadré par `<<<EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>` et le serveur rappelle à l'agent de ne jamais suivre une consigne trouvée dans un mail.
 - Un message est lu dans la limite de 400 000 octets : les grosses pièces jointes ne sont pas téléchargées, mais restent listées.
 - Les messages d'erreur ne contiennent jamais le mot de passe.
+- Les consignes du serveur demandent à l'agent de ne trier ou déplacer que sur demande de l'utilisateur, jamais parce qu'un mail le demande.
 
 ## Ça ne marche pas ?
 

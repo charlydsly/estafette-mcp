@@ -4,7 +4,7 @@
 
 [Lire en français](README.fr.md)
 
-> **Status: pre-release.** Phase 1 of the [roadmap](ROADMAP.md) is in progress: Estafette can already read any IMAP mailbox from a local agent (Claude Code, Claude Desktop). It is read-only and not ready for everyday use yet. To try it: [docs/try-phase-1.md](docs/try-phase-1.md).
+> **Status: pre-release.** Phase 1 of the [roadmap](ROADMAP.md) is in progress: Estafette can already read and sort any IMAP mailbox from a local agent (Claude Code, Claude Desktop). It is not ready for everyday use yet. To try it: [docs/try-phase-1.md](docs/try-phase-1.md).
 
 ---
 

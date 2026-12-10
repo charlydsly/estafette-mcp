@@ -45,7 +45,7 @@ try {
             $app = new Application($config);
             echo "Connecting to {$config->imapHost()}:{$config->imapPort()} ({$config->imapEncryption()})…\n";
             $client = $app->connect();
-            echo "Connected and logged in.\n";
+            echo "Connected and logged in. Agent access: {$app->access()}.\n";
             $caps = $client->capabilities();
             $useful = array_values(array_intersect($caps, ['IDLE', 'MOVE', 'UIDPLUS', 'SPECIAL-USE', 'LITERAL+', 'CONDSTORE', 'QRESYNC', 'UTF8=ACCEPT', 'NAMESPACE']));
             echo 'Server extensions: ' . ($useful === [] ? '(none of the useful ones)' : implode(' ', $useful)) . "\n";
@@ -64,7 +64,7 @@ try {
             exit(0);
 
         case 'tools':
-            $app = new Application(Config::fromArray([]));
+            $app = new Application(Config::fromArray(['access' => 'delete']));
             foreach ($app->tools() as $tool) {
                 printf("%-18s %s\n", $tool->name(), $tool->description());
             }
@@ -169,6 +169,12 @@ function init(Closure $err): int
 
         return 2;
     }
+    $access = strtolower(ask('Agent access: read, draft (read + sort), send, delete', 'draft'));
+    if (!in_array($access, Application::ACCESS_LEVELS, true)) {
+        $err('Choose read, draft, send or delete.');
+
+        return 2;
+    }
     $password = askHidden('Mailbox password (hidden)');
     if ($password === '') {
         $err('The password cannot be empty.');
@@ -192,6 +198,7 @@ function init(Closure $err): int
     $config = [
         'account' => ['email' => $email],
         'timezone' => $timezone,
+        'access' => $access,
         'imap' => [
             'host' => $host,
             'port' => $port,

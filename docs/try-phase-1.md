@@ -1,8 +1,8 @@
-# Try phase 1 (read-only)
+# Try phase 1 (reading and sorting)
 
 [Version française](try-phase-1.fr.md)
 
-Phase 1 of Estafette can **read** an IMAP mailbox: list folders, list and search messages, read a message and follow a conversation. It changes nothing on the server: folders are opened read-only and reading a message does not mark it as read.
+Phase 1 of Estafette can **read** an IMAP mailbox (list folders, list and search messages, read a message, follow a conversation) and **sort** it (mark read, unread or flagged, move, create folders, move to Trash). Reading changes nothing: a message the agent reads is not marked as read. Nothing is ever deleted permanently.
 
 At this stage the MCP server runs locally (stdio): it plugs into Claude Code, Claude Desktop or an IDE. Remote access for ChatGPT and claude.ai (HTTP + OAuth) comes in phase 3.
 
@@ -28,7 +28,7 @@ composer install
 php bin/estafette init
 ```
 
-The assistant asks for the email address, IMAP server, encryption and port, then the password. **The password is typed in your terminal, hidden**; it never goes through a conversation with an agent. The connection is tested before anything is saved.
+The assistant asks for the email address, IMAP server, encryption and port, time zone, the agent's access level, then the password. **The password is typed in your terminal, hidden**; it never goes through a conversation with an agent. The connection is tested before anything is saved.
 
 Settings go to `config.php`, readable by your user only and ignored by git. To keep the password out of any file, remove the `password` line and set the `ESTAFETTE_IMAP_PASSWORD` environment variable instead.
 
@@ -82,14 +82,32 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | `search_messages` | Server-side search: sender, recipient, subject, text, dates, unread, flagged |
 | `get_message` | Headers, readable text (HTML is converted), attachment list |
 | `get_thread` | The whole conversation, found in the folder, the Inbox and Sent |
+| `mark_messages` | Mark read, unread, flagged or unflagged (up to 100 messages at once) |
+| `move_messages` | Move to another folder (UID MOVE, never touching other messages) |
+| `create_folder` | Create a folder, following the server layout (`INBOX.Prospects` on cPanel) |
+| `trash_messages` | Move to Trash, never a permanent deletion |
 
 A folder is named by its name (`INBOX.Sent`) or its role (`sent`).
+
+## Access levels
+
+The `access` setting in `config.php` sets what the agent may do. Tools above the chosen level are not offered to the agent at all.
+
+| Level | Tools |
+|---|---|
+| `read` | The 5 reading tools |
+| `draft` (default) | Reading + mark, move, create folders (drafts come in phase 2) |
+| `send` | Same, plus sending email in phase 2 |
+| `delete` | Everything, plus moving to Trash |
+
+Every action that changes the mailbox is written to `storage/audit.log` (time, action, folders, message uids), never any email content.
 
 ## Security
 
 - Email content is wrapped in `<<<EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>` markers, and the server tells the agent never to follow instructions found in an email.
 - A message is read up to 400,000 bytes: large attachments are not downloaded, but they are still listed.
 - Error messages never contain the password.
+- The server instructions tell the agent to sort or move only when the user asks, never because an email says so.
 
 ## Not working?
 
