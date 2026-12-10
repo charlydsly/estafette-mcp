@@ -28,11 +28,15 @@ final class Installer
     /**
      * @param \Closure(string, int, string, string, string): void|null $imapTest host, port, encryption, user, password; throws ImapException
      */
+    private MailDiscovery $discovery;
+
     public function __construct(
         private readonly string $configPath,
         private readonly string $storagePath,
         ?\Closure $imapTest = null,
+        ?MailDiscovery $discovery = null,
     ) {
+        $this->discovery = $discovery ?? new MailDiscovery();
         $this->imapTest = $imapTest ?? static function (string $host, int $port, string $encryption, string $user, string $password): void {
             $client = ImapClient::connect($host, $port, $encryption, true, 20);
             $client->login($user, $password);
@@ -59,7 +63,7 @@ final class Installer
         }
         $values = [
             'email' => '', 'name' => '', 'host' => '', 'port' => '993', 'encryption' => 'ssl', 'username' => '',
-            'timezone' => 'Europe/Paris', 'language' => $lang, 'access' => 'draft', 'public_url' => $publicUrl,
+            'timezone' => 'Europe/Paris', 'language' => $lang, 'access' => 'draft', 'public_url' => $publicUrl, 'signature' => '',
         ];
         if ($request->method !== 'POST') {
             return $this->page($lang, $values);
@@ -68,6 +72,8 @@ final class Installer
         foreach (array_keys($values) as $key) {
             $values[$key] = trim((string) $request->input($key));
         }
+        $values['encryption'] = $values['encryption'] === '' ? 'ssl' : $values['encryption'];
+        $values['port'] = $values['port'] === '' ? '993' : $values['port'];
         if ($this->failures() >= self::MAX_FAILURES_PER_HOUR) {
             return $this->page($lang, $values, [], 'blocked');
         }
@@ -75,10 +81,26 @@ final class Installer
         if ($errors !== []) {
             return $this->page($lang, $values, $errors);
         }
-        $username = $values['username'] !== '' ? $values['username'] : $values['email'];
-        $host = $values['host'] !== '' ? $values['host'] : 'mail.' . substr((string) strrchr($values['email'], '@'), 1);
+        $host = $values['host'];
+        $port = (int) $values['port'];
+        $encryption = $values['encryption'];
+        $username = $values['username'] !== '' ? $values['username'] : null;
+        $smtp = null;
+        if ($host === '') {
+            // Find the servers the way mail apps do; nothing is sent to them but a greeting.
+            $found = $this->discovery->discover($values['email']);
+            if ($found === null) {
+                return $this->page($lang, $values, ['host' => 'not_found']);
+            }
+            $host = $found['imap']['host'];
+            $port = $found['imap']['port'];
+            $encryption = $found['imap']['encryption'];
+            $smtp = $found['smtp'];
+            $username ??= $found['username'];
+        }
+        $username ??= $values['email'];
         try {
-            ($this->imapTest)($host, (int) $values['port'], $values['encryption'], $username, (string) $request->input('mailbox_password'));
+            ($this->imapTest)($host, $port, $encryption, $username, (string) $request->input('mailbox_password'));
         } catch (ImapException $e) {
             $this->recordFailure();
 
@@ -93,21 +115,28 @@ final class Installer
             'public_url' => rtrim($values['public_url'], '/'),
             'imap' => [
                 'host' => $host,
-                'port' => (int) $values['port'],
-                'encryption' => $values['encryption'],
+                'port' => $port,
+                'encryption' => $encryption,
                 'username' => $username,
                 'password' => (string) $request->input('mailbox_password'),
                 'verify_peer' => true,
             ],
-            'smtp' => ['port' => 465, 'encryption' => 'ssl'],
+            'smtp' => $smtp === null
+                ? ['port' => 465, 'encryption' => 'ssl']
+                : ($smtp['host'] === $host ? [] : ['host' => $smtp['host']]) + ['port' => $smtp['port'], 'encryption' => $smtp['encryption']],
         ];
         // The Estafette password first: if this fails, no configuration is left half done.
         (new OwnerPassword($this->storagePath . '/owner-password'))->set((string) $request->input('owner_password'));
+        if ($values['signature'] !== '') {
+            $old = umask(0077);
+            file_put_contents($this->storagePath . '/signature.html', $values['signature'], LOCK_EX);
+            umask($old);
+        }
         if (!ConfigWriter::write($this->configPath, $config)) {
             return $this->page($lang, $values, [], 'write_failed');
         }
 
-        return $this->done($lang, rtrim($values['public_url'], '/') . '/mcp');
+        return $this->done($lang, rtrim($values['public_url'], '/') . '/mcp', $host);
     }
 
     /**
@@ -122,6 +151,9 @@ final class Installer
         }
         if ($v['host'] !== '' && !preg_match('/^[a-z0-9.-]+$/i', $v['host'])) {
             $errors['host'] = 'host';
+        }
+        if (strlen($v['signature']) > 100_000) {
+            $errors['signature'] = 'signature';
         }
         if (!ctype_digit($v['port']) || (int) $v['port'] < 1 || (int) $v['port'] > 65535) {
             $errors['port'] = 'port';
@@ -180,7 +212,7 @@ final class Installer
         'en' => [
             'title' => 'Install Estafette',
             'intro' => 'Connect your mailbox. The connection is tested before anything is saved. This page disappears once Estafette is installed.',
-            'mailbox' => 'Mailbox', 'email' => 'Email address', 'name' => 'Your name, as recipients see it', 'host' => 'IMAP server (empty: mail.your-domain)',
+            'mailbox' => 'Mailbox', 'email' => 'Email address', 'name' => 'Your name, as recipients see it', 'host' => 'IMAP server (empty: found automatically)',
             'port' => 'Port', 'encryption' => 'Encryption', 'username' => 'IMAP username (empty: the email address)', 'mailbox_password' => 'Mailbox password',
             'settings' => 'Settings', 'timezone' => 'Time zone', 'language' => 'Language of reply and forward headers', 'access' => 'What agents may do',
             'access_read' => 'Read only', 'access_draft' => 'Read, sort and write drafts (nothing is sent)', 'access_send' => 'Also send email', 'access_delete' => 'Also move to Trash',
@@ -194,11 +226,23 @@ final class Installer
             'err_write_failed' => 'config.php could not be written. Check the permissions of the Estafette folder.',
             'done_title' => 'Estafette is installed', 'done_text' => 'Give this address to your agent (ChatGPT, Claude…), with OAuth authentication:',
             'done_next' => 'The first time, the agent opens a page where you approve it with your Estafette password.',
+            'advanced' => 'Server settings (optional: found automatically from the address)',
+            'signature' => 'Email signature (optional): paste its HTML code',
+            'err_not_found' => 'The mail server could not be found automatically. Enter it in the server settings below (your host shows it as "IMAP server" or "incoming server").',
+            'err_signature' => 'The signature is too large (100 KB at most).',
+            'checks' => 'Hosting check', 'check_php' => 'PHP 8.2 or newer', 'check_pdo_sqlite' => 'SQLite (pdo_sqlite), for agent access and alerts',
+            'check_openssl' => 'OpenSSL, for encrypted connections', 'check_mbstring' => 'mbstring', 'check_iconv' => 'iconv',
+            'check_https' => 'https address (required by ChatGPT and Claude)', 'check_storage' => 'storage folder writable',
+            'checks_failed' => 'Fix the items marked ✗ with your host (PHP settings in cPanel), then reload this page.',
+            'done_found' => 'Mail server used:',
+            'done_cron_title' => 'Optional: new email alerts',
+            'done_cron_text' => 'To let your agent know when an email arrives, add a cron job that runs every minute (cPanel: Cron Jobs, "Once Per Minute") with this command:',
+            'done_cron_note' => 'If it does not run, use the command-line PHP path your host gives (for example /usr/local/bin/php).',
         ],
         'fr' => [
             'title' => 'Installer Estafette',
             'intro' => 'Connectez votre boîte mail. La connexion est testée avant tout enregistrement. Cette page disparaît une fois Estafette installé.',
-            'mailbox' => 'Boîte mail', 'email' => 'Adresse mail', 'name' => 'Votre nom, tel que les destinataires le voient', 'host' => 'Serveur IMAP (vide : mail.votre-domaine)',
+            'mailbox' => 'Boîte mail', 'email' => 'Adresse mail', 'name' => 'Votre nom, tel que les destinataires le voient', 'host' => 'Serveur IMAP (vide : trouvé automatiquement)',
             'port' => 'Port', 'encryption' => 'Chiffrement', 'username' => 'Identifiant IMAP (vide : l’adresse mail)', 'mailbox_password' => 'Mot de passe de la boîte',
             'settings' => 'Réglages', 'timezone' => 'Fuseau horaire', 'language' => 'Langue des en-têtes de réponse et de transfert', 'access' => 'Ce que les agents peuvent faire',
             'access_read' => 'Lecture seule', 'access_draft' => 'Lire, trier et préparer des brouillons (rien ne part)', 'access_send' => 'Aussi envoyer des mails', 'access_delete' => 'Aussi mettre à la corbeille',
@@ -212,6 +256,18 @@ final class Installer
             'err_write_failed' => 'config.php n’a pas pu être écrit. Vérifiez les droits du dossier d’Estafette.',
             'done_title' => 'Estafette est installé', 'done_text' => 'Donnez cette adresse à votre agent (ChatGPT, Claude…), avec l’authentification OAuth :',
             'done_next' => 'La première fois, l’agent ouvre une page où vous l’autorisez avec votre mot de passe Estafette.',
+            'advanced' => 'Réglages des serveurs (facultatif : trouvés automatiquement à partir de l’adresse)',
+            'signature' => 'Signature des mails (facultatif) : collez son code HTML',
+            'err_not_found' => 'Le serveur mail n’a pas été trouvé automatiquement. Indiquez-le dans les réglages des serveurs ci-dessous (votre hébergeur l’appelle « serveur IMAP » ou « serveur entrant »).',
+            'err_signature' => 'La signature est trop lourde (100 Ko maximum).',
+            'checks' => 'Vérification de l’hébergement', 'check_php' => 'PHP 8.2 ou plus', 'check_pdo_sqlite' => 'SQLite (pdo_sqlite), pour l’accès des agents et les alertes',
+            'check_openssl' => 'OpenSSL, pour les connexions chiffrées', 'check_mbstring' => 'mbstring', 'check_iconv' => 'iconv',
+            'check_https' => 'adresse en https (exigée par ChatGPT et Claude)', 'check_storage' => 'dossier storage accessible en écriture',
+            'checks_failed' => 'Corrigez les points marqués ✗ avec votre hébergeur (réglages PHP dans cPanel), puis rechargez cette page.',
+            'done_found' => 'Serveur mail utilisé :',
+            'done_cron_title' => 'Facultatif : alertes « nouveau mail »',
+            'done_cron_text' => 'Pour que votre agent soit prévenu quand un mail arrive, ajoutez une tâche cron qui tourne chaque minute (cPanel : Tâches Cron, « Une fois par minute ») avec cette commande :',
+            'done_cron_note' => 'Si elle ne se lance pas, utilisez le chemin du PHP en ligne de commande indiqué par votre hébergeur (par exemple /usr/local/bin/php).',
         ],
     ];
 
@@ -246,6 +302,15 @@ final class Installer
         };
 
         $body = '<h1>' . $e($t['title']) . '</h1><p>' . $e($t['intro']) . '</p>';
+        $checks = $this->checks((string) ($values['public_url'] ?? ''));
+        $body .= '<h2>' . $e($t['checks']) . '</h2><ul class="checks">';
+        foreach ($checks as $key => $ok) {
+            $body .= '<li class="' . ($ok ? 'ok' : 'ko') . '">' . ($ok ? '✓ ' : '✗ ') . $e($t['check_' . $key]) . '</li>';
+        }
+        $body .= '</ul>';
+        if (in_array(false, $checks, true)) {
+            $body .= '<p class="alert">' . $e($t['checks_failed']) . '</p>';
+        }
         if ($general !== null) {
             $body .= '<p class="alert">' . $e($t['err_' . $general]) . '</p>';
         }
@@ -256,10 +321,12 @@ final class Installer
             . '<h2>' . $e($t['mailbox']) . '</h2>'
             . $field('email', 'email', 'required autocomplete="email"')
             . $field('name')
+            . $field('mailbox_password', 'password', 'required autocomplete="new-password"')
+            . '<details' . (isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']) || ($values['host'] ?? '') !== '' ? ' open' : '') . '><summary>' . $e($t['advanced']) . '</summary>'
             . $field('host')
             . '<div class="row"><div>' . $field('port', 'text', 'inputmode="numeric"') . '</div><div>' . $select('encryption', ['ssl' => 'SSL (993)', 'starttls' => 'STARTTLS (143)']) . '</div></div>'
             . $field('username')
-            . $field('mailbox_password', 'password', 'required autocomplete="new-password"')
+            . '</details>'
             . '<h2>' . $e($t['settings']) . '</h2>'
             . $field('timezone')
             . $select('language', ['fr' => 'Français', 'en' => 'English'])
@@ -268,16 +335,53 @@ final class Installer
             . $field('public_url', 'url', 'required')
             . $field('owner_password', 'password', 'required minlength="12" autocomplete="new-password"')
             . $field('owner_password_again', 'password', 'required minlength="12" autocomplete="new-password"')
+            . '<label for="signature">' . $e($t['signature']) . '</label><textarea id="signature" name="signature" rows="4" spellcheck="false">' . $e($values['signature'] ?? '') . '</textarea>'
+            . (isset($errors['signature']) ? '<span class="error">' . $e($t['err_signature']) . '</span>' : '')
             . '<button type="submit">' . $e($t['install']) . '</button></form>';
 
         return Response::html(self::layout($lang, $body), $errors === [] && $general === null && $detail === null ? 200 : 400);
     }
 
-    private function done(string $lang, string $mcpUrl): Response
+    /**
+     * What the hosting must offer.
+     *
+     * @return array<string, bool>
+     */
+    private function checks(string $publicUrl): array
+    {
+        $local = in_array(parse_url($publicUrl, PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
+
+        return [
+            'php' => PHP_VERSION_ID >= 80200,
+            'pdo_sqlite' => extension_loaded('pdo_sqlite'),
+            'openssl' => extension_loaded('openssl'),
+            'mbstring' => extension_loaded('mbstring'),
+            'iconv' => extension_loaded('iconv'),
+            'https' => str_starts_with($publicUrl, 'https://') || $local,
+            'storage' => is_dir($this->storagePath) && is_writable($this->storagePath),
+        ];
+    }
+
+    /** The cron command for the watcher, with the command-line PHP next to the one serving this page. */
+    public static function cronCommand(): string
+    {
+        $cli = PHP_BINDIR . '/php';
+        if (!is_file($cli)) {
+            $cli = 'php';
+        }
+
+        return $cli . ' ' . dirname(__DIR__, 2) . '/bin/estafette watch --quiet';
+    }
+
+    private function done(string $lang, string $mcpUrl, string $host = ''): Response
     {
         $t = self::TEXT[$lang];
         $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $body = '<h1>' . $e($t['done_title']) . '</h1><p>' . $e($t['done_text']) . '</p><p class="url">' . $e($mcpUrl) . '</p><p>' . $e($t['done_next']) . '</p>';
+        if ($host !== '') {
+            $body .= '<p><small>' . $e($t['done_found']) . ' ' . $e($host) . '</small></p>';
+        }
+        $body .= '<h2>' . $e($t['done_cron_title']) . '</h2><p>' . $e($t['done_cron_text']) . '</p><p class="url">' . $e(self::cronCommand()) . '</p><p><small>' . $e($t['done_cron_note']) . '</small></p>';
 
         return Response::html(self::layout($lang, $body));
     }
@@ -296,6 +400,9 @@ final class Installer
             .row{display:flex;gap:.75rem}.row>div{flex:1}.error{display:block;color:#8a1c1c;font-size:.85rem;margin-top:.25rem}
             .alert{background:#fdeaea;color:#8a1c1c;padding:.75rem;border-radius:8px}.url{font:600 1rem ui-monospace,monospace;background:#f4f4f2;padding:.75rem;border-radius:8px;word-break:break-all}
             button{margin-top:1.5rem;width:100%;padding:.8rem;font:inherit;font-weight:600;border:0;border-radius:8px;background:#1d1d1b;color:#fff;cursor:pointer}
+            .checks{list-style:none;padding:0;margin:.5rem 0;font-size:.92rem}.checks .ko{color:#8a1c1c;font-weight:600}
+            textarea{width:100%;box-sizing:border-box;padding:.6rem;margin-top:.3rem;font:13px ui-monospace,monospace;border:1px solid #c9c9c4;border-radius:8px}
+            summary{margin-top:1rem;cursor:pointer;font-weight:600;font-size:.92rem}
             .brand{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#8a8a85;margin-bottom:1.25rem}
             </style></head>
             <body><main><div class="brand">Estafette</div>$body</main></body></html>

@@ -2,6 +2,8 @@
 
 [English version](remote.md)
 
+> Vous cherchez l'installation simple, pas à pas ? Lisez [install.fr.md](install.fr.md). Cette page donne les détails techniques.
+
 Installé sur un serveur, Estafette donne à votre boîte mail une adresse MCP comme `https://estafette.example.com/mcp`. Vous la collez dans ChatGPT, claude.ai ou tout agent qui accepte les serveurs MCP distants. La première fois, l'agent ouvre une page d'Estafette où vous l'autorisez avec **votre mot de passe Estafette** (pas celui de la boîte mail). L'agent reçoit alors un jeton qui ne fonctionne que sur votre Estafette.
 
 ## Ce qu'il faut

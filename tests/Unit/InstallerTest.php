@@ -9,6 +9,7 @@ use Estafette\Http\Request;
 use Estafette\Imap\ImapException;
 use Estafette\OAuth\OwnerPassword;
 use Estafette\Setup\Installer;
+use Estafette\Setup\MailDiscovery;
 use PHPUnit\Framework\TestCase;
 
 final class InstallerTest extends TestCase
@@ -19,6 +20,10 @@ final class InstallerTest extends TestCase
     /** @var list<array{string, int, string, string, string}> */
     private array $logins = [];
     private bool $imapAccepts = true;
+    /** @var array<string, string> autoconfig documents by URL prefix */
+    private array $autoconfig = [];
+    /** @var list<string> hosts where an IMAP server answers */
+    private array $answering = ['mail.example.com'];
 
     protected function setUp(): void
     {
@@ -30,7 +35,7 @@ final class InstallerTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['storage/owner-password', 'storage/setup-failures.json', 'config.php'] as $file) {
+        foreach (['storage/owner-password', 'storage/setup-failures.json', 'storage/signature.html', 'config.php'] as $file) {
             @unlink($this->dir . '/' . $file);
         }
         @rmdir($this->storage);
@@ -39,12 +44,26 @@ final class InstallerTest extends TestCase
 
     private function installer(): Installer
     {
+        $discovery = new MailDiscovery(
+            function (string $url): ?string {
+                foreach ($this->autoconfig as $prefix => $xml) {
+                    if (str_starts_with($url, $prefix)) {
+                        return $xml;
+                    }
+                }
+
+                return null;
+            },
+            static fn (): array => [],
+            fn (string $host): bool => in_array($host, $this->answering, true),
+        );
+
         return new Installer($this->config, $this->storage, function (string $host, int $port, string $enc, string $user, string $password): void {
             $this->logins[] = [$host, $port, $enc, $user, $password];
             if (!$this->imapAccepts) {
                 throw new ImapException('NO [AUTHENTICATIONFAILED] Authentication failed.');
             }
-        });
+        }, $discovery);
     }
 
     /** @param array<string, string> $form */
@@ -128,5 +147,54 @@ final class InstallerTest extends TestCase
         self::assertStringContainsString('Too many failed attempts', $page->body);
         self::assertCount(10, $this->logins);
         self::assertFileDoesNotExist($this->config);
+    }
+
+    public function testUsesTheHostAutoconfigAndSavesTheSignature(): void
+    {
+        $this->autoconfig['https://autoconfig.example.com/'] = <<<'XML'
+            <?xml version="1.0"?>
+            <clientConfig version="1.1"><emailProvider id="example.com">
+              <incomingServer type="imap"><hostname>imap.example.net</hostname><port>143</port><socketType>STARTTLS</socketType><username>%EMAILADDRESS%</username></incomingServer>
+              <incomingServer type="imap"><hostname>imap.example.net</hostname><port>993</port><socketType>SSL</socketType><username>%EMAILADDRESS%</username></incomingServer>
+              <incomingServer type="pop3"><hostname>pop.example.net</hostname><port>995</port><socketType>SSL</socketType></incomingServer>
+              <outgoingServer type="smtp"><hostname>smtp.example.net</hostname><port>465</port><socketType>SSL</socketType></outgoingServer>
+            </emailProvider></clientConfig>
+            XML;
+        $this->answering = ['imap.example.net'];
+        $done = $this->post(['signature' => '<p>Camille <b>Exemple</b></p>']);
+        self::assertSame(200, $done->status, $done->body);
+        self::assertStringContainsString('imap.example.net', $done->body);
+        self::assertStringContainsString('bin/estafette watch --quiet', $done->body);
+        self::assertSame([['imap.example.net', 993, 'ssl', 'you@example.com', 'mailbox secret']], $this->logins);
+        $config = Config::load($this->config);
+        self::assertSame('smtp.example.net', $config->smtpHost());
+        self::assertSame(465, $config->smtpPort());
+        self::assertStringContainsString('<b>Exemple</b>', (string) file_get_contents($this->storage . '/signature.html'));
+        @unlink($this->storage . '/signature.html');
+    }
+
+    public function testAsksForTheServerWhenNothingIsFound(): void
+    {
+        $this->answering = [];
+        $page = $this->post([]);
+        self::assertSame(400, $page->status);
+        self::assertStringContainsString('could not be found automatically', $page->body);
+        self::assertStringContainsString('<details open>', $page->body);
+        self::assertSame([], $this->logins);
+        self::assertFileDoesNotExist($this->config);
+    }
+
+    public function testShowsTheHostingCheck(): void
+    {
+        $page = $this->installer()->handle(new Request('GET', '/setup'), 'http://estafette.example.com');
+        self::assertStringContainsString('✓ PHP 8.2 or newer', $page->body);
+        self::assertStringContainsString('✗ https address', $page->body);
+    }
+
+    public function testAutoconfigNeverChoosesPlainText(): void
+    {
+        $xml = '<clientConfig><emailProvider><incomingServer type="imap"><hostname>imap.example.net</hostname><port>143</port><socketType>plain</socketType></incomingServer></emailProvider></clientConfig>';
+        self::assertNull(MailDiscovery::parseAutoconfig($xml, 'you@example.com'));
+        self::assertNull(MailDiscovery::parseAutoconfig('<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><clientConfig/>', 'you@example.com'));
     }
 }

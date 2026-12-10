@@ -4,7 +4,7 @@ Instructions for AI coding agents working on this repository, and later for agen
 
 ## Project status
 
-Pre-release, phases 1 to 4 (IMAP reading and sorting, drafts and SMTP sending with HTML signature, MCP over stdio and over HTTP with OAuth 2.1, new email events). No release exists yet. Do not install Estafette on a server for a user until a release is published; the installation procedure will be written here at phase 5 of [ROADMAP.md](ROADMAP.md). Developers can try the preview with [docs/try-it.md](docs/try-it.md) and [docs/remote.md](docs/remote.md).
+Pre-release, phases 1 to 5 (IMAP reading and sorting, drafts and SMTP sending with HTML signature, MCP over stdio and over HTTP with OAuth 2.1, new email events, guided installation). The user guide is [docs/install.md](docs/install.md); agents installing Estafette for a user follow [Installing Estafette for a user](#installing-estafette-for-a-user) below. Technical details: [docs/remote.md](docs/remote.md), local preview: [docs/try-it.md](docs/try-it.md).
 
 ## Code layout
 
@@ -15,7 +15,7 @@ Pre-release, phases 1 to 4 (IMAP reading and sorting, drafts and SMTP sending wi
 - `src/Http/`: web layer without framework: `Request`/`Response`, `McpEndpoint` (Streamable HTTP, stateless, mirrored headers checked), `HttpApp` (routing, Origin check). Entry point `public/index.php`, `.htaccess` for Apache.
 - `src/OAuth/`: single-owner OAuth 2.1 authorization server: discovery (RFC 9728, RFC 8414), Client ID Metadata Documents with an SSRF-safe fetcher, Dynamic Client Registration, PKCE S256, RFC 8707 resources, RFC 9207 `iss`, rotating refresh tokens, consent page (owner password, rate limited). Opaque tokens stored hashed in SQLite (`Store`).
 - `src/Events/`: new email events (MCP Events extension, `mail.received`): `Watcher` (cron every minute, lock, IMAP IDLE or 30 s polling, resumes from the last seen UID), `MailEvents` (events/list, poll, subscribe, unsubscribe, Standard Webhooks signing, retries), `EventStore` (SQLite, 7 days), `HttpsWebhookClient` (public HTTPS only, no redirects). Push (`events/stream`) is not offered on purpose: shared hosting cannot hold long requests.
-- `src/Setup/`: web installation page (`Installer`, served by `public/index.php` only while no `config.php` exists; tests the IMAP login before writing anything, 10 failures per hour max) and `ConfigWriter` (config.php in mode 0600, shared with `bin/estafette init`).
+- `src/Setup/`: web installation page (`Installer`, served by `public/index.php` only while no `config.php` exists; hosting checks, tests the IMAP login before writing anything, 10 failures per hour max, optional signature, cron command), `MailDiscovery` (finds IMAP and SMTP servers from the address: provider autoconfig, DNS SRV records, then usual host names; probes greetings only, never logs in) and `ConfigWriter` (config.php in mode 0600, shared with `bin/estafette init`).
 - `bin/estafette`: command line (`init`, `check`, `tools`, `call`, `mcp`, `password`, `url`, `connections`, `revoke`, `unlock`, `watch`, `events`).
 - `scripts/build-archive.sh` builds the shared-hosting zip (with `vendor/`); `Dockerfile` and `docker/compose.example.yml` for VPS.
 - `tests/Unit` runs anywhere; integration tests also send real email when `ESTAFETTE_TEST_SMTP_PORT` points to the disposable server's SMTP; `tests/Integration` needs a disposable IMAP server (GreenMail in CI) and **empties its mailbox**: set `ESTAFETTE_TEST_IMAP_HOST` only for a throwaway server.
@@ -36,3 +36,19 @@ Pre-release, phases 1 to 4 (IMAP reading and sorting, drafts and SMTP sending wi
 2. **Never ask a user for their mailbox password in a conversation.** It is typed only on the self-hosted setup page reached through a one-time link.
 3. Keep every dependency compatible with shared hosting (no long-lived daemon required, no PHP extension beyond the common ones).
 4. Write user-facing docs in both English and French.
+
+## Installing Estafette for a user
+
+Follow these steps when a user asks you to install Estafette on their hosting. Explain each step in plain words: the user may not code.
+
+1. **Never handle the mailbox password.** Do not ask for it, do not read it from a file, do not type it. The user types it on the setup page (`/setup`) of their own server. The same goes for the Estafette password and hosting passwords.
+2. **Check the target**: a (sub)domain with valid https (ChatGPT and Claude refuse anything else), PHP 8.2+ with `pdo_sqlite`, `openssl`, `mbstring`, `iconv`. Gmail and Microsoft 365 mailboxes are out of scope: point the user to the official connectors.
+3. **Put the files in place**, outside the public web folder:
+   - shared hosting: the release zip (`estafette-x.y.z.zip`, contains `vendor/`) extracted to `~/estafette`. If no release is published yet, `git clone` this repository and run `composer install --no-dev --optimize-autoloader` with the PHP 8.2+ CLI;
+   - VPS: `docker/compose.example.yml` (Caddy handles https), see [docs/install.md](docs/install.md).
+4. **Point the (sub)domain's document root to `estafette/public`** and enable https (Let's Encrypt or AutoSSL). A dedicated subdomain is simplest: OAuth discovery then sits at the root.
+5. **Send the user to `https://<subdomain>/setup` straight away**, before anyone else can find it. The page checks the hosting, finds the mail servers, tests the login and writes `config.php` (mode 0600). Never create `config.php` yourself with a password in it.
+6. **New email alerts (optional)**: add a cron job every minute with the command shown at the end of the setup (`<php-cli> <root>/bin/estafette watch --quiet`). On cPanel hosts `php` in cron is often a CGI binary: use the CLI one (for example `/opt/cpanel/ea-php83/root/usr/bin/php`). Leave the user's other cron jobs untouched.
+7. **Verify**: `https://<subdomain>/.well-known/oauth-protected-resource/mcp` returns JSON; if you have a shell, `php bin/estafette check` reports the mailbox and, with the cron, the watcher. Then give the user the MCP URL (`https://<subdomain>/mcp`) and the steps to add it to their agent ([docs/install.md#connect-your-agent](docs/install.md#connect-your-agent)).
+
+To start over: delete `config.php` and `storage/`, then open `/setup` again. Updating keeps both: replace the other files only.

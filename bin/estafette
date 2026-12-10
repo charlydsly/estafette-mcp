@@ -356,15 +356,18 @@ function init(Closure $err): int
         return 2;
     }
     $domain = substr($email, strpos($email, '@') + 1);
-    $host = ask('IMAP server', 'mail.' . $domain);
-    $encryption = strtolower(ask('Encryption: ssl (port 993) or starttls (port 143)', 'ssl'));
+    echo "Looking for the mail servers of $domain…\n";
+    $found = (new Estafette\Setup\MailDiscovery())->discover($email);
+    echo $found !== null ? "Found {$found['imap']['host']} ({$found['source']}). Press Enter to keep the suggestions.\n" : "Not found automatically: enter the server your host gives.\n";
+    $host = ask('IMAP server', $found['imap']['host'] ?? 'mail.' . $domain);
+    $encryption = strtolower(ask('Encryption: ssl (port 993) or starttls (port 143)', $found['imap']['encryption'] ?? 'ssl'));
     if (!in_array($encryption, ['ssl', 'starttls'], true)) {
         $err('Choose "ssl" or "starttls".');
 
         return 2;
     }
-    $port = (int) ask('IMAP port', $encryption === 'ssl' ? '993' : '143');
-    $username = ask('IMAP username', $email);
+    $port = (int) ask('IMAP port', (string) ($found !== null && $found['imap']['encryption'] === $encryption ? $found['imap']['port'] : ($encryption === 'ssl' ? 993 : 143)));
+    $username = ask('IMAP username', $found['username'] ?? $email);
     $name = ask('Your name, as recipients will see it', '');
     $timezone = ask('Time zone for dates', systemTimezone());
     if (!in_array($timezone, DateTimeZone::listIdentifiers(), true)) {
@@ -420,7 +423,9 @@ function init(Closure $err): int
             'verify_peer' => true,
         ],
         // SMTP uses the same server and password by default.
-        'smtp' => ['port' => 465, 'encryption' => 'ssl'],
+        'smtp' => isset($found['smtp']) && $found['imap']['host'] === $host
+            ? ($found['smtp']['host'] === $host ? [] : ['host' => $found['smtp']['host']]) + ['port' => $found['smtp']['port'], 'encryption' => $found['smtp']['encryption']]
+            : ['port' => 465, 'encryption' => 'ssl'],
     ];
     if ($publicUrl !== '') {
         $config['public_url'] = rtrim($publicUrl, '/');

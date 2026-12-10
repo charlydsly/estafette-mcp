@@ -4,7 +4,7 @@
 
 [Read in English](README.md)
 
-> **Statut : préversion.** Les étapes 1 à 4 de la [feuille de route](ROADMAP.fr.md) sont en cours : Estafette sait déjà lire et trier n'importe quelle boîte IMAP, et rédiger brouillons, réponses et mails avec votre signature HTML, depuis un agent local (Claude Code, Claude Desktop) ou, installé sur un serveur, depuis ChatGPT et claude.ai via OAuth. Il peut aussi prévenir votre agent quand un mail arrive ([docs/events.fr.md](docs/events.fr.md)). Ce n'est pas encore prêt pour un usage quotidien. Pour l'essayer : [docs/try-it.fr.md](docs/try-it.fr.md) (en local) et [docs/remote.fr.md](docs/remote.fr.md) (sur un serveur).
+> **Statut : préversion.** Les étapes 1 à 5 de la [feuille de route](ROADMAP.fr.md) sont en cours : Estafette sait déjà lire et trier n'importe quelle boîte IMAP, et rédiger brouillons, réponses et mails avec votre signature HTML, depuis un agent local (Claude Code, Claude Desktop) ou, installé sur un serveur, depuis ChatGPT et claude.ai via OAuth. Il peut aussi prévenir votre agent quand un mail arrive ([docs/events.fr.md](docs/events.fr.md)). Ce n'est pas encore prêt pour un usage quotidien. Pour l'installer sur votre hébergement : [docs/install.fr.md](docs/install.fr.md) (environ 15 minutes, sans coder). Développeurs : [docs/try-it.fr.md](docs/try-it.fr.md) (en local) et [docs/remote.fr.md](docs/remote.fr.md) (détails serveur).
 
 ---
 
@@ -33,10 +33,13 @@ Toute personne dont l'adresse mail est hébergée chez un hébergeur web (cPanel
 
 Le tableau « Testé avec » sera rempli à partir d'installations réelles. Envie d'aider ? Voir [Contribuer](CONTRIBUTING.md).
 
-## Comment ça marchera
+## Comment ça marche
+
+Guide pas à pas : [docs/install.fr.md](docs/install.fr.md).
+
 
 1. **Installez** Estafette sur votre hébergement : en déposant une archive, avec Docker, ou en demandant à votre agent de code de suivre [AGENTS.md](AGENTS.md).
-2. **Ouvrez le lien d'installation à usage unique**, saisissez le mot de passe de votre boîte et collez votre signature. Les réglages des serveurs sont détectés automatiquement.
+2. **Ouvrez la page d'installation** de votre propre serveur, saisissez le mot de passe de votre boîte et collez votre signature. Les réglages des serveurs sont détectés automatiquement.
 3. **Ajoutez l'URL MCP** à votre agent et autorisez-le (OAuth 2.1).
 4. **Utilisez-le** : « Classe les réponses de la semaine dans un dossier Prospects », « Prépare une réponse à Claire pour proposer jeudi », « Qu'est-ce qui est arrivé depuis hier soir ? ».
 
