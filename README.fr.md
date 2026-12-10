@@ -4,7 +4,7 @@
 
 [Read in English](README.md)
 
-> **Statut : préversion, pas encore utilisable.** Le projet est en phase de cadrage. Le premier code arrive à l'étape 1 de la [feuille de route](ROADMAP.fr.md). Suivez le dépôt pour être tenu au courant.
+> **Statut : préversion.** L'étape 1 de la [feuille de route](ROADMAP.fr.md) est en cours : Estafette sait déjà lire et trier n'importe quelle boîte IMAP depuis un agent local (Claude Code, Claude Desktop). Ce n'est pas encore prêt pour un usage quotidien. Pour l'essayer : [docs/try-phase-1.fr.md](docs/try-phase-1.fr.md).
 
 ---
 

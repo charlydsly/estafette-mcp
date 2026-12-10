@@ -1,0 +1,569 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Estafette\Imap;
+
+/**
+ * Small IMAP4rev1 client, written for what Estafette needs and nothing more.
+ *
+ * It only relies on PHP streams (no `imap` extension) and works by UID.
+ * Folders are opened with EXAMINE (read-only) unless a write is required, and
+ * bodies are fetched with BODY.PEEK so reading never marks a message as seen.
+ */
+final class ImapClient
+{
+    private int $tagCounter = 0;
+    /** @var list<string> */
+    private array $capabilities = [];
+    private ?string $selected = null;
+    private bool $selectedReadOnly = true;
+    private ResponseParser $parser;
+
+    public function __construct(private readonly Transport $transport)
+    {
+        $this->parser = new ResponseParser();
+        $greeting = $this->readResponse();
+        if (!preg_match('/^\* (OK|PREAUTH)\b/i', $greeting)) {
+            throw new ImapException('Unexpected IMAP greeting: ' . $this->clean($greeting));
+        }
+        $this->captureCapabilities($greeting);
+    }
+
+    /**
+     * Connects with the usual settings of a hosted mailbox.
+     */
+    public static function connect(
+        string $host,
+        int $port = 993,
+        string $encryption = 'ssl',
+        bool $verifyPeer = true,
+        int $timeout = 30,
+    ): self {
+        $client = new self(new SocketTransport($host, $port, $encryption, $verifyPeer, $timeout));
+        if ($encryption === 'starttls') {
+            $client->startTls();
+        }
+
+        return $client;
+    }
+
+    public function startTls(): void
+    {
+        if (!$this->hasCapability('STARTTLS')) {
+            throw new ImapException('The server does not offer STARTTLS. Use port 993 with SSL/TLS instead.');
+        }
+        $this->command('STARTTLS');
+        $this->transport->enableTls();
+        $this->capabilities = [];
+    }
+
+    public function login(string $username, string $password): void
+    {
+        if ($this->hasCapability('LOGINDISABLED')) {
+            throw new ImapException('The server refuses plain login on this connection. Use an encrypted port (993 or STARTTLS).');
+        }
+        try {
+            if ($this->hasCapability('AUTH=PLAIN')) {
+                $this->authenticatePlain($username, $password);
+            } else {
+                $response = $this->command('LOGIN', [$this->astring($username), $this->astring($password)]);
+                $this->captureCapabilities($response->text);
+            }
+        } catch (ImapException $e) {
+            throw new ImapException('Login refused by the IMAP server. Check the username (often the full email address) and the password.', 0, $e);
+        }
+        if ($this->capabilities === [] || !$this->hasCapability('IMAP4REV1', false)) {
+            $this->refreshCapabilities();
+        }
+    }
+
+    /** @return list<string> */
+    public function capabilities(): array
+    {
+        if ($this->capabilities === []) {
+            $this->refreshCapabilities();
+        }
+
+        return $this->capabilities;
+    }
+
+    public function hasCapability(string $name, bool $fetchIfUnknown = true): bool
+    {
+        if ($this->capabilities === [] && $fetchIfUnknown) {
+            $this->refreshCapabilities();
+        }
+
+        return in_array(strtoupper($name), $this->capabilities, true);
+    }
+
+    /**
+     * @return list<array{name: string, wire_name: string, delimiter: ?string, attributes: list<string>}>
+     */
+    public function listFolders(): array
+    {
+        $response = $this->command('LIST', ['""', '"*"']);
+        $folders = [];
+        foreach ($response->ofType('LIST') as $tokens) {
+            // ["LIST", [attributes], delimiter, name]
+            $attributes = is_array($tokens[1] ?? null) ? array_values(array_filter($tokens[1], 'is_string')) : [];
+            $wire = (string) ($tokens[3] ?? '');
+            if ($wire === '') {
+                continue;
+            }
+            $folders[] = [
+                'name' => MailboxName::decode($wire),
+                'wire_name' => $wire,
+                'delimiter' => isset($tokens[2]) ? (string) $tokens[2] : null,
+                'attributes' => $attributes,
+            ];
+        }
+
+        return $folders;
+    }
+
+    /**
+     * @return array{messages: ?int, unseen: ?int, uidnext: ?int, uidvalidity: ?int}
+     */
+    public function status(string $folder): array
+    {
+        $response = $this->command('STATUS', [$this->mailbox($folder), '(MESSAGES UNSEEN UIDNEXT UIDVALIDITY)']);
+        $result = ['messages' => null, 'unseen' => null, 'uidnext' => null, 'uidvalidity' => null];
+        foreach ($response->ofType('STATUS') as $tokens) {
+            $items = $tokens[2] ?? [];
+            if (!is_array($items)) {
+                continue;
+            }
+            for ($i = 0; $i + 1 < count($items); $i += 2) {
+                $key = strtolower((string) $items[$i]);
+                if (array_key_exists($key, $result)) {
+                    $result[$key] = (int) $items[$i + 1];
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * Opens a folder. Read-only (EXAMINE) unless $readOnly is false.
+     *
+     * @return array{exists: int, uidvalidity: ?int, uidnext: ?int}
+     */
+    public function select(string $folder, bool $readOnly = true): array
+    {
+        $response = $this->command($readOnly ? 'EXAMINE' : 'SELECT', [$this->mailbox($folder)]);
+        $this->selected = $folder;
+        $this->selectedReadOnly = $readOnly;
+        $info = ['exists' => 0, 'uidvalidity' => null, 'uidnext' => null];
+        foreach ($response->untagged as $tokens) {
+            $first = is_string($tokens[0] ?? null) ? strtoupper($tokens[0]) : '';
+            $second = is_string($tokens[1] ?? null) ? strtoupper($tokens[1]) : '';
+            if ($second === 'EXISTS') {
+                $info['exists'] = (int) $tokens[0];
+            }
+            if ($first === 'OK' && $second !== '' && is_string($tokens[2] ?? '')) {
+                if (preg_match('/^\[UIDVALIDITY (\d+)/i', $tokens[1] . ' ' . ($tokens[2] ?? ''), $m)) {
+                    $info['uidvalidity'] = (int) $m[1];
+                }
+                if (preg_match('/^\[UIDNEXT (\d+)/i', $tokens[1] . ' ' . ($tokens[2] ?? ''), $m)) {
+                    $info['uidnext'] = (int) $m[1];
+                }
+            }
+        }
+
+        return $info;
+    }
+
+    public function selectedFolder(): ?string
+    {
+        return $this->selected;
+    }
+
+    /**
+     * Runs UID SEARCH in the selected folder.
+     *
+     * @param list<string|Literal> $criteria already-built search keys (see SearchQuery)
+     * @return list<int> UIDs in ascending order
+     */
+    public function search(array $criteria, bool $utf8 = false): array
+    {
+        $this->requireSelected();
+        $args = [];
+        if ($utf8) {
+            $args[] = 'CHARSET';
+            $args[] = 'UTF-8';
+        }
+        $args = array_merge($args, $criteria === [] ? ['ALL'] : $criteria);
+        $response = $this->command('UID SEARCH', $args);
+        $uids = [];
+        foreach ($response->ofType('SEARCH') as $tokens) {
+            foreach (array_slice($tokens, 1) as $value) {
+                if (is_string($value) && ctype_digit($value)) {
+                    $uids[] = (int) $value;
+                }
+            }
+        }
+        sort($uids);
+
+        return array_values(array_unique($uids));
+    }
+
+    /**
+     * Runs UID FETCH and returns the data items of each message, keyed by UID.
+     * Item names are upper-cased; body sections keep their full name, e.g.
+     * "BODY[HEADER.FIELDS (FROM)]" or "BODY[]<0>".
+     *
+     * @param list<int> $uids
+     * @return array<int, array<string, mixed>>
+     */
+    public function fetch(array $uids, string $items): array
+    {
+        $this->requireSelected();
+        if ($uids === []) {
+            return [];
+        }
+        $response = $this->command('UID FETCH', [self::uidSet($uids), $items]);
+        $messages = [];
+        foreach ($response->ofType('FETCH') as $tokens) {
+            $list = $tokens[2] ?? null;
+            if (!is_array($list)) {
+                continue;
+            }
+            $data = [];
+            for ($i = 0; $i + 1 < count($list); $i += 2) {
+                $key = is_string($list[$i]) ? strtoupper($list[$i]) : (string) $i;
+                $data[$key] = $list[$i + 1];
+            }
+            if (!isset($data['UID'])) {
+                continue;
+            }
+            $uid = (int) $data['UID'];
+            // A server may split one message over several FETCH responses.
+            $messages[$uid] = array_merge($messages[$uid] ?? [], $data);
+        }
+
+        return $messages;
+    }
+
+    /**
+     * Adds or removes flags on messages of the selected folder (opened read-write).
+     *
+     * @param list<int> $uids
+     * @param list<string> $flags e.g. ["\\Seen"]
+     */
+    public function store(array $uids, bool $add, array $flags): void
+    {
+        $this->requireWritable();
+        if ($uids === [] || $flags === []) {
+            return;
+        }
+        $this->command('UID STORE', [self::uidSet($uids), ($add ? '+' : '-') . 'FLAGS.SILENT', '(' . implode(' ', $flags) . ')']);
+    }
+
+    /**
+     * Moves messages to another folder and returns the new UIDs when the
+     * server reports them (UIDPLUS), keyed by old UID.
+     *
+     * Uses UID MOVE when available, otherwise UID COPY + flag + UID EXPUNGE
+     * on exactly these UIDs. Never a plain EXPUNGE, which would also erase
+     * other messages already flagged as deleted.
+     *
+     * @param list<int> $uids
+     * @return array<int, int>
+     */
+    public function move(array $uids, string $destination): array
+    {
+        $this->requireWritable();
+        if ($uids === []) {
+            return [];
+        }
+        $set = self::uidSet($uids);
+        if ($this->hasCapability('MOVE')) {
+            $response = $this->command('UID MOVE', [$set, $this->mailbox($destination)]);
+            $map = self::copyUid($response->text);
+            foreach ($response->untagged as $tokens) {
+                if (strtoupper((string) ($tokens[0] ?? '')) === 'OK' && is_string($tokens[1] ?? null)) {
+                    $map = $map ?: self::copyUid(implode(' ', array_filter($tokens, 'is_string')));
+                }
+            }
+
+            return $map;
+        }
+        if (!$this->hasCapability('UIDPLUS')) {
+            throw new ImapException('This server supports neither MOVE nor UIDPLUS: moving messages safely is not possible.');
+        }
+        $response = $this->command('UID COPY', [$set, $this->mailbox($destination)]);
+        $this->command('UID STORE', [$set, '+FLAGS.SILENT', '(\\Deleted)']);
+        $this->command('UID EXPUNGE', [$set]);
+
+        return self::copyUid($response->text);
+    }
+
+    public function createFolder(string $folder): void
+    {
+        $this->command('CREATE', [$this->mailbox($folder)]);
+        try {
+            $this->command('SUBSCRIBE', [$this->mailbox($folder)]);
+        } catch (ImapException) {
+            // Not subscribed: the folder exists anyway.
+        }
+    }
+
+    /**
+     * Reads "[COPYUID <validity> <old set> <new set>]".
+     *
+     * @return array<int, int>
+     */
+    public static function copyUid(string $text): array
+    {
+        if (!preg_match('/\[COPYUID \d+ ([0-9:,]+) ([0-9:,]+)\]/i', $text, $m)) {
+            return [];
+        }
+        $old = self::expandSet($m[1]);
+        $new = self::expandSet($m[2]);
+        if (count($old) !== count($new)) {
+            return [];
+        }
+
+        return array_combine($old, $new);
+    }
+
+    /** @return list<int> */
+    private static function expandSet(string $set): array
+    {
+        $out = [];
+        foreach (explode(',', $set) as $part) {
+            if (str_contains($part, ':')) {
+                [$a, $b] = array_map('intval', explode(':', $part, 2));
+                $range = range(min($a, $b), max($a, $b));
+                // Order follows the source order, ascending as the server sends it.
+                $out = array_merge($out, $a <= $b ? $range : array_reverse($range));
+            } else {
+                $out[] = (int) $part;
+            }
+        }
+
+        return $out;
+    }
+
+    private function requireWritable(): void
+    {
+        $this->requireSelected();
+        if ($this->selectedReadOnly) {
+            throw new ImapException('The folder is open read-only.');
+        }
+    }
+
+    public function logout(): void
+    {
+        try {
+            $this->command('LOGOUT');
+        } catch (ImapException) {
+            // Already gone: nothing to do.
+        } finally {
+            $this->transport->close();
+        }
+    }
+
+    /**
+     * Sends a command and waits for its tagged answer.
+     *
+     * @param list<string|Literal> $args
+     */
+    public function command(string $name, array $args = []): StatusResponse
+    {
+        $tag = 'E' . str_pad((string) ++$this->tagCounter, 4, '0', STR_PAD_LEFT);
+        $line = $tag . ' ' . $name;
+        $glue = ' ';
+        foreach ($args as $arg) {
+            if ($arg instanceof Literal) {
+                $size = strlen($arg->value);
+                if ($this->hasCapability('LITERAL+', false) || ($size <= 4096 && $this->hasCapability('LITERAL-', false))) {
+                    $line .= $glue . '{' . $size . "+}\r\n" . $arg->value;
+                } else {
+                    $this->transport->write($line . $glue . '{' . $size . "}\r\n");
+                    $this->waitForContinuation($tag);
+                    $line = $arg->value;
+                }
+                $glue = ' ';
+                continue;
+            }
+            // Search groups: no space after "(" nor before ")".
+            $line .= ($arg === ')' ? '' : $glue) . $arg;
+            $glue = $arg === '(' ? '' : ' ';
+        }
+        $this->transport->write($line . "\r\n");
+
+        $untagged = [];
+        while (true) {
+            $raw = $this->readResponse();
+            if (str_starts_with($raw, '* ')) {
+                $untagged[] = $this->parser->parse(substr($raw, 2));
+                continue;
+            }
+            if (str_starts_with($raw, '+')) {
+                // Unexpected continuation (should not happen): ignore.
+                continue;
+            }
+            if (str_starts_with($raw, $tag . ' ')) {
+                $rest = rtrim(substr($raw, strlen($tag) + 1));
+                [$status, $text] = array_pad(explode(' ', $rest, 2), 2, '');
+                $status = strtoupper($status);
+                if ($status !== 'OK') {
+                    throw new ImapException(sprintf('IMAP %s failed: %s', $this->describe($name), $this->clean($text)));
+                }
+
+                return new StatusResponse($status, $text, $untagged);
+            }
+            // Tagged answer for another command (should not happen): ignore.
+        }
+    }
+
+    /**
+     * Quotes a value as an IMAP string, or wraps it in a literal when quoting
+     * is not possible.
+     */
+    public function astring(string $value): string|Literal
+    {
+        if (preg_match('/^[\x20-\x7e]*$/', $value) === 1 && strlen($value) < 1000) {
+            return '"' . addcslashes($value, '"\\') . '"';
+        }
+
+        return new Literal($value);
+    }
+
+    /** Encodes and quotes a UTF-8 folder name. */
+    public function mailbox(string $folder): string|Literal
+    {
+        return $this->astring(MailboxName::encode($folder));
+    }
+
+    /**
+     * Compresses UIDs into an IMAP set: [1,2,3,7] => "1:3,7".
+     *
+     * @param list<int> $uids
+     */
+    public static function uidSet(array $uids): string
+    {
+        $uids = array_values(array_unique(array_map('intval', $uids)));
+        sort($uids);
+        $parts = [];
+        $start = $prev = null;
+        foreach ($uids as $uid) {
+            if ($start === null) {
+                $start = $prev = $uid;
+                continue;
+            }
+            if ($uid === $prev + 1) {
+                $prev = $uid;
+                continue;
+            }
+            $parts[] = $start === $prev ? (string) $start : $start . ':' . $prev;
+            $start = $prev = $uid;
+        }
+        if ($start !== null) {
+            $parts[] = $start === $prev ? (string) $start : $start . ':' . $prev;
+        }
+
+        return implode(',', $parts);
+    }
+
+    private function authenticatePlain(string $username, string $password): void
+    {
+        $token = base64_encode("\0" . $username . "\0" . $password);
+        if ($this->hasCapability('SASL-IR', false)) {
+            $response = $this->command('AUTHENTICATE PLAIN', [$token]);
+            $this->captureCapabilities($response->text);
+
+            return;
+        }
+        $tag = 'E' . str_pad((string) ++$this->tagCounter, 4, '0', STR_PAD_LEFT);
+        $this->transport->write($tag . " AUTHENTICATE PLAIN\r\n");
+        $this->waitForContinuation($tag);
+        $this->transport->write($token . "\r\n");
+        while (true) {
+            $raw = $this->readResponse();
+            if (str_starts_with($raw, $tag . ' ')) {
+                if (!preg_match('/^' . $tag . ' OK/i', $raw)) {
+                    throw new ImapException('IMAP authentication failed.');
+                }
+                $this->captureCapabilities($raw);
+
+                return;
+            }
+            if (str_starts_with($raw, '* ')) {
+                $this->captureCapabilities($raw);
+            }
+        }
+    }
+
+    private function waitForContinuation(string $tag): void
+    {
+        while (true) {
+            $raw = $this->readResponse();
+            if (str_starts_with($raw, '+')) {
+                return;
+            }
+            if (str_starts_with($raw, $tag . ' ')) {
+                throw new ImapException('IMAP server refused the command: ' . $this->clean(substr($raw, strlen($tag) + 1)));
+            }
+        }
+    }
+
+    private function refreshCapabilities(): void
+    {
+        $this->capabilities = ['__PENDING__'];
+        $response = $this->command('CAPABILITY');
+        $caps = [];
+        foreach ($response->ofType('CAPABILITY') as $tokens) {
+            foreach (array_slice($tokens, 1) as $cap) {
+                if (is_string($cap)) {
+                    $caps[] = strtoupper($cap);
+                }
+            }
+        }
+        $this->capabilities = $caps;
+    }
+
+    private function captureCapabilities(string $text): void
+    {
+        if (preg_match('/\[CAPABILITY ([^\]]+)\]/i', $text, $m)) {
+            $this->capabilities = array_map('strtoupper', preg_split('/\s+/', trim($m[1])) ?: []);
+        }
+    }
+
+    /**
+     * Reads one complete response, literals included.
+     */
+    private function readResponse(): string
+    {
+        $raw = $this->transport->readLine();
+        while (preg_match('/\{(\d+)\+?\}\r?\n$/', $raw, $m)) {
+            $raw .= $this->transport->readBytes((int) $m[1]);
+            $raw .= $this->transport->readLine();
+        }
+
+        return $raw;
+    }
+
+    private function requireSelected(): void
+    {
+        if ($this->selected === null) {
+            throw new ImapException('No folder is open.');
+        }
+    }
+
+    private function describe(string $command): string
+    {
+        // Never echo arguments: they may contain credentials.
+        return strtok($command, ' ') === 'UID' ? $command : (string) strtok($command, ' ');
+    }
+
+    private function clean(string $text): string
+    {
+        $text = trim(preg_replace('/[\x00-\x1f\x7f]+/', ' ', $text) ?? '');
+
+        return mb_strimwidth($text, 0, 300, '…');
+    }
+}
