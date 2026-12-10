@@ -18,12 +18,12 @@ final class McpEndpoint
 {
     private const MAX_BODY_BYTES = 1_000_000;
 
-    /** @param \Closure(): Server $server built only once the request is accepted */
+    /** @param \Closure(?string): Server $server built only once the request is accepted, for the connected agent */
     public function __construct(private readonly \Closure $server)
     {
     }
 
-    public function handle(Request $request): Response
+    public function handle(Request $request, ?string $principal = null): Response
     {
         if ($request->method !== 'POST') {
             return Response::empty(405, ['Allow' => 'POST']);
@@ -53,7 +53,7 @@ final class McpEndpoint
             }
         }
 
-        $response = ($this->server)()->handle($message, $headerVersion);
+        $response = ($this->server)($principal)->handle($message, $headerVersion);
         if ($response === null) {
             return Response::empty(202);
         }
@@ -85,7 +85,7 @@ final class McpEndpoint
         if ($headerMethod !== $method) {
             return sprintf("Header mismatch: Mcp-Method '%s' does not match body value '%s'", $headerMethod, $method);
         }
-        if (in_array($method, ['tools/call', 'resources/read', 'prompts/get'], true)) {
+        if (in_array($method, ['tools/call', 'resources/read', 'prompts/get', 'events/poll', 'events/stream', 'events/subscribe', 'events/unsubscribe'], true)) {
             $bodyName = $params['name'] ?? $params['uri'] ?? null;
             $headerName = $request->header('mcp-name');
             if ($headerName === null) {

@@ -18,6 +18,8 @@ declare(strict_types=1);
  *   php bin/estafette connections          list connected agents
  *   php bin/estafette revoke [all|<id>]    disconnect agents
  *   php bin/estafette unlock               lift the lock after too many wrong passwords
+ *   php bin/estafette watch [seconds]      watch for new email (run by cron every minute)
+ *   php bin/estafette events               show the watcher status and the last events
  */
 
 use Estafette\Application;
@@ -88,6 +90,10 @@ try {
                 echo "  OAuth storage: OK\n";
             } else {
                 echo "\nRemote access: off (add 'public_url' to config.php to connect ChatGPT or Claude).\n";
+            }
+            if (($events = $app->mailEvents()) !== null) {
+                echo "\nNew email events: watching " . implode(', ', $events->folders()) . ".\n";
+                echo '  ' . watcherStatus($app->eventStore()) . "\n";
             }
             echo "\nAll good.\n";
             exit(0);
@@ -213,8 +219,10 @@ try {
             $app = new Application(Config::load());
             $store = $app->oauthStore();
             $target = $argv[2] ?? '';
+            $events = $app->mailEvents();
             if ($target === 'all') {
                 $store->revokeAll();
+                $events !== null && $app->eventStore()->deleteSubscriptionsOf(null);
                 echo "All agents are disconnected. They will have to be approved again.\n";
                 exit(0);
             }
@@ -224,6 +232,10 @@ try {
                 exit(2);
             }
             $store->revokeFamily($matches[0]['family']);
+            $stillConnected = array_filter($store->connections(), static fn (array $c): bool => $c['client_id'] === $matches[0]['client_id']);
+            if ($events !== null && $stillConnected === []) {
+                $app->eventStore()->deleteSubscriptionsOf($matches[0]['client_id']);
+            }
             echo "Disconnected: {$matches[0]['name']}.\n";
             exit(0);
 
@@ -231,6 +243,54 @@ try {
             $app = new Application(Config::load());
             $app->oauthStore()->clearEvents('login_failed');
             echo "Login lock lifted.\n";
+            exit(0);
+
+        case 'watch':
+            $app = new Application(Config::load());
+            $seconds = isset($argv[2]) && ctype_digit($argv[2]) ? (int) $argv[2] : (int) $app->config()->get('events.watch_seconds', 840);
+            $quiet = in_array('--quiet', $argv, true);
+            $log = static function (string $message) use ($quiet, $err): void {
+                if (!$quiet) {
+                    $err(date('Y-m-d H:i:s') . ' ' . $message);
+                }
+            };
+            $recorded = $app->watcher($log)->run($seconds);
+            if ($recorded === null) {
+                $quiet || print("Another watcher is already running: nothing to do.\n");
+                exit(0);
+            }
+            $quiet || print("Done: $recorded new email" . ($recorded === 1 ? '' : 's') . " recorded.\n");
+            exit(0);
+
+        case 'events':
+            $app = new Application(Config::load());
+            if ($app->mailEvents() === null) {
+                echo "Events are switched off (events.enabled), or pdo_sqlite is missing.\n";
+                exit(0);
+            }
+            $store = $app->eventStore();
+            echo watcherStatus($store) . "\n\nSubscriptions (webhooks):\n";
+            $subscriptions = $store->subscriptions();
+            if ($subscriptions === []) {
+                echo "  none\n";
+            }
+            foreach ($subscriptions as $s) {
+                printf("  %s  %s  %s, until %s\n", substr((string) $s['id'], 0, 12), $s['watch'], parse_url((string) $s['url'], PHP_URL_HOST), date('Y-m-d H:i', (int) $s['expires_at']));
+            }
+            $counts = $store->deliveryCounts();
+            echo "\nDeliveries: " . ($counts === [] ? 'none' : implode(', ', array_map(static fn ($k, $v): string => "$v $k", array_keys($counts), $counts))) . "\n";
+            echo "\nLast events:\n";
+            $latest = $store->latestSeq();
+            $shown = 0;
+            foreach ($app->watchedFolders() as $folder) {
+                foreach (array_slice($store->eventsAfter(max(0, $latest - 200), Estafette\Events\MailEvents::NAME, Estafette\Events\MailEvents::watchKey($folder), 0, 200), -5) as $e) {
+                    printf("  %s  %s uid %d\n", date('Y-m-d H:i', $e['occurred_at']), $e['data']['folder'] ?? $folder, $e['data']['uid'] ?? 0);
+                    ++$shown;
+                }
+            }
+            if ($shown === 0) {
+                echo "  none yet\n";
+            }
             exit(0);
 
         case 'version':
@@ -257,6 +317,10 @@ try {
                   php bin/estafette connections          list connected agents
                   php bin/estafette revoke [all|<id>]    disconnect agents
                   php bin/estafette unlock               lift the lock after too many wrong passwords
+
+                New email events:
+                  php bin/estafette watch [seconds]      watch for new email (cron: every minute, with --quiet)
+                  php bin/estafette events               watcher status, subscriptions and last events
 
                 TXT;
             exit($command === 'help' || $command === '--help' ? 0 : 2);
@@ -412,4 +476,20 @@ function askHidden(string $question): string
     }
 
     return $line === false ? '' : rtrim($line, "\r\n");
+}
+
+function watcherStatus(Estafette\Events\EventStore $store): string
+{
+    $run = $store->watcher();
+    if ($run === null || $run['seen_at'] === null) {
+        return 'Watcher: never run. Add the cron job (see docs/events.md).';
+    }
+    $ago = time() - $run['seen_at'];
+    $state = $ago <= 180 ? 'running' : 'NOT RUNNING for ' . intdiv($ago, 60) . ' min (check the cron job)';
+    $line = sprintf('Watcher: %s, mode %s, last seen %s.', $state, $run['mode'] ?? '?', date('Y-m-d H:i:s', $run['seen_at']));
+    if ($run['last_error'] !== null && $run['last_error'] !== '') {
+        $line .= "\n  Last error: " . $run['last_error'];
+    }
+
+    return $line;
 }

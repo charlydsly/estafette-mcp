@@ -434,6 +434,45 @@ final class Mailbox
         });
     }
 
+    /**
+     * Messages that arrived after $lastUid, oldest first, for the event watcher.
+     * When the folder's UIDVALIDITY differs from $uidvalidity (or $lastUid is
+     * null, on the first run) no message is returned and "reset" is true: the
+     * caller starts again from the current end of the folder.
+     *
+     * @return array{folder: string, uidvalidity: ?int, last_uid: int, reset: bool, more: bool, messages: list<array<string, mixed>>}
+     */
+    public function newMessages(string $folder, ?int $uidvalidity, ?int $lastUid, int $limit = 50): array
+    {
+        return $this->run(function (ImapClient $imap) use ($folder, $uidvalidity, $lastUid, $limit): array {
+            $name = $this->resolve($imap, $folder);
+            $info = $imap->select($name);
+            if ($lastUid === null || $uidvalidity === null || $info['uidvalidity'] !== $uidvalidity) {
+                $end = $info['uidnext'] !== null ? $info['uidnext'] - 1 : null;
+                if ($end === null) {
+                    $all = $info['exists'] === 0 ? [] : $imap->search(['UID', '1:*']);
+                    $end = $all === [] ? 0 : max($all);
+                }
+
+                return ['folder' => $name, 'uidvalidity' => $info['uidvalidity'], 'last_uid' => max(0, $end), 'reset' => true, 'more' => false, 'messages' => []];
+            }
+            // "n:*" always matches the last message, even below n: filter.
+            $uids = $info['exists'] === 0 ? [] : $imap->search(['UID', ($lastUid + 1) . ':*']);
+            $fresh = array_values(array_filter($uids, static fn (int $uid): bool => $uid > $lastUid));
+            sort($fresh);
+            $page = array_slice($fresh, 0, max(1, $limit));
+
+            return [
+                'folder' => $name,
+                'uidvalidity' => $info['uidvalidity'],
+                'last_uid' => $page === [] ? $lastUid : max($page),
+                'reset' => false,
+                'more' => count($fresh) > count($page),
+                'messages' => $this->summaries($imap, $name, $page),
+            ];
+        });
+    }
+
     public function close(): void
     {
         $this->client?->logout();

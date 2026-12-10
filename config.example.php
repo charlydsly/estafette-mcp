@@ -43,6 +43,8 @@ return [
     // 'public_url' => 'https://estafette.example.com',
     // HTML signature (install with "php bin/estafette signature file.html").
     // 'signature' => __DIR__ . '/storage/signature.html',
+    // New email events / alertes « nouveau mail » (docs/events.md), watcher run by cron:
+    // 'events' => ['enabled' => true, 'folders' => ['INBOX'], 'watch_seconds' => 840],
     'limits' => [
         'max_sends_per_hour' => 20,   // direct sending cap / plafond d'envois
         'max_fetch_bytes' => 400000,  // bytes read at most per message

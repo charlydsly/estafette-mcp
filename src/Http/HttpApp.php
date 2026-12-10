@@ -77,11 +77,15 @@ final class HttpApp
         if ($origin !== null && AuthorizationServer::canonical($origin) !== self::origin($this->oauth->issuer())) {
             return Response::json(['jsonrpc' => '2.0', 'error' => ['code' => -32600, 'message' => 'Origin not allowed']], 403);
         }
-        if ($request->method === 'POST' && $this->oauth->authenticate($request) === null) {
-            return $this->oauth->challenge($request);
+        $token = null;
+        if ($request->method === 'POST') {
+            $token = $this->oauth->authenticate($request);
+            if ($token === null) {
+                return $this->oauth->challenge($request);
+            }
         }
 
-        return $this->mcp->handle($request);
+        return $this->mcp->handle($request, isset($token['client_id']) ? (string) $token['client_id'] : null);
     }
 
     private static function origin(string $url): string

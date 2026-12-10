@@ -83,6 +83,17 @@ final class FakeTransport implements Transport
     {
     }
 
+    public function waitReadable(float $seconds): bool
+    {
+        return $this->buffer !== '';
+    }
+
+    /** Lines the server sends on its own (for IDLE). */
+    public function push(string $lines): void
+    {
+        $this->buffer .= $lines;
+    }
+
     public function close(): void
     {
     }

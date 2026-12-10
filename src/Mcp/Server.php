@@ -33,6 +33,8 @@ final class Server
         private readonly string $instructions,
         iterable $tools = [],
         private readonly ?\Closure $logger = null,
+        private readonly ?\Closure $events = null,
+        private readonly ?string $principal = null,
     ) {
         foreach ($tools as $tool) {
             $this->tools[$tool->name()] = $tool;
@@ -102,6 +104,11 @@ final class Server
                 'tools/call' => $this->callTool($params),
                 'resources/list' => ['resources' => []] + $this->cacheHints($version),
                 'prompts/list' => ['prompts' => []] + $this->cacheHints($version),
+                'events/list' => $this->events()->list(),
+                'events/poll' => $this->events()->poll($params),
+                'events/subscribe' => $this->events()->subscribe($this->principal, $params),
+                'events/unsubscribe' => $this->events()->unsubscribe($this->principal, $params),
+                'events/stream' => throw new JsonRpcError(-32026, 'Push delivery (events/stream) is not offered: use events/poll or a webhook.'),
                 default => str_starts_with($method, 'notifications/')
                     ? null
                     : throw new JsonRpcError(JsonRpcError::METHOD_NOT_FOUND, 'Method not found: ' . $method),
@@ -246,7 +253,32 @@ final class Server
     /** @return array<string, mixed> */
     private function capabilities(): array
     {
-        return ['tools' => ['listChanged' => false]];
+        $capabilities = ['tools' => ['listChanged' => false]];
+        if ($this->mailEvents() !== null) {
+            // The extension key, plus the plain "events" key some clients (ChatGPT) look for.
+            $capabilities['extensions'] = [\Estafette\Events\MailEvents::EXTENSION => ['listChanged' => false]];
+            $capabilities['events'] = ['listChanged' => false];
+        }
+
+        return $capabilities;
+    }
+
+    private ?\Estafette\Events\MailEvents $mailEvents = null;
+    private bool $mailEventsLoaded = false;
+
+    private function mailEvents(): ?\Estafette\Events\MailEvents
+    {
+        if (!$this->mailEventsLoaded) {
+            $this->mailEventsLoaded = true;
+            $this->mailEvents = $this->events !== null ? ($this->events)() : null;
+        }
+
+        return $this->mailEvents;
+    }
+
+    private function events(): \Estafette\Events\MailEvents
+    {
+        return $this->mailEvents() ?? throw new JsonRpcError(JsonRpcError::METHOD_NOT_FOUND, 'Events are not available on this server.');
     }
 
     /** @return array{name: string, version: string} */

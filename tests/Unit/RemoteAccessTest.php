@@ -11,6 +11,7 @@ use Estafette\Http\Request;
 use Estafette\Http\Response;
 use Estafette\OAuth\MetadataFetcher;
 use Estafette\OAuth\OAuthError;
+use Estafette\Tests\Support\FakeWebhooks;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -26,6 +27,8 @@ final class RemoteAccessTest extends TestCase
 
     private string $storage;
     private HttpApp $http;
+    private Application $app;
+    private FakeWebhooks $webhooks;
     /** @var array<string, string> */
     private array $documents = [];
 
@@ -57,7 +60,9 @@ final class RemoteAccessTest extends TestCase
                 return ['body' => $this->documents[$url], 'max_age' => 600];
             }
         };
-        $this->http = $app->httpApp(null, $fetcher);
+        $this->app = $app;
+        $this->webhooks = new FakeWebhooks();
+        $this->http = $app->httpApp(null, $fetcher, $this->webhooks);
     }
 
     protected function tearDown(): void
@@ -124,6 +129,45 @@ final class RemoteAccessTest extends TestCase
 
         // GET (old SSE stream) is not offered.
         self::assertSame(405, $this->http->handle(new Request('GET', '/mcp', ['Authorization' => 'Bearer ' . $tokens['access_token']]))->status);
+    }
+
+    public function testNewEmailEventsOverHttp(): void
+    {
+        $clientId = $this->registerClient('none');
+        [$verifier, $challenge] = self::pkce();
+        $code = $this->approve($clientId, self::REDIRECT, $challenge);
+        $token = $this->token(['grant_type' => 'authorization_code', 'code' => $code, 'client_id' => $clientId, 'redirect_uri' => self::REDIRECT, 'code_verifier' => $verifier, 'resource' => self::URL . '/mcp'])['access_token'];
+        $legacy = ['MCP-Protocol-Version' => '2025-11-25'];
+
+        $init = $this->json($this->mcp(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize', 'params' => ['protocolVersion' => '2025-11-25', 'capabilities' => new \stdClass(), 'clientInfo' => ['name' => 't', 'version' => '1']]], $token, $legacy));
+        self::assertArrayHasKey('io.modelcontextprotocol/events', $init['result']['capabilities']['extensions']);
+        self::assertArrayHasKey('events', $init['result']['capabilities']);
+
+        $list = $this->json($this->mcp(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'events/list'], $token, $legacy));
+        self::assertSame('mail.received', $list['result']['events'][0]['name']);
+
+        $secret = 'whsec_' . base64_encode(random_bytes(32));
+        $subscribe = $this->json($this->mcp(['jsonrpc' => '2.0', 'id' => 3, 'method' => 'events/subscribe', 'params' => [
+            'name' => 'mail.received', 'arguments' => new \stdClass(), 'cursor' => null,
+            'delivery' => ['mode' => 'webhook', 'url' => 'https://hooks.example.org/in', 'secret' => $secret],
+        ]], $token, $legacy));
+        self::assertStringStartsWith('sub_', $subscribe['result']['id'], json_encode($subscribe));
+
+        // The watcher records an email; the webhook goes to the agent that subscribed.
+        $events = $this->app->mailEvents($this->webhooks);
+        $events->record('inbox', 1, ['folder' => 'INBOX', 'uid' => 42, 'subject' => 'Bonjour']);
+        self::assertSame(1, $events->deliverDue());
+        $delivery = end($this->webhooks->requests);
+        self::assertSame($subscribe['result']['id'], $delivery['headers']['X-MCP-Subscription-Id']);
+        self::assertSame(42, json_decode($delivery['body'], true)['data']['uid']);
+
+        // Modern clients mirror the event name in Mcp-Name.
+        $poll = ['jsonrpc' => '2.0', 'id' => 4, 'method' => 'events/poll', 'params' => ['name' => 'mail.received', 'arguments' => new \stdClass(), 'cursor' => 'c0', '_meta' => ['io.modelcontextprotocol/protocolVersion' => '2026-07-28']]];
+        $modern = ['MCP-Protocol-Version' => '2026-07-28', 'Mcp-Method' => 'events/poll'];
+        self::assertSame(400, $this->mcp($poll, $token, $modern)->status);
+        $polled = $this->json($this->mcp($poll, $token, $modern + ['Mcp-Name' => 'mail.received']));
+        self::assertSame('complete', $polled['result']['resultType']);
+        self::assertSame(42, $polled['result']['events'][0]['data']['uid']);
     }
 
     public function testRefreshTokensRotateAndAReplayCutsTheConnection(): void

@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Estafette;
 
+use Estafette\Events\EventStore;
+use Estafette\Events\HttpsWebhookClient;
+use Estafette\Events\MailEvents;
+use Estafette\Events\Watcher;
+use Estafette\Events\WebhookClient;
 use Estafette\Http\HttpApp;
 use Estafette\Http\McpEndpoint;
 use Estafette\OAuth\AuthorizationServer;
@@ -42,7 +47,7 @@ use Estafette\Tools\TrashMessages;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '0.2.0-alpha';
+    public const VERSION = '0.3.0-alpha';
 
     /**
      * What the agent may do, chosen at installation. Each level includes the
@@ -74,6 +79,11 @@ final class Application
 
     public function __construct(private readonly Config $config)
     {
+    }
+
+    public function config(): Config
+    {
+        return $this->config;
     }
 
     public function connect(): ImapClient
@@ -225,9 +235,48 @@ final class Application
         return $intro . "\n\n" . self::INSTRUCTIONS_COMMON;
     }
 
-    public function server(?\Closure $logger = null): Server
+    /**
+     * @param string|null $principal the connected agent (OAuth client), null on stdio
+     */
+    public function server(?\Closure $logger = null, ?string $principal = null, ?WebhookClient $webhooks = null): Server
     {
-        return new Server(self::NAME, self::VERSION, $this->instructions(), $this->tools(), $logger);
+        return new Server(self::NAME, self::VERSION, $this->instructions(), $this->tools(), $logger, fn (): ?MailEvents => $this->mailEvents($webhooks, $logger), $principal);
+    }
+
+    // Events ("new email") ------------------------------------------------
+
+    /** @return list<string> */
+    public function watchedFolders(): array
+    {
+        $folders = $this->config->get('events.folders', ['INBOX']);
+        $folders = is_array($folders) ? array_values(array_filter(array_map('strval', $folders), static fn (string $f): bool => trim($f) !== '')) : [];
+
+        return $folders === [] ? ['INBOX'] : array_slice($folders, 0, 10);
+    }
+
+    public function eventStore(): EventStore
+    {
+        return new EventStore($this->storagePath() . '/estafette.sqlite');
+    }
+
+    /** Null when events are switched off, or when SQLite is missing. */
+    public function mailEvents(?WebhookClient $webhooks = null, ?\Closure $logger = null): ?MailEvents
+    {
+        if ($this->config->get('events.enabled', true) === false || !extension_loaded('pdo_sqlite')) {
+            return null;
+        }
+
+        return new MailEvents($this->eventStore(), $this->watchedFolders(), $webhooks ?? new HttpsWebhookClient(), $logger);
+    }
+
+    public function watcher(?\Closure $logger = null, ?WebhookClient $webhooks = null): Watcher
+    {
+        $events = $this->mailEvents($webhooks, $logger) ?? throw new \RuntimeException('Events are switched off (events.enabled) or the pdo_sqlite extension is missing.');
+        if (!is_dir($this->storagePath())) {
+            mkdir($this->storagePath(), 0700, true);
+        }
+
+        return new Watcher($this->mailbox(), $events, $this->eventStore(), fn (): ImapClient => $this->connect(), $this->storagePath() . '/watch.lock', $logger);
     }
 
     // Remote access (HTTP + OAuth) ---------------------------------------
@@ -286,11 +335,11 @@ final class Application
         );
     }
 
-    public function httpApp(?\Closure $logger = null, ?MetadataFetcher $fetcher = null): HttpApp
+    public function httpApp(?\Closure $logger = null, ?MetadataFetcher $fetcher = null, ?WebhookClient $webhooks = null): HttpApp
     {
         return new HttpApp(
             $this->authorizationServer($fetcher),
-            new McpEndpoint(fn (): Server => $this->server($logger)),
+            new McpEndpoint(fn (?string $principal): Server => $this->server($logger, $principal, $webhooks)),
             $logger,
         );
     }

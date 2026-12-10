@@ -60,6 +60,10 @@ The address is the one shown by `php bin/estafette url`, ending in `/mcp`.
 
 In each case a page opens: it shows which app is asking, the mailbox and what the agent will be allowed to do. Type your Estafette password and choose **Allow**.
 
+## New email alerts
+
+To let your agent know when an email arrives, add the watcher's cron job: see [events.md](events.md).
+
 ## Manage connected agents
 
 ```bash

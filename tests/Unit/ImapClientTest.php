@@ -140,4 +140,29 @@ final class ImapClientTest extends TestCase
         $this->expectException(\Estafette\Imap\ImapException::class);
         $client->store([1], true, ['\\Seen']);
     }
+
+    public function testIdleReturnsWhenANewMessageArrives(): void
+    {
+        $fake = (new FakeTransport())
+            ->on('/^EXAMINE /', "* 4 EXISTS\r\n* OK [UIDVALIDITY 7] ok\r\n{tag} OK [READ-ONLY] done\r\n")
+            ->on('/^IDLE$/', "+ idling\r\n* 5 EXISTS\r\n")
+            ->on('/^$/', "E0002 OK IDLE terminated\r\n");
+        $client = new ImapClient($fake);
+        $client->select('INBOX');
+
+        self::assertTrue($client->idle(5));
+        self::assertSame(['EXAMINE "INBOX"', 'IDLE', ''], $fake->commands);
+    }
+
+    public function testIdleTimesOutQuietly(): void
+    {
+        $fake = (new FakeTransport())
+            ->on('/^EXAMINE /', "* 4 EXISTS\r\n{tag} OK [READ-ONLY] done\r\n")
+            ->on('/^IDLE$/', "+ idling\r\n")
+            ->on('/^$/', "E0002 OK IDLE terminated\r\n");
+        $client = new ImapClient($fake);
+        $client->select('INBOX');
+
+        self::assertFalse($client->idle(0.2));
+    }
 }
