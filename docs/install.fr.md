@@ -77,4 +77,10 @@ La première fois, l'agent ouvre une page d'Estafette : tapez votre mot de passe
 
 Téléchargez la nouvelle archive et décompressez-la par-dessus le dossier `estafette`, en gardant `config.php` et le dossier `storage`. Vos réglages, votre signature et les connexions de vos agents restent en place.
 
+## Changer vos réglages
+
+Ouvrez `https://estafette.example.com/settings` et tapez votre mot de passe Estafette. Vous pouvez y voir et déconnecter vos agents, changer le niveau d'accès, votre nom, votre signature, le mot de passe de la boîte et le mot de passe Estafette.
+
+Mot de passe Estafette oublié : dans le gestionnaire de fichiers, créez un fichier vide `reset-password.txt` dans `estafette/storage`, puis rechargez `/settings` dans l'heure qui suit.
+
 Pour repartir de zéro, supprimez `config.php` et le dossier `storage` dans le dossier `estafette`, puis rouvrez `/setup`.

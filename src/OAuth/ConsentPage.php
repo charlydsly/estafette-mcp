@@ -4,57 +4,26 @@ declare(strict_types=1);
 
 namespace Estafette\OAuth;
 
+use Estafette\Http\Request;
 use Estafette\Http\Response;
+use Estafette\Settings\SettingsPage;
+use Estafette\Ui\Html;
+use Estafette\Ui\Lang;
 
 /**
- * The page the owner sees when an agent asks to connect: who asks, where
- * the answer goes, what the agent will be allowed to do, and a password.
- * Plain HTML, no JavaScript. The look comes later with the visual identity.
+ * The page the owner sees when an agent asks to connect: who asks, what it
+ * will be allowed to do and not do, where the answer goes, and the
+ * Estafette password. Works without JavaScript.
  */
 final class ConsentPage
 {
-    private const TEXT = [
-        'en' => [
-            'title' => 'Connect an agent to your mailbox',
-            'asks' => '%s wants to access the mailbox %s.',
-            'returns' => 'After your answer, you will be sent back to: %s',
-            'loopback' => 'This app runs on a computer (local address). Only allow it if you just started the connection yourself.',
-            'access_read' => 'It will be able to read and search your email.',
-            'access_draft' => 'It will be able to read, sort and prepare drafts. Nothing is sent without you.',
-            'access_send' => 'It will be able to read, sort, prepare drafts and send email.',
-            'access_delete' => 'It will be able to read, sort, prepare drafts, send email and move messages to the Trash.',
-            'password' => 'Estafette password',
-            'allow' => 'Allow',
-            'deny' => 'Refuse',
-            'wrong_password' => 'Wrong password.',
-            'blocked' => 'Too many wrong passwords. Wait 15 minutes, or run "php bin/estafette unlock" on the server.',
-            'error_title' => 'Connection impossible',
-            'expired' => 'This page has expired. Start the connection again from your agent.',
-            'unknown_client' => 'This app is not known to Estafette. Start the connection again from your agent.',
-            'bad_redirect' => 'The return address of this app is not one it registered. The connection was stopped for your safety.',
-            'no_password' => 'No Estafette password is set yet. Run "php bin/estafette password" on the server, then try again.',
-        ],
-        'fr' => [
-            'title' => 'Connecter un agent à votre boîte mail',
-            'asks' => '%s demande l’accès à la boîte %s.',
-            'returns' => 'Après votre réponse, vous serez renvoyé vers : %s',
-            'loopback' => 'Cette application tourne sur un ordinateur (adresse locale). Autorisez-la seulement si vous venez de lancer la connexion vous-même.',
-            'access_read' => 'Il pourra lire et rechercher vos mails.',
-            'access_draft' => 'Il pourra lire, trier et préparer des brouillons. Rien ne part sans vous.',
-            'access_send' => 'Il pourra lire, trier, préparer des brouillons et envoyer des mails.',
-            'access_delete' => 'Il pourra lire, trier, préparer des brouillons, envoyer des mails et mettre des messages à la corbeille.',
-            'password' => 'Mot de passe Estafette',
-            'allow' => 'Autoriser',
-            'deny' => 'Refuser',
-            'wrong_password' => 'Mot de passe incorrect.',
-            'blocked' => 'Trop de mots de passe incorrects. Attendez 15 minutes, ou lancez « php bin/estafette unlock » sur le serveur.',
-            'error_title' => 'Connexion impossible',
-            'expired' => 'Cette page a expiré. Relancez la connexion depuis votre agent.',
-            'unknown_client' => 'Cette application est inconnue d’Estafette. Relancez la connexion depuis votre agent.',
-            'bad_redirect' => 'L’adresse de retour de cette application n’est pas celle qu’elle a déclarée. La connexion est arrêtée par sécurité.',
-            'no_password' => 'Aucun mot de passe Estafette n’est encore défini. Lancez « php bin/estafette password » sur le serveur, puis réessayez.',
-        ],
-    ];
+    /** What an agent may do at each access level, in order. */
+    private const ABILITIES = ['read', 'sort', 'drafts', 'send', 'trash'];
+    private const LEVEL = ['read' => 1, 'draft' => 3, 'send' => 4, 'delete' => 5];
+
+    private ?Lang $lang = null;
+    /** @var array<string, mixed>|null */
+    private ?array $query = [];
 
     public function __construct(
         private readonly string $mailbox,
@@ -63,71 +32,84 @@ final class ConsentPage
     ) {
     }
 
+    /** The same page in the language of this request. */
+    public function forRequest(Request $request): self
+    {
+        $page = clone $this;
+        $page->lang = Lang::detect($request, $this->language);
+        // The language menu keeps the authorization request; a posted form has none to keep.
+        $page->query = $request->method === 'GET' ? $request->query : null;
+
+        return $page;
+    }
+
     /**
      * @param array<string, mixed> $client
      * @param array<string, string> $form signed hidden fields
+     * @param int|null $attemptsLeft shown after a wrong password
      */
-    public function consent(array $client, string $redirectUri, array $form, ?string $error = null): Response
+    public function consent(array $client, string $redirectUri, array $form, ?string $error = null, ?int $attemptsLeft = null): Response
     {
+        $lang = $this->lang();
+        $e = Html::e(...);
         $host = (string) parse_url($redirectUri, PHP_URL_HOST);
         $loopback = in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+        $name = (string) $client['name'];
         $hidden = '';
-        foreach ($form as $name => $value) {
-            $hidden .= sprintf('<input type="hidden" name="%s" value="%s">', self::e($name), self::e($value));
+        foreach ($form as $field => $value) {
+            $hidden .= sprintf('<input type="hidden" name="%s" value="%s">', $e($field), $e($value));
         }
-        $body = '<h1>' . self::e($this->t('title')) . '</h1>'
-            . '<p class="lead">' . sprintf(self::e($this->t('asks')), '<strong>' . self::e($client['name']) . '</strong>', '<strong>' . self::e($this->mailbox) . '</strong>') . '</p>'
-            . '<p>' . self::e($this->t('access_' . $this->access)) . '</p>'
-            . '<p class="muted">' . sprintf(self::e($this->t('returns')), '<strong>' . self::e($host) . '</strong>') . '</p>'
-            . ($loopback ? '<p class="warn">' . self::e($this->t('loopback')) . '</p>' : '')
-            . ($error !== null ? '<p class="error" role="alert">' . self::e($this->t($error)) . '</p>' : '')
-            . '<form method="post" action="authorize">' . $hidden
-            . '<label for="password">' . self::e($this->t('password')) . '</label>'
-            . '<input type="password" id="password" name="password" autocomplete="current-password" autofocus>'
-            . '<div class="actions"><button type="submit" name="decision" value="allow">' . self::e($this->t('allow')) . '</button>'
-            . '<button type="submit" name="decision" value="deny" class="secondary" formnovalidate>' . self::e($this->t('deny')) . '</button></div>'
-            . '</form>';
 
-        return Response::html($this->layout($body));
+        $level = self::LEVEL[$this->access] ?? 1;
+        $abilities = '<ul class="es-perms es-abilities">';
+        foreach (self::ABILITIES as $i => $ability) {
+            $can = $i < $level;
+            $abilities .= '<li class="es-perm es-ability es-ability--' . ($can ? 'yes' : 'no') . '">' . Html::icon($can ? 'check' : 'cross')
+                . '<span><span class="es-visually-hidden">' . $e($lang->t($can ? 'consent.can' : 'consent.cannot')) . ' : </span>' . $e($lang->t('consent.ability_' . $ability)) . '</span></li>';
+        }
+        $abilities .= '</ul>';
+
+        $errorText = null;
+        if ($error === 'wrong_password') {
+            $errorText = $attemptsLeft !== null && $attemptsLeft > 0
+                ? $lang->t('consent.wrong_password_left', ['n' => $attemptsLeft])
+                : $lang->t('consent.wrong_password');
+        } elseif ($error !== null) {
+            $errorText = $lang->t('consent.' . $error);
+        }
+
+        $body = '<section class="es-step es-solo es-consent"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('shield') . '</div>'
+            . '<h1 class="es-step__title">' . $e($lang->t('consent.title', ['agent' => $name])) . '</h1>'
+            . '<p class="es-step__intro">' . sprintf($e($lang->t('consent.mailbox')), '<strong>' . $e($this->mailbox) . '</strong>') . '</p></div>'
+            . '<div class="es-consent__abilities" aria-labelledby="es-abilities-title"><p class="es-consent__label" id="es-abilities-title">' . $e($lang->t('consent.abilities_title', ['agent' => $name])) . '</p>' . $abilities . '</div>'
+            . '<p class="es-return">' . sprintf($e($lang->t('consent.returns')), '<strong>' . $e($host) . '</strong>') . '</p>'
+            . ($loopback ? Html::alert('warning', '<p>' . $e($lang->t('consent.loopback')) . '</p>') : '')
+            . ($error === 'blocked' ? Html::alert('error', '<p>' . $e((string) $errorText) . '</p>', null, true) : '')
+            . '<form class="es-form es-solo__form" method="post" action="authorize">' . $hidden
+            . Html::field(['name' => 'password', 'label' => $lang->t('consent.password'), 'type' => 'password', 'hint' => $e($lang->t('consent.password_hint')),
+                'error' => $error !== null && $error !== 'blocked' ? $errorText : null, 'attrs' => 'autocomplete="current-password" autofocus', 'toggle' => $lang->t('ui.show')])
+            . '<div class="es-actions"><button type="submit" name="decision" value="allow" class="es-button es-button--primary">' . $e($lang->t('consent.allow')) . '</button>'
+            . '<button type="submit" name="decision" value="deny" class="es-button es-button--secondary" formnovalidate>' . $e($lang->t('consent.deny')) . '</button></div>'
+            . '</form>'
+            . SettingsPage::forgotten($lang, false)
+            . '</section>';
+
+        return Html::page($lang, $lang->t('consent.page_title'), $body, 'consent', 200, false, $this->query);
     }
 
     public function error(string $reason): Response
     {
-        $body = '<h1>' . self::e($this->t('error_title')) . '</h1><p>' . self::e($this->t($reason)) . '</p>';
+        $lang = $this->lang();
+        $e = Html::e(...);
+        $body = '<section class="es-step es-solo es-consent es-consent--error"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('error') . '</div>'
+            . '<h1 class="es-step__title">' . $e($lang->t('consent.error_' . $reason . '_title')) . '</h1>'
+            . '<p class="es-step__intro">' . $e($lang->t('consent.' . $reason)) . '</p></div></section>';
 
-        return Response::html($this->layout($body), 400);
+        return Html::page($lang, $lang->t('consent.error_' . $reason . '_title'), $body, 'consent', 400, false, null);
     }
 
-    private function layout(string $body): string
+    private function lang(): Lang
     {
-        $lang = $this->language === 'fr' ? 'fr' : 'en';
-
-        return <<<HTML
-            <!DOCTYPE html>
-            <html lang="$lang"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta name="robots" content="noindex"><title>Estafette</title>
-            <style>
-            body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f4f2;color:#1d1d1b}
-            main{max-width:30rem;margin:8vh auto;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-            h1{font-size:1.35rem;margin:0 0 1rem}.lead{font-size:1.05rem}.muted{color:#5c5c58;font-size:.9rem}
-            .warn{background:#fff6e0;padding:.75rem;border-radius:8px}.error{background:#fdeaea;color:#8a1c1c;padding:.75rem;border-radius:8px}
-            label{display:block;margin-top:1.5rem;font-weight:600}input[type=password]{width:100%;box-sizing:border-box;padding:.65rem;margin-top:.35rem;font:inherit;border:1px solid #c9c9c4;border-radius:8px}
-            .actions{display:flex;gap:.75rem;margin-top:1.25rem}button{flex:1;padding:.7rem;font:inherit;font-weight:600;border:0;border-radius:8px;background:#1d1d1b;color:#fff;cursor:pointer}
-            button.secondary{background:#e8e8e4;color:#1d1d1b}.brand{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#8a8a85;margin-bottom:1.5rem}
-            </style></head>
-            <body><main><div class="brand">Estafette</div>$body</main></body></html>
-            HTML;
-    }
-
-    private function t(string $key): string
-    {
-        $lang = $this->language === 'fr' ? 'fr' : 'en';
-
-        return self::TEXT[$lang][$key] ?? self::TEXT['en'][$key] ?? $key;
-    }
-
-    private static function e(string $value): string
-    {
-        return htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        return $this->lang ?? new Lang(in_array($this->language, array_keys(Lang::available()), true) ? $this->language : Lang::FALLBACK);
     }
 }

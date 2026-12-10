@@ -9,9 +9,18 @@ use Estafette\Http\Response;
 use Estafette\Imap\ImapClient;
 use Estafette\Imap\ImapException;
 use Estafette\OAuth\OwnerPassword;
+use Estafette\Ui\Guide;
+use Estafette\Ui\Html;
+use Estafette\Ui\Lang;
 
 /**
  * Web installation page, for hosts without a terminal.
+ *
+ * One page split into short steps (code, mailbox, access, Estafette
+ * password, sending). With JavaScript the page shows one step at a time
+ * and asks the server to check each one (POST with check=<step>, JSON
+ * answer); without it, every step is shown and the form is sent once.
+ * Nothing is written before the final submit.
  *
  * It only exists while no config.php does: once Estafette is configured,
  * every request goes to the normal application and this page is gone.
@@ -25,11 +34,11 @@ final class Installer
     /** @var \Closure(string, int, string, string, string): void */
     private \Closure $imapTest;
 
+    private MailDiscovery $discovery;
+
     /**
      * @param \Closure(string, int, string, string, string): void|null $imapTest host, port, encryption, user, password; throws ImapException
      */
-    private MailDiscovery $discovery;
-
     public function __construct(
         private readonly string $configPath,
         private readonly string $storagePath,
@@ -46,7 +55,7 @@ final class Installer
 
     public function handle(Request $request, string $publicUrl): Response
     {
-        $lang = str_starts_with(strtolower((string) $request->header('accept-language')), 'fr') ? 'fr' : 'en';
+        $lang = Lang::detect($request);
         if (is_file($this->configPath)) {
             return Response::json(['error' => 'not_found'], 404);
         }
@@ -58,65 +67,79 @@ final class Installer
 
             return Response::json(['error' => 'not_configured', 'error_description' => 'Estafette is not configured yet: open /setup.'], 503);
         }
+        $check = $request->method === 'POST' ? (string) $request->input('check') : '';
         if (!is_dir($this->storagePath) && !@mkdir($this->storagePath, 0700, true)) {
-            return $this->page($lang, [], [], 'storage');
+            return $this->failure($lang, $check, 'storage');
         }
         $values = [
             'email' => '', 'name' => '', 'host' => '', 'port' => '993', 'encryption' => 'ssl', 'username' => '',
-            'timezone' => 'Europe/Paris', 'language' => $lang, 'access' => 'draft', 'public_url' => $publicUrl, 'signature' => '',
+            'timezone' => 'Europe/Paris', 'language' => $lang->code === 'fr' ? 'fr' : 'en', 'access' => 'draft', 'public_url' => $publicUrl, 'signature' => '',
         ];
         // Proof that the visitor controls the hosting: a code written in a file
         // only the owner can open (file manager, FTP or shell).
         $code = self::setupCode($this->storagePath);
         if ($code === '') {
-            return $this->page($lang, $values, [], 'storage');
+            return $this->failure($lang, $check, 'storage');
         }
         if ($request->method !== 'POST') {
-            return $this->page($lang, $values);
+            return $this->page($lang, $values, $request->query);
         }
 
         foreach (array_keys($values) as $key) {
             $values[$key] = trim((string) $request->input($key));
         }
+        // A signature can also come as a file (dropped or chosen).
+        $file = $request->file('signature_file');
+        if ($values['signature'] === '' && $file !== null) {
+            $values['signature'] = trim($file);
+        }
         $values['encryption'] = $values['encryption'] === '' ? 'ssl' : $values['encryption'];
         $values['port'] = $values['port'] === '' ? '993' : $values['port'];
+        $values['language'] = $values['language'] === '' ? 'en' : $values['language'];
+        $values['access'] = $values['access'] === '' ? 'draft' : $values['access'];
+        $mailboxPassword = (string) $request->input('mailbox_password');
+        $ownerPassword = (string) $request->input('owner_password');
+
         if ($this->failures() >= self::MAX_FAILURES_PER_HOUR) {
-            return $this->page($lang, $values, [], 'blocked');
+            return $this->failure($lang, $check, 'blocked', $values);
         }
         $given = strtoupper((string) preg_replace('/[^a-z0-9]/i', '', (string) $request->input('setup_code')));
-        if ($code === '' || !hash_equals(str_replace('-', '', $code), $given)) {
+        if (!hash_equals(str_replace('-', '', $code), $given)) {
             $this->recordFailure();
 
-            return $this->page($lang, $values, ['setup_code' => 'setup_code']);
+            return $this->refuse($lang, $check, $values, ['setup_code' => 'setup_code']);
         }
-        $errors = $this->validate($values, (string) $request->input('mailbox_password'), (string) $request->input('owner_password'), (string) $request->input('owner_password_again'));
-        if ($errors !== []) {
-            return $this->page($lang, $values, $errors);
-        }
-        $host = $values['host'];
-        $port = (int) $values['port'];
-        $encryption = $values['encryption'];
-        $username = $values['username'] !== '' ? $values['username'] : null;
-        $smtp = null;
-        if ($host === '') {
-            // Find the servers the way mail apps do; nothing is sent to them but a greeting.
-            $found = $this->discovery->discover($values['email']);
-            if ($found === null) {
-                return $this->page($lang, $values, ['host' => 'not_found']);
+
+        // One step checked by the page's script: only that step and the ones before.
+        if ($check !== '') {
+            if (!in_array($check, self::STEPS, true)) {
+                return Response::json(['ok' => false], 400);
             }
-            $host = $found['imap']['host'];
-            $port = $found['imap']['port'];
-            $encryption = $found['imap']['encryption'];
-            $smtp = $found['smtp'];
-            $username ??= $found['username'];
-        }
-        $username ??= $values['email'];
-        try {
-            ($this->imapTest)($host, $port, $encryption, $username, (string) $request->input('mailbox_password'));
-        } catch (ImapException $e) {
-            $this->recordFailure();
+            $upTo = array_slice(self::STEPS, 0, (int) array_search($check, self::STEPS, true) + 1);
+            $errors = $this->validate($values, $mailboxPassword, $ownerPassword, $upTo);
+            if ($errors !== []) {
+                return $this->refuse($lang, $check, $values, $errors);
+            }
+            $info = [];
+            if ($check === 'mailbox') {
+                $server = $this->testMailbox($values, $mailboxPassword);
+                if (isset($server['error'])) {
+                    return $this->refuse($lang, $check, $values, [$server['field'] => $server['error']], $server['detail'] ?? null);
+                }
+                $info['host'] = $server['host'];
+                $info['message'] = $lang->t('setup.mailbox_ok', ['host' => $server['host']]);
+            }
 
-            return $this->page($lang, $values, ['mailbox_password' => 'imap_failed'], null, $e->getMessage());
+            return Response::json(['ok' => true] + $info);
+        }
+
+        $errors = $this->validate($values, $mailboxPassword, $ownerPassword, self::STEPS);
+        if ($errors !== []) {
+            return $this->refuse($lang, '', $values, $errors);
+        }
+        $server = $this->testMailbox($values, $mailboxPassword);
+        if (isset($server['error'])) {
+            return $this->refuse($lang, '', $values, [$server['field'] => $server['error']], $server['detail'] ?? null);
         }
 
         $config = [
@@ -126,81 +149,460 @@ final class Installer
             'access' => $values['access'],
             'public_url' => rtrim($values['public_url'], '/'),
             'imap' => [
-                'host' => $host,
-                'port' => $port,
-                'encryption' => $encryption,
-                'username' => $username,
-                'password' => (string) $request->input('mailbox_password'),
+                'host' => $server['host'],
+                'port' => $server['port'],
+                'encryption' => $server['encryption'],
+                'username' => $server['username'],
+                'password' => $mailboxPassword,
                 'verify_peer' => true,
             ],
-            'smtp' => $smtp === null
+            'smtp' => $server['smtp'] === null
                 ? ['port' => 465, 'encryption' => 'ssl']
-                : ($smtp['host'] === $host ? [] : ['host' => $smtp['host']]) + ['port' => $smtp['port'], 'encryption' => $smtp['encryption']],
+                : ($server['smtp']['host'] === $server['host'] ? [] : ['host' => $server['smtp']['host']]) + ['port' => $server['smtp']['port'], 'encryption' => $server['smtp']['encryption']],
         ];
         // The Estafette password first: if this fails, no configuration is left half done.
-        (new OwnerPassword($this->storagePath . '/owner-password'))->set((string) $request->input('owner_password'));
+        (new OwnerPassword($this->storagePath . '/owner-password'))->set($ownerPassword);
         if ($values['signature'] !== '') {
             $old = umask(0077);
             file_put_contents($this->storagePath . '/signature.html', $values['signature'], LOCK_EX);
             umask($old);
         }
         if (!ConfigWriter::write($this->configPath, $config)) {
-            return $this->page($lang, $values, [], 'write_failed');
+            return $this->failure($lang, '', 'write_failed', $values);
         }
         @unlink($this->storagePath . '/' . self::CODE_FILE);
 
-        return $this->done($lang, rtrim($values['public_url'], '/') . '/mcp', $host);
+        return $this->done($lang, rtrim($values['public_url'], '/') . '/mcp', $server['host']);
+    }
+
+    /** The steps of the page, in order. */
+    public const STEPS = ['code', 'mailbox', 'access', 'owner', 'sending'];
+
+    /** Which step each field belongs to. */
+    private const FIELD_STEP = [
+        'setup_code' => 'code',
+        'email' => 'mailbox', 'mailbox_password' => 'mailbox', 'host' => 'mailbox', 'port' => 'mailbox', 'encryption' => 'mailbox', 'username' => 'mailbox',
+        'access' => 'access',
+        'owner_password' => 'owner', 'public_url' => 'owner',
+        'name' => 'sending', 'signature' => 'sending', 'timezone' => 'sending', 'language' => 'sending',
+    ];
+
+    /**
+     * Finds the servers if needed and logs in to the mailbox.
+     *
+     * @param array<string, string> $values
+     * @return array{host: string, port: int, encryption: string, username: string, smtp: ?array{host: string, port: int, encryption: string}}|array{error: string, field: string, detail?: string}
+     */
+    private function testMailbox(array $values, string $password): array
+    {
+        $host = $values['host'];
+        $port = (int) $values['port'];
+        $encryption = $values['encryption'];
+        $username = $values['username'] !== '' ? $values['username'] : null;
+        $smtp = null;
+        if ($host === '') {
+            // Find the servers the way mail apps do; nothing is sent to them but a greeting.
+            $found = $this->discovery->discover($values['email']);
+            if ($found === null) {
+                return ['error' => 'not_found', 'field' => 'host'];
+            }
+            $host = $found['imap']['host'];
+            $port = $found['imap']['port'];
+            $encryption = $found['imap']['encryption'];
+            $smtp = $found['smtp'];
+            $username ??= $found['username'];
+        }
+        $username ??= $values['email'];
+        try {
+            ($this->imapTest)($host, $port, $encryption, $username, $password);
+        } catch (ImapException $e) {
+            $this->recordFailure();
+
+            return ['error' => 'imap_failed', 'field' => 'mailbox_password', 'detail' => $e->getMessage()];
+        }
+
+        return ['host' => $host, 'port' => $port, 'encryption' => $encryption, 'username' => $username, 'smtp' => $smtp];
     }
 
     /**
      * @param array<string, string> $v
-     * @return array<string, string>
+     * @param list<string> $steps the steps to check
+     * @return array<string, string> field => error key
      */
-    private function validate(array $v, string $mailboxPassword, string $ownerPassword, string $ownerAgain): array
+    private function validate(array $v, string $mailboxPassword, string $ownerPassword, array $steps): array
     {
         $errors = [];
-        if (filter_var($v['email'], FILTER_VALIDATE_EMAIL) === false) {
-            $errors['email'] = 'email';
+        if (in_array('mailbox', $steps, true)) {
+            if (filter_var($v['email'], FILTER_VALIDATE_EMAIL) === false) {
+                $errors['email'] = 'email';
+            }
+            if ($mailboxPassword === '') {
+                $errors['mailbox_password'] = 'required';
+            }
+            if ($v['host'] !== '' && !preg_match('/^[a-z0-9.-]+$/i', $v['host'])) {
+                $errors['host'] = 'host';
+            }
+            if (!ctype_digit($v['port']) || (int) $v['port'] < 1 || (int) $v['port'] > 65535) {
+                $errors['port'] = 'port';
+            }
+            if (!in_array($v['encryption'], ['ssl', 'starttls'], true)) {
+                $errors['encryption'] = 'encryption';
+            }
         }
-        if ($v['host'] !== '' && !preg_match('/^[a-z0-9.-]+$/i', $v['host'])) {
-            $errors['host'] = 'host';
-        }
-        if (strlen($v['signature']) > 100_000) {
-            $errors['signature'] = 'signature';
-        }
-        if (!ctype_digit($v['port']) || (int) $v['port'] < 1 || (int) $v['port'] > 65535) {
-            $errors['port'] = 'port';
-        }
-        if (!in_array($v['encryption'], ['ssl', 'starttls'], true)) {
-            $errors['encryption'] = 'encryption';
-        }
-        if (!in_array($v['timezone'], \DateTimeZone::listIdentifiers(), true)) {
-            $errors['timezone'] = 'timezone';
-        }
-        if (!in_array($v['language'], ['en', 'fr'], true)) {
-            $errors['language'] = 'language';
-        }
-        if (!in_array($v['access'], ['read', 'draft', 'send', 'delete'], true)) {
+        if (in_array('access', $steps, true) && !in_array($v['access'], ['read', 'draft', 'send', 'delete'], true)) {
             $errors['access'] = 'access';
         }
-        $url = parse_url($v['public_url']);
-        $local = in_array($url['host'] ?? '', ['localhost', '127.0.0.1'], true);
-        if (!isset($url['scheme'], $url['host']) || ($url['scheme'] !== 'https' && !($url['scheme'] === 'http' && $local))) {
-            $errors['public_url'] = 'public_url';
+        if (in_array('owner', $steps, true)) {
+            if (mb_strlen($ownerPassword) < OwnerPassword::MIN_LENGTH) {
+                $errors['owner_password'] = 'owner_short';
+            } elseif ($ownerPassword === $mailboxPassword) {
+                $errors['owner_password'] = 'owner_same';
+            }
+            if (!self::validPublicUrl($v['public_url'])) {
+                $errors['public_url'] = 'public_url';
+            }
         }
-        if ($mailboxPassword === '') {
-            $errors['mailbox_password'] = 'required';
-        }
-        if (mb_strlen($ownerPassword) < OwnerPassword::MIN_LENGTH) {
-            $errors['owner_password'] = 'owner_short';
-        } elseif ($ownerPassword !== $ownerAgain) {
-            $errors['owner_password'] = 'owner_differs';
-        } elseif ($ownerPassword === $mailboxPassword) {
-            $errors['owner_password'] = 'owner_same';
+        if (in_array('sending', $steps, true)) {
+            if (strlen($v['signature']) > 100_000) {
+                $errors['signature'] = 'signature';
+            }
+            if (!in_array($v['timezone'], \DateTimeZone::listIdentifiers(), true)) {
+                $errors['timezone'] = 'timezone';
+            }
+            if (!in_array($v['language'], ['en', 'fr'], true)) {
+                $errors['language'] = 'language';
+            }
         }
 
         return $errors;
     }
+
+    public static function validPublicUrl(string $value): bool
+    {
+        $url = parse_url($value);
+        $local = in_array($url['host'] ?? '', ['localhost', '127.0.0.1'], true);
+
+        return isset($url['scheme'], $url['host']) && ($url['scheme'] === 'https' || ($url['scheme'] === 'http' && $local));
+    }
+
+    // Answers ------------------------------------------------------------
+
+    /**
+     * @param array<string, string> $values
+     * @param array<string, string> $errors field => error key
+     */
+    private function refuse(Lang $lang, string $check, array $values, array $errors, ?string $detail = null): Response
+    {
+        if ($check === '') {
+            return $this->page($lang, $values, [], $errors, null, $detail);
+        }
+        $messages = [];
+        foreach ($errors as $field => $key) {
+            $messages[$field] = $lang->t('setup.err_' . $key);
+        }
+
+        return Response::json([
+            'ok' => false,
+            'errors' => $messages,
+            'step' => self::FIELD_STEP[array_key_first($errors)] ?? 'code',
+            'servers' => isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']),
+            'detail' => $detail,
+        ], 400);
+    }
+
+    /** @param array<string, string> $values */
+    private function failure(Lang $lang, string $check, string $general, array $values = []): Response
+    {
+        if ($check !== '') {
+            return Response::json(['ok' => false, 'message' => $lang->t('setup.err_' . $general)], 400);
+        }
+
+        return $this->page($lang, $values, [], [], $general);
+    }
+
+    /**
+     * @param array<string, string> $values
+     * @param array<string, mixed> $query
+     * @param array<string, string> $errors field => error key
+     */
+    private function page(Lang $lang, array $values, array $query = [], array $errors = [], ?string $general = null, ?string $detail = null): Response
+    {
+        $e = Html::e(...);
+        $err = static fn (string $field): ?string => isset($errors[$field]) ? $lang->t('setup.err_' . $errors[$field]) : null;
+        $v = static fn (string $field): string => (string) ($values[$field] ?? '');
+        $status = $errors === [] && $general === null ? 200 : 400;
+
+        $body = '<div class="es-setup" data-setup data-start="' . $e($errors !== [] ? (self::FIELD_STEP[array_key_first($errors)] ?? 'code') : 'welcome') . '">'
+            . '<div class="es-intro es-intro--page"><h1 class="es-title">' . $e($lang->t('setup.title')) . '</h1>'
+            . '<p class="es-lead">' . $e($lang->t('setup.intro')) . '</p></div>';
+
+        if ($general !== null) {
+            $body .= Html::alert('error', '<p>' . $e($lang->t('setup.err_' . $general)) . '</p>', null, true);
+        }
+        if ($errors !== []) {
+            $items = '';
+            foreach ($errors as $field => $key) {
+                $items .= '<li><a href="#' . $e($field) . '">' . $e($lang->t('setup.err_' . $key)) . '</a></li>';
+            }
+            $body .= '<div class="es-summary" role="alert" tabindex="-1" data-summary>' . Html::alert('error', '<ul class="es-summary__list">' . $items . '</ul>', $lang->t('setup.summary')) . '</div>';
+        }
+
+        // Welcome: is the hosting ready?
+        $checks = $this->checks($v('public_url'));
+        $blocking = array_filter($checks, static fn (bool $ok, string $key): bool => !$ok && $key !== 'https', ARRAY_FILTER_USE_BOTH);
+        $list = '<ul class="es-checks">';
+        foreach ($checks as $key => $ok) {
+            $list .= '<li class="es-check es-check--' . ($ok ? 'ok' : 'ko') . '">' . Html::icon($ok ? 'check' : 'cross')
+                . '<span class="es-check__text"><span class="es-visually-hidden">' . $e($lang->t($ok ? 'ui.ok' : 'ui.missing')) . ' : </span>' . $e($lang->t('setup.check_' . $key))
+                . ($ok ? '' : '<span class="es-check__fix">' . $e($lang->t('setup.fix_' . $key)) . '</span>') . '</span></li>';
+        }
+        $list .= '</ul>';
+        // Ready: every check shown at once, as short tags; the full wording stays for screen readers and on hover.
+        $tags = '';
+        // A check that failed without blocking (https on a test address) shows a cross and how to fix it.
+        foreach ($checks as $key => $ok) {
+            $full = $lang->t('setup.check_' . $key) . ($ok ? '' : ' — ' . $lang->t('setup.fix_' . $key));
+            $tags .= '<li title="' . $e($full) . '" class="es-tag es-check--' . ($ok ? 'ok' : 'ko') . '">' . Html::icon($ok ? 'check' : 'cross')
+                . '<span aria-hidden="true">' . $e($lang->t('setup.tag_' . $key)) . '</span><span class="es-visually-hidden">'
+                . $e($lang->t($ok ? 'ui.ok' : 'ui.missing')) . ' : ' . $e($full) . '</span></li>';
+        }
+        if ($blocking !== []) {
+            $body .= '<section class="es-step es-step--welcome es-step--blocked" data-step="welcome" aria-labelledby="step-welcome-title">'
+                . '<h2 class="es-step__title" id="step-welcome-title">' . $e($lang->t('setup.not_ready_title')) . '</h2>'
+                . '<p class="es-step__intro">' . $e($lang->t('setup.not_ready_text')) . '</p>' . $list
+                . '<p><a class="es-button es-button--primary" href="setup">' . $e($lang->t('setup.check_again')) . '</a></p></section></div>';
+
+            return Html::page($lang, $lang->t('setup.title'), $body, 'setup', $status, true, $query);
+        }
+        $body .= '<section class="es-step es-step--welcome" data-step="welcome" aria-labelledby="step-welcome-title">'
+            . '<div class="es-hero" aria-hidden="true">' . Html::icon('send') . '<span class="es-hero__badge">' . Html::icon('check') . '</span></div>'
+            . '<h2 class="es-step__title" id="step-welcome-title">' . $e($lang->t('setup.ready_title')) . '</h2>'
+            . '<p class="es-step__intro">' . implode(' ', array_map(static fn (string $sentence): string => '<span class="es-sentence">' . $e($sentence) . '</span>', preg_split('/(?<=\.)\s+/u', $lang->t('setup.ready_text')) ?: [])) . '</p>'
+            . '<div class="es-step__nav" data-js-only hidden><button type="button" class="es-button es-button--primary" data-next><span class="es-button__text">' . $e($lang->t('setup.start')) . '</span>' . Html::icon('arrow') . '</button></div>'
+            . '<div class="es-verified"><p class="es-visually-hidden">' . $e($lang->t('setup.checked')) . '</p><ul class="es-tags">' . $tags . '</ul></div>'
+            . '</section>';
+
+        // The form, one section per step.
+        $body .= '<form class="es-form" method="post" action="setup" enctype="multipart/form-data" autocomplete="off" data-setup-form>';
+        // Left-hand menu (with the script): every step, the ones already done can be reopened.
+        $body .= '<aside class="es-sidebar" data-js-only hidden><p class="es-sidebar__title">' . $e($lang->t('setup.title')) . '</p>'
+            . '<p class="es-sidebar__intro">' . $e($lang->t('setup.intro')) . '</p>'
+            . '<ol class="es-progress" aria-label="' . $e($lang->t('setup.progress')) . '">';
+        foreach ([...self::STEPS, 'recap'] as $i => $step) {
+            $body .= '<li class="es-progress__step" data-progress="' . $step . '"><button type="button" class="es-progress__link" data-goto="' . $step . '" disabled>'
+                . '<span class="es-progress__number"><span class="es-progress__digit">' . ($i + 1) . '</span>' . Html::icon('check') . '</span>'
+                . '<span class="es-progress__label">' . $e($lang->t('setup.short_' . $step)) . '</span></button></li>';
+        }
+        $body .= '</ol></aside>';
+
+        // Each step card: a centred head (pictogram, title, intro), the fields, the buttons,
+        // then a light grey footer with the progress, as on the welcome card.
+        $icons = ['code' => 'key', 'mailbox' => 'mail', 'access' => 'shield', 'owner' => 'lock', 'sending' => 'pen'];
+        $foot = static function (int $done, string $text) use ($e): string {
+            $dots = '';
+            foreach (self::STEPS as $i => $unused) {
+                $dots .= '<li class="es-dots__dot' . ($i < $done ? ' is-done' : ($i === $done ? ' is-current' : '')) . '"></li>';
+            }
+
+            return '<div class="es-step__foot"><ol class="es-dots" aria-hidden="true">' . $dots . '</ol><p class="es-step__count">' . $e($text) . '</p></div>';
+        };
+        $open = static fn (string $step, string $intro = '') => '<section class="es-step" id="step-' . $step . '" data-step="' . $step . '" aria-labelledby="step-' . $step . '-title">'
+            . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon($icons[$step]) . '</div>'
+            . '<h2 class="es-step__title" id="step-' . $step . '-title" tabindex="-1">' . Html::e($lang->t('setup.title_' . $step)) . '</h2>'
+            . ($intro !== '' ? '<p class="es-step__intro">' . $intro . '</p>' : '') . '</div>';
+        $close = static fn (string $step) => '<p class="es-step__status" role="status" aria-live="polite" data-status></p>'
+            . '<div class="es-step__nav" data-js-only hidden>'
+            . '<button type="button" class="es-button es-button--ghost" data-back>' . Html::icon('back') . Html::e($lang->t('ui.back')) . '</button>'
+            . '<button type="submit" class="es-button es-button--primary" data-next><span class="es-button__text">' . Html::e($lang->t('ui.continue')) . '</span>' . Html::icon('arrow') . '</button></div>'
+            . $foot((int) array_search($step, self::STEPS, true), $lang->t('setup.step_count', ['n' => (int) array_search($step, self::STEPS, true) + 1, 'total' => count(self::STEPS)]))
+            . '</section>';
+
+        // 1. Installation code
+        $body .= $open('code', $e($lang->t('setup.intro_code')))
+            . '<div class="es-callout"><span class="es-callout__icon" aria-hidden="true">' . Html::icon('folder') . '</span><div class="es-callout__body">'
+            . '<p class="es-callout__title">' . $e($lang->t('setup.code_find')) . '</p>'
+            . '<p class="es-code-where">' . $lang->t('setup.code_open', ['file' => '<code>estafette/storage/setup-code.txt</code>']) . '</p>'
+            . '<p class="es-code-ssh">' . $lang->t('setup.code_ssh', ['command' => '<code>php bin/estafette setup-code</code>']) . '</p>'
+            . '</div></div>'
+            . Html::field(['name' => 'setup_code', 'label' => $lang->t('setup.setup_code'), 'error' => $err('setup_code'),
+                'attrs' => 'required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" inputmode="text"'])
+            . $close('code');
+
+        // 2. Mailbox
+        $serversOpen = isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']) || $v('host') !== '';
+        $body .= $open('mailbox', $e($lang->t('setup.intro_mailbox')))
+            . Html::field(['name' => 'email', 'label' => $lang->t('setup.email'), 'type' => 'email', 'value' => $v('email'), 'error' => $err('email'), 'attrs' => 'required autocomplete="email" spellcheck="false" placeholder="' . $e($lang->t('setup.email_placeholder')) . '"'])
+            . Html::field(['name' => 'mailbox_password', 'label' => $lang->t('setup.mailbox_password'), 'type' => 'password', 'hint' => $e($lang->t('setup.mailbox_password_hint')),
+                'error' => $err('mailbox_password'), 'attrs' => 'required autocomplete="off"', 'toggle' => $lang->t('ui.show')])
+            . ($detail !== null ? '<details class="es-details es-details--detail"><summary>' . $e($lang->t('setup.detail')) . '</summary><p><code>' . $e($detail) . '</code></p></details>' : '')
+            . '<details class="es-details es-servers" data-servers' . ($serversOpen ? ' open' : '') . '><summary>' . $e($lang->t('setup.servers')) . '</summary>'
+            . '<div class="es-servers__panel"><p class="es-field__hint es-servers__hint">' . $e($lang->t('setup.servers_hint')) . '</p><div class="es-servers__grid">'
+            . Html::field(['name' => 'host', 'label' => $lang->t('setup.host'), 'value' => $v('host'), 'error' => $err('host'), 'attrs' => 'spellcheck="false" placeholder="mail.example.com"'])
+            . Html::field(['name' => 'port', 'label' => $lang->t('setup.port'), 'value' => $v('port'), 'error' => $err('port'), 'attrs' => 'inputmode="numeric"'])
+            . Html::field(['name' => 'encryption', 'label' => $lang->t('setup.encryption'), 'type' => 'select', 'value' => $v('encryption'), 'error' => $err('encryption'), 'options' => ['ssl' => 'SSL/TLS (993)', 'starttls' => 'STARTTLS (143)']])
+            . Html::field(['name' => 'username', 'label' => $lang->t('setup.username'), 'value' => $v('username'), 'attrs' => 'spellcheck="false" autocomplete="off" placeholder="' . $e($lang->t('setup.username_placeholder')) . '"'])
+            . '</div></div>'
+            . '</details>'
+            . $close('mailbox');
+
+        // 3. Access
+        $body .= $open('access', $e($lang->t('setup.intro_access')))
+            . Html::levels('access', $lang->t('setup.access'), self::accessChoices($lang), $v('access') !== '' ? $v('access') : 'draft', $lang->t('setup.access_hint'))
+            . $close('access');
+
+        // 4. Estafette password
+        $urlOpen = isset($errors['public_url']) || !($checks['https'] ?? true);
+        $body .= $open('owner', $e($lang->t('setup.intro_owner')))
+            . Html::field(['name' => 'owner_password', 'label' => $lang->t('setup.owner_password'), 'type' => 'password', 'error' => $err('owner_password'),
+                'hint' => '<span data-rule="length">' . Html::icon('check') . $e($lang->t('setup.owner_rule')) . '</span>',
+                'attrs' => 'required minlength="12" autocomplete="new-password"', 'toggle' => $lang->t('ui.show')])
+            . '<details class="es-details es-public-url"' . ($urlOpen ? ' open' : '') . '><summary>' . $lang->t('setup.public_url_summary', ['url' => '<span data-public-url>' . $e($v('public_url')) . '</span>']) . '</summary>'
+            . Html::field(['name' => 'public_url', 'label' => $lang->t('setup.public_url'), 'type' => 'url', 'value' => $v('public_url'),
+                'hint' => $e($lang->t('setup.public_url_hint')), 'error' => $err('public_url') ?? (($checks['https'] ?? true) ? null : $lang->t('setup.check_https')), 'attrs' => 'required spellcheck="false"'])
+            . '</details>'
+            . $close('owner');
+
+        // 5. Sending
+        $languages = ['fr' => 'Français', 'en' => 'English'];
+        $body .= $open('sending', $e($lang->t('setup.intro_sending')))
+            . Html::field(['name' => 'name', 'label' => $lang->t('setup.name'), 'hint' => $e($lang->t('setup.name_hint')), 'value' => $v('name'), 'attrs' => 'autocomplete="name"'])
+            . self::signatureField($lang, $v('signature'), $err('signature'))
+            // Language and time zone, shown directly, side by side; the language hint goes under both.
+            . '<div class="es-locale"><div class="es-locale__row">'
+            . Html::field(['name' => 'language', 'label' => $lang->t('setup.language'), 'type' => 'select', 'value' => $v('language'), 'error' => $err('language'), 'options' => $languages])
+            . Html::field(['name' => 'timezone', 'label' => $lang->t('setup.timezone'), 'type' => 'select', 'value' => $v('timezone'), 'error' => $err('timezone'), 'options' => Html::timezones(), 'attrs' => 'data-timezone'])
+            . '</div><p class="es-field__hint es-locale__hint">' . $e($lang->t('setup.language_hint')) . '</p></div>'
+            . $close('sending');
+
+        // Summary before installing (with the script), or the button at the bottom (without).
+        $body .= '<section class="es-step es-recap" data-step="recap" aria-labelledby="step-recap-title" data-js-only hidden>'
+            . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('list') . '</div>'
+            . '<h2 class="es-step__title" id="step-recap-title" tabindex="-1">' . $e($lang->t('setup.title_recap')) . '</h2>'
+            . '<p class="es-step__intro">' . $e($lang->t('setup.intro_recap')) . '</p></div><dl class="es-recap__list">';
+        foreach (['mailbox', 'access', 'owner', 'sending'] as $step) {
+            $body .= '<div class="es-recap__item"><dt>' . $e($lang->t('setup.short_' . $step)) . '</dt><dd data-recap="' . $step . '"></dd>'
+                . '<dd class="es-recap__edit"><button type="button" class="es-button es-button--ghost" data-goto="' . $step . '">' . $e($lang->t('ui.edit')) . '<span class="es-visually-hidden"> : ' . $e($lang->t('setup.short_' . $step)) . '</span></button></dd></div>';
+        }
+        $body .= '</dl><p class="es-step__status" role="status" aria-live="polite" data-status></p>'
+            . '<div class="es-step__nav"><button type="button" class="es-button es-button--ghost" data-back>' . Html::icon('back') . $e($lang->t('ui.back')) . '</button>'
+            . '<button type="submit" class="es-button es-button--primary" data-install><span class="es-button__text">' . $e($lang->t('setup.install')) . '</span>' . Html::icon('arrow') . '</button></div>'
+            . $foot(count(self::STEPS), $lang->t('setup.ready_to_install')) . '</section>'
+            . '<div class="es-submit" data-nojs-only><button type="submit" class="es-button es-button--primary">' . $e($lang->t('setup.install')) . '</button></div>'
+            . '</form>';
+
+        // Words the script needs.
+        $body .= '<template data-words>' . $e((string) json_encode([
+            'checking' => $lang->t('setup.checking'),
+            'installing' => $lang->t('setup.installing'),
+            'network' => $lang->t('setup.err_network'),
+            'hide' => $lang->t('ui.hide'),
+            'show' => $lang->t('ui.show'),
+            'none' => $lang->t('setup.recap_none'),
+            'password_set' => $lang->t('setup.recap_password'),
+            'signature' => $lang->t('setup.recap_signature'),
+            'no_signature' => $lang->t('setup.recap_no_signature'),
+            'preview' => $lang->t('setup.preview'),
+            'file_too_big' => $lang->t('setup.err_signature'),
+            'file_wrong' => $lang->t('setup.err_signature_file'),
+        ], JSON_UNESCAPED_UNICODE)) . '</template></div>';
+
+        return Html::page($lang, $lang->t('setup.title'), $body, 'setup', $status, true, $query);
+    }
+
+    /** @return array<string, array{title: string, text: string, badge?: string, tone?: string}> */
+    public static function accessChoices(Lang $lang): array
+    {
+        return [
+            'read' => ['title' => $lang->t('access.read'), 'text' => $lang->t('access.read_text'), 'badge' => $lang->t('access.safest'), 'tone' => 'safe', 'icon' => 'eye', 'permission' => $lang->t('access.perm_read')],
+            'draft' => ['title' => $lang->t('access.draft'), 'text' => $lang->t('access.draft_text'), 'badge' => $lang->t('access.recommended'), 'tone' => 'recommended', 'icon' => 'pen', 'permission' => $lang->t('access.perm_draft')],
+            'send' => ['title' => $lang->t('access.send'), 'text' => $lang->t('access.send_text'), 'badge' => $lang->t('access.careful'), 'tone' => 'warning', 'icon' => 'send', 'permission' => $lang->t('access.perm_send')],
+            'delete' => ['title' => $lang->t('access.delete'), 'text' => $lang->t('access.delete_text'), 'badge' => $lang->t('access.careful'), 'tone' => 'warning', 'icon' => 'trash', 'permission' => $lang->t('access.perm_delete')],
+        ];
+    }
+
+    /** Signature: drop or choose an .html file, or paste the code; a preview follows. */
+    public static function signatureField(Lang $lang, string $value, ?string $error): string
+    {
+        $e = Html::e(...);
+
+        return '<div class="es-field es-signature' . ($error !== null ? ' es-field--invalid' : '') . '" data-field="signature" data-signature>'
+            . '<label class="es-field__label" for="signature">' . $e($lang->t('setup.signature')) . '</label>'
+            . '<p class="es-field__hint" id="signature-hint">' . $e($lang->t('setup.signature_hint')) . '</p>'
+            // On one line: a square to drop or choose the file, and beside it the box to paste the code.
+            . '<div class="es-sig-row">'
+            . '<div class="es-drop" data-drop>' . Html::icon('file')
+            . '<p class="es-drop__text">' . $e($lang->t('setup.drop')) . '</p>'
+            . '<label class="es-button es-button--secondary es-drop__pick" for="signature_file">' . $e($lang->t('setup.pick_file')) . '</label>'
+            . '<input class="es-drop__input" type="file" id="signature_file" name="signature_file" accept=".html,.htm,text/html" aria-describedby="signature-hint"></div>'
+            . '<div class="es-sig-paste"><label class="es-visually-hidden" for="signature">' . $e($lang->t('setup.paste')) . '</label>'
+            . '<textarea class="es-input es-input--code" id="signature" name="signature" rows="5" spellcheck="false" placeholder="' . $e($lang->t('setup.paste')) . '" aria-describedby="signature-hint signature-error"' . ($error !== null ? ' aria-invalid="true"' : '') . '>' . $e($value) . '</textarea></div>'
+            . '</div>'
+            . '<p class="es-field__error" id="signature-error"' . ($error === null ? ' hidden' : '') . '>' . Html::icon('error') . '<span>' . $e((string) $error) . '</span></p>'
+            . '<div class="es-preview" data-preview hidden><p class="es-preview__label">' . $e($lang->t('setup.preview')) . '</p><div class="es-preview__frame" data-preview-frame></div>'
+            . '<button type="button" class="es-button es-button--ghost" data-clear-signature>' . $e($lang->t('setup.remove_signature')) . '</button></div>'
+            . '</div>';
+    }
+
+    /**
+     * What the hosting must offer.
+     *
+     * @return array<string, bool>
+     */
+    private function checks(string $publicUrl): array
+    {
+        $local = in_array(parse_url($publicUrl, PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
+
+        return [
+            'php' => PHP_VERSION_ID >= 80200,
+            'pdo_sqlite' => extension_loaded('pdo_sqlite'),
+            'openssl' => extension_loaded('openssl'),
+            'mbstring' => extension_loaded('mbstring'),
+            'iconv' => extension_loaded('iconv'),
+            'storage' => is_dir($this->storagePath) && is_writable($this->storagePath),
+            'https' => str_starts_with($publicUrl, 'https://') || $local,
+        ];
+    }
+
+    /** The cron command for the watcher, with the command-line PHP next to the one serving this page. */
+    public static function cronCommand(): string
+    {
+        $cli = PHP_BINDIR . '/php';
+        if (!is_file($cli)) {
+            $cli = 'php';
+        }
+
+        return $cli . ' ' . dirname(__DIR__, 2) . '/bin/estafette watch --quiet';
+    }
+
+    private function done(Lang $lang, string $mcpUrl, string $host): Response
+    {
+        $e = Html::e(...);
+        // Same wide panel as the steps: the menu on the left with every step ticked, the next moves on the right.
+        $menu = '<aside class="es-sidebar"><p class="es-sidebar__title">' . $e($lang->t('setup.title')) . '</p>'
+            . '<p class="es-sidebar__intro">' . $e($lang->t('setup.intro')) . '</p><ol class="es-progress" aria-label="' . $e($lang->t('setup.progress')) . '">';
+        foreach ([...self::STEPS, 'recap'] as $i => $step) {
+            $menu .= '<li class="es-progress__step is-done"><span class="es-progress__link"><span class="es-progress__number"><span class="es-progress__digit">' . ($i + 1) . '</span>'
+                . Html::icon('check') . '</span><span class="es-progress__label">' . $e($lang->t('setup.short_' . $step)) . '</span></span></li>';
+        }
+        $menu .= '</ol></aside>';
+        $body = '<div class="es-form es-done-panel">' . $menu
+            . '<section class="es-step es-done is-current" aria-labelledby="es-done-title">'
+            . '<div class="es-step__head"><div class="es-hero es-hero--ok" aria-hidden="true">' . Html::icon('check') . '</div>'
+            . '<h1 class="es-step__title" id="es-done-title">' . $e($lang->t('setup.done_title')) . '</h1>'
+            . '<p class="es-step__intro">' . $e($lang->t('setup.done_text')) . '</p></div>'
+            . '<section class="es-done__block" aria-labelledby="es-connect-title"><h2 class="es-done__title" id="es-connect-title">' . $e($lang->t('setup.done_connect')) . '</h2>'
+            . Guide::agents($lang, $mcpUrl) . '</section>'
+            . Guide::cron($lang, self::cronCommand())
+            . '<div class="es-done__foot">'
+            . '<div class="es-callout es-callout--slim"><span class="es-callout__icon" aria-hidden="true">' . Html::icon('info') . '</span><p class="es-callout__text">' . $lang->t('setup.done_keep', ['link' => '<a href="settings">' . $e($lang->t('setup.done_keep_link')) . '</a>']) . '</p></div>'
+            . '<p class="es-done__later">' . $e($lang->t('setup.done_found', ['host' => $host])) . '</p>'
+            . '</div>'
+            . '</section></div>';
+
+        return Html::page($lang, $lang->t('setup.done_title'), $body, 'setup', 200, false, null);
+    }
+
+    // Code and failures --------------------------------------------------
 
     public const CODE_FILE = 'setup-code.txt';
 
@@ -244,216 +646,5 @@ final class Installer
         $times = array_values(array_filter($times, static fn ($t): bool => is_int($t) && $t > time() - 3600));
         $times[] = time();
         file_put_contents($file, json_encode($times), LOCK_EX);
-    }
-
-    // Pages ---------------------------------------------------------------
-
-    private const TEXT = [
-        'en' => [
-            'title' => 'Install Estafette',
-            'proof' => 'Installation code', 'setup_code' => 'Code from the storage/setup-code.txt file',
-            'proof_hint' => 'To prove the hosting is yours, open the file estafette/storage/setup-code.txt in your host\'s file manager (or run "php bin/estafette setup-code") and copy the code here.',
-            'err_setup_code' => 'Wrong installation code. Copy it again from storage/setup-code.txt.',
-            'intro' => 'Connect your mailbox. The connection is tested before anything is saved. This page disappears once Estafette is installed.',
-            'mailbox' => 'Mailbox', 'email' => 'Email address', 'name' => 'Your name, as recipients see it', 'host' => 'IMAP server (empty: found automatically)',
-            'port' => 'Port', 'encryption' => 'Encryption', 'username' => 'IMAP username (empty: the email address)', 'mailbox_password' => 'Mailbox password',
-            'settings' => 'Settings', 'timezone' => 'Time zone', 'language' => 'Language of reply and forward headers', 'access' => 'What agents may do',
-            'access_read' => 'Read only', 'access_draft' => 'Read, sort and write drafts (nothing is sent)', 'access_send' => 'Also send email', 'access_delete' => 'Also move to Trash',
-            'remote' => 'Agent access', 'public_url' => 'Public address of this installation', 'owner_password' => 'Estafette password (asked when you approve an agent, at least 12 characters, not the mailbox password)',
-            'owner_password_again' => 'Estafette password again', 'install' => 'Install',
-            'err_email' => 'Enter a valid email address.', 'err_host' => 'Invalid server name.', 'err_port' => 'Invalid port.', 'err_encryption' => 'Choose ssl or starttls.',
-            'err_timezone' => 'Unknown time zone.', 'err_language' => 'Choose en or fr.', 'err_access' => 'Choose an access level.', 'err_public_url' => 'The address must start with https://.',
-            'err_required' => 'Required.', 'err_owner_short' => 'At least 12 characters.', 'err_owner_differs' => 'The two passwords differ.', 'err_owner_same' => 'Choose a password different from the mailbox one.',
-            'err_imap_failed' => 'The mailbox refused the connection. Check the server, the username and the password.',
-            'err_blocked' => 'Too many failed attempts. Try again in an hour.', 'err_storage' => 'The storage folder cannot be created. Check the permissions of the Estafette folder.',
-            'err_write_failed' => 'config.php could not be written. Check the permissions of the Estafette folder.',
-            'done_title' => 'Estafette is installed', 'done_text' => 'Give this address to your agent (ChatGPT, Claude…), with OAuth authentication:',
-            'done_next' => 'The first time, the agent opens a page where you approve it with your Estafette password.',
-            'advanced' => 'Server settings (optional: found automatically from the address)',
-            'signature' => 'Email signature (optional): paste its HTML code',
-            'err_not_found' => 'The mail server could not be found automatically. Enter it in the server settings below (your host shows it as "IMAP server" or "incoming server").',
-            'err_signature' => 'The signature is too large (100 KB at most).',
-            'checks' => 'Hosting check', 'check_php' => 'PHP 8.2 or newer', 'check_pdo_sqlite' => 'SQLite (pdo_sqlite), for agent access and alerts',
-            'check_openssl' => 'OpenSSL, for encrypted connections', 'check_mbstring' => 'mbstring', 'check_iconv' => 'iconv',
-            'check_https' => 'https address (required by ChatGPT and Claude)', 'check_storage' => 'storage folder writable',
-            'checks_failed' => 'Fix the items marked ✗ with your host (PHP settings in cPanel), then reload this page.',
-            'done_found' => 'Mail server used:',
-            'done_cron_title' => 'Optional: new email alerts',
-            'done_cron_text' => 'To let your agent know when an email arrives, add a cron job that runs every minute (cPanel: Cron Jobs, "Once Per Minute") with this command:',
-            'done_cron_note' => 'If it does not run, use the command-line PHP path your host gives (for example /usr/local/bin/php).',
-        ],
-        'fr' => [
-            'title' => 'Installer Estafette',
-            'proof' => 'Code d’installation', 'setup_code' => 'Code du fichier storage/setup-code.txt',
-            'proof_hint' => 'Pour prouver que l’hébergement est à vous, ouvrez le fichier estafette/storage/setup-code.txt dans le gestionnaire de fichiers de votre hébergeur (ou lancez « php bin/estafette setup-code ») et copiez le code ici.',
-            'err_setup_code' => 'Code d’installation incorrect. Recopiez-le depuis storage/setup-code.txt.',
-            'intro' => 'Connectez votre boîte mail. La connexion est testée avant tout enregistrement. Cette page disparaît une fois Estafette installé.',
-            'mailbox' => 'Boîte mail', 'email' => 'Adresse mail', 'name' => 'Votre nom, tel que les destinataires le voient', 'host' => 'Serveur IMAP (vide : trouvé automatiquement)',
-            'port' => 'Port', 'encryption' => 'Chiffrement', 'username' => 'Identifiant IMAP (vide : l’adresse mail)', 'mailbox_password' => 'Mot de passe de la boîte',
-            'settings' => 'Réglages', 'timezone' => 'Fuseau horaire', 'language' => 'Langue des en-têtes de réponse et de transfert', 'access' => 'Ce que les agents peuvent faire',
-            'access_read' => 'Lecture seule', 'access_draft' => 'Lire, trier et préparer des brouillons (rien ne part)', 'access_send' => 'Aussi envoyer des mails', 'access_delete' => 'Aussi mettre à la corbeille',
-            'remote' => 'Accès des agents', 'public_url' => 'Adresse publique de cette installation', 'owner_password' => 'Mot de passe Estafette (demandé quand vous autorisez un agent, 12 caractères minimum, différent de celui de la boîte)',
-            'owner_password_again' => 'Mot de passe Estafette, encore', 'install' => 'Installer',
-            'err_email' => 'Saisissez une adresse mail valide.', 'err_host' => 'Nom de serveur invalide.', 'err_port' => 'Port invalide.', 'err_encryption' => 'Choisissez ssl ou starttls.',
-            'err_timezone' => 'Fuseau horaire inconnu.', 'err_language' => 'Choisissez en ou fr.', 'err_access' => 'Choisissez un niveau d’accès.', 'err_public_url' => 'L’adresse doit commencer par https://.',
-            'err_required' => 'Obligatoire.', 'err_owner_short' => '12 caractères minimum.', 'err_owner_differs' => 'Les deux mots de passe diffèrent.', 'err_owner_same' => 'Choisissez un mot de passe différent de celui de la boîte.',
-            'err_imap_failed' => 'La boîte a refusé la connexion. Vérifiez le serveur, l’identifiant et le mot de passe.',
-            'err_blocked' => 'Trop de tentatives échouées. Réessayez dans une heure.', 'err_storage' => 'Le dossier storage ne peut pas être créé. Vérifiez les droits du dossier d’Estafette.',
-            'err_write_failed' => 'config.php n’a pas pu être écrit. Vérifiez les droits du dossier d’Estafette.',
-            'done_title' => 'Estafette est installé', 'done_text' => 'Donnez cette adresse à votre agent (ChatGPT, Claude…), avec l’authentification OAuth :',
-            'done_next' => 'La première fois, l’agent ouvre une page où vous l’autorisez avec votre mot de passe Estafette.',
-            'advanced' => 'Réglages des serveurs (facultatif : trouvés automatiquement à partir de l’adresse)',
-            'signature' => 'Signature des mails (facultatif) : collez son code HTML',
-            'err_not_found' => 'Le serveur mail n’a pas été trouvé automatiquement. Indiquez-le dans les réglages des serveurs ci-dessous (votre hébergeur l’appelle « serveur IMAP » ou « serveur entrant »).',
-            'err_signature' => 'La signature est trop lourde (100 Ko maximum).',
-            'checks' => 'Vérification de l’hébergement', 'check_php' => 'PHP 8.2 ou plus', 'check_pdo_sqlite' => 'SQLite (pdo_sqlite), pour l’accès des agents et les alertes',
-            'check_openssl' => 'OpenSSL, pour les connexions chiffrées', 'check_mbstring' => 'mbstring', 'check_iconv' => 'iconv',
-            'check_https' => 'adresse en https (exigée par ChatGPT et Claude)', 'check_storage' => 'dossier storage accessible en écriture',
-            'checks_failed' => 'Corrigez les points marqués ✗ avec votre hébergeur (réglages PHP dans cPanel), puis rechargez cette page.',
-            'done_found' => 'Serveur mail utilisé :',
-            'done_cron_title' => 'Facultatif : alertes « nouveau mail »',
-            'done_cron_text' => 'Pour que votre agent soit prévenu quand un mail arrive, ajoutez une tâche cron qui tourne chaque minute (cPanel : Tâches Cron, « Une fois par minute ») avec cette commande :',
-            'done_cron_note' => 'Si elle ne se lance pas, utilisez le chemin du PHP en ligne de commande indiqué par votre hébergeur (par exemple /usr/local/bin/php).',
-        ],
-    ];
-
-    /**
-     * @param array<string, string> $values
-     * @param array<string, string> $errors field => error key
-     */
-    private function page(string $lang, array $values, array $errors = [], ?string $general = null, ?string $detail = null): Response
-    {
-        $t = self::TEXT[$lang];
-        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $field = static function (string $name, string $type = 'text', string $extra = '') use ($t, $e, $values, $errors): string {
-            $error = isset($errors[$name]) ? '<span class="error">' . $e($t['err_' . $errors[$name]]) . '</span>' : '';
-
-            return sprintf(
-                '<label for="%1$s">%2$s</label><input id="%1$s" name="%1$s" type="%3$s" value="%4$s" %5$s>%6$s',
-                $name,
-                $e($t[$name]),
-                $type,
-                $type === 'password' ? '' : $e($values[$name] ?? ''),
-                $extra,
-                $error,
-            );
-        };
-        $select = static function (string $name, array $options) use ($t, $e, $values): string {
-            $html = sprintf('<label for="%1$s">%2$s</label><select id="%1$s" name="%1$s">', $name, $e($t[$name]));
-            foreach ($options as $value => $label) {
-                $html .= sprintf('<option value="%s"%s>%s</option>', $e((string) $value), ($values[$name] ?? '') === (string) $value ? ' selected' : '', $e($label));
-            }
-
-            return $html . '</select>';
-        };
-
-        $body = '<h1>' . $e($t['title']) . '</h1><p>' . $e($t['intro']) . '</p>';
-        $checks = $this->checks((string) ($values['public_url'] ?? ''));
-        $body .= '<h2>' . $e($t['checks']) . '</h2><ul class="checks">';
-        foreach ($checks as $key => $ok) {
-            $body .= '<li class="' . ($ok ? 'ok' : 'ko') . '">' . ($ok ? '✓ ' : '✗ ') . $e($t['check_' . $key]) . '</li>';
-        }
-        $body .= '</ul>';
-        if (in_array(false, $checks, true)) {
-            $body .= '<p class="alert">' . $e($t['checks_failed']) . '</p>';
-        }
-        if ($general !== null) {
-            $body .= '<p class="alert">' . $e($t['err_' . $general]) . '</p>';
-        }
-        if ($detail !== null) {
-            $body .= '<p class="alert">' . $e($t['err_imap_failed']) . '<br><small>' . $e($detail) . '</small></p>';
-        }
-        $body .= '<form method="post" action="setup" autocomplete="off">'
-            . '<h2>' . $e($t['proof']) . '</h2><p class="hint">' . $e($t['proof_hint']) . '</p>'
-            . $field('setup_code', 'text', 'required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH"')
-            . '<h2>' . $e($t['mailbox']) . '</h2>'
-            . $field('email', 'email', 'required autocomplete="email"')
-            . $field('name')
-            . $field('mailbox_password', 'password', 'required autocomplete="new-password"')
-            . '<details' . (isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']) || ($values['host'] ?? '') !== '' ? ' open' : '') . '><summary>' . $e($t['advanced']) . '</summary>'
-            . $field('host')
-            . '<div class="row"><div>' . $field('port', 'text', 'inputmode="numeric"') . '</div><div>' . $select('encryption', ['ssl' => 'SSL (993)', 'starttls' => 'STARTTLS (143)']) . '</div></div>'
-            . $field('username')
-            . '</details>'
-            . '<h2>' . $e($t['settings']) . '</h2>'
-            . $field('timezone')
-            . $select('language', ['fr' => 'Français', 'en' => 'English'])
-            . $select('access', ['read' => $t['access_read'], 'draft' => $t['access_draft'], 'send' => $t['access_send'], 'delete' => $t['access_delete']])
-            . '<h2>' . $e($t['remote']) . '</h2>'
-            . $field('public_url', 'url', 'required')
-            . $field('owner_password', 'password', 'required minlength="12" autocomplete="new-password"')
-            . $field('owner_password_again', 'password', 'required minlength="12" autocomplete="new-password"')
-            . '<label for="signature">' . $e($t['signature']) . '</label><textarea id="signature" name="signature" rows="4" spellcheck="false">' . $e($values['signature'] ?? '') . '</textarea>'
-            . (isset($errors['signature']) ? '<span class="error">' . $e($t['err_signature']) . '</span>' : '')
-            . '<button type="submit">' . $e($t['install']) . '</button></form>';
-
-        return Response::html(self::layout($lang, $body), $errors === [] && $general === null && $detail === null ? 200 : 400);
-    }
-
-    /**
-     * What the hosting must offer.
-     *
-     * @return array<string, bool>
-     */
-    private function checks(string $publicUrl): array
-    {
-        $local = in_array(parse_url($publicUrl, PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
-
-        return [
-            'php' => PHP_VERSION_ID >= 80200,
-            'pdo_sqlite' => extension_loaded('pdo_sqlite'),
-            'openssl' => extension_loaded('openssl'),
-            'mbstring' => extension_loaded('mbstring'),
-            'iconv' => extension_loaded('iconv'),
-            'https' => str_starts_with($publicUrl, 'https://') || $local,
-            'storage' => is_dir($this->storagePath) && is_writable($this->storagePath),
-        ];
-    }
-
-    /** The cron command for the watcher, with the command-line PHP next to the one serving this page. */
-    public static function cronCommand(): string
-    {
-        $cli = PHP_BINDIR . '/php';
-        if (!is_file($cli)) {
-            $cli = 'php';
-        }
-
-        return $cli . ' ' . dirname(__DIR__, 2) . '/bin/estafette watch --quiet';
-    }
-
-    private function done(string $lang, string $mcpUrl, string $host = ''): Response
-    {
-        $t = self::TEXT[$lang];
-        $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $body = '<h1>' . $e($t['done_title']) . '</h1><p>' . $e($t['done_text']) . '</p><p class="url">' . $e($mcpUrl) . '</p><p>' . $e($t['done_next']) . '</p>';
-        if ($host !== '') {
-            $body .= '<p><small>' . $e($t['done_found']) . ' ' . $e($host) . '</small></p>';
-        }
-        $body .= '<h2>' . $e($t['done_cron_title']) . '</h2><p>' . $e($t['done_cron_text']) . '</p><p class="url">' . $e(self::cronCommand()) . '</p><p><small>' . $e($t['done_cron_note']) . '</small></p>';
-
-        return Response::html(self::layout($lang, $body));
-    }
-
-    private static function layout(string $lang, string $body): string
-    {
-        return <<<HTML
-            <!DOCTYPE html>
-            <html lang="$lang"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <meta name="robots" content="noindex"><title>Estafette</title>
-            <style>
-            body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:#f4f4f2;color:#1d1d1b}
-            main{max-width:34rem;margin:5vh auto;padding:2rem;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
-            h1{font-size:1.4rem;margin:0 0 .5rem}h2{font-size:1rem;margin:1.75rem 0 .25rem;text-transform:uppercase;letter-spacing:.06em;color:#5c5c58}
-            label{display:block;margin-top:.9rem;font-weight:600;font-size:.92rem}input,select{width:100%;box-sizing:border-box;padding:.6rem;margin-top:.3rem;font:inherit;border:1px solid #c9c9c4;border-radius:8px;background:#fff}
-            .row{display:flex;gap:.75rem}.row>div{flex:1}.error{display:block;color:#8a1c1c;font-size:.85rem;margin-top:.25rem}
-            .hint{color:#55554f;font-size:.9rem}.alert{background:#fdeaea;color:#8a1c1c;padding:.75rem;border-radius:8px}.url{font:600 1rem ui-monospace,monospace;background:#f4f4f2;padding:.75rem;border-radius:8px;word-break:break-all}
-            button{margin-top:1.5rem;width:100%;padding:.8rem;font:inherit;font-weight:600;border:0;border-radius:8px;background:#1d1d1b;color:#fff;cursor:pointer}
-            .checks{list-style:none;padding:0;margin:.5rem 0;font-size:.92rem}.checks .ko{color:#8a1c1c;font-weight:600}
-            textarea{width:100%;box-sizing:border-box;padding:.6rem;margin-top:.3rem;font:13px ui-monospace,monospace;border:1px solid #c9c9c4;border-radius:8px}
-            summary{margin-top:1rem;cursor:pointer;font-weight:600;font-size:.92rem}
-            .brand{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#8a8a85;margin-bottom:1.25rem}
-            </style></head>
-            <body><main><div class="brand">Estafette</div>$body</main></body></html>
-            HTML;
     }
 }

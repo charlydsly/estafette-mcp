@@ -1,0 +1,489 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Estafette\Settings;
+
+use Estafette\Application;
+use Estafette\Config;
+use Estafette\Http\Request;
+use Estafette\Http\Response;
+use Estafette\Imap\ImapClient;
+use Estafette\Imap\ImapException;
+use Estafette\OAuth\OwnerPassword;
+use Estafette\Setup\ConfigWriter;
+use Estafette\Setup\Installer;
+use Estafette\Ui\Guide;
+use Estafette\Ui\Html;
+use Estafette\Ui\Lang;
+
+/**
+ * The settings page (/settings), for people without a terminal: agents
+ * connected, access level, name and signature, mailbox password, Estafette
+ * password, alerts.
+ *
+ * Protected by the Estafette password (same rate limit as the consent
+ * page). A forgotten password is reset by creating the file
+ * storage/reset-password.txt with the host's file manager: only the owner
+ * of the hosting can do that, and the file only counts for one hour.
+ */
+final class SettingsPage
+{
+    public const COOKIE = 'estafette_settings';
+    public const RESET_FILE = 'reset-password.txt';
+    private const SESSION_TTL = 3600;
+    private const RESET_TTL = 3600;
+
+    /** @var \Closure(string, int, string, string, string): void */
+    private \Closure $imapTest;
+
+    /**
+     * @param \Closure(string, int, string, string, string): void|null $imapTest host, port, encryption, user, password; throws ImapException
+     */
+    public function __construct(
+        private readonly Application $app,
+        private readonly string $configPath,
+        ?\Closure $imapTest = null,
+    ) {
+        $this->imapTest = $imapTest ?? static function (string $host, int $port, string $encryption, string $user, string $password): void {
+            $client = ImapClient::connect($host, $port, $encryption, true, 20);
+            $client->login($user, $password);
+            $client->logout();
+        };
+    }
+
+    public function handle(Request $request): Response
+    {
+        $lang = Lang::detect($request, $this->app->language());
+        $owner = $this->app->ownerPassword();
+        $action = $request->method === 'POST' ? (string) $request->input('action') : '';
+
+        // Forgotten password: the reset file proves access to the hosting.
+        $reset = $this->resetState();
+        if ($reset === 'valid') {
+            if ($action === 'reset') {
+                $password = (string) $request->input('new_password');
+                if (mb_strlen($password) < OwnerPassword::MIN_LENGTH) {
+                    return $this->resetPage($lang, 'owner_short');
+                }
+                $owner->set($password);
+                @unlink($this->resetPath());
+                $this->app->oauthStore()->clearEvents('login_failed');
+
+                return $this->startSession($lang, 'password_reset');
+            }
+
+            return $this->resetPage($lang);
+        }
+
+        if (!$owner->isSet()) {
+            return $this->loginPage($lang, $request, 'no_password', $reset);
+        }
+        if (!$this->validSession($request)) {
+            if ($action !== 'login') {
+                return $this->loginPage($lang, $request, null, $reset);
+            }
+            if ($this->loginBlocked($request->clientIp)) {
+                return $this->loginPage($lang, $request, 'blocked', $reset);
+            }
+            if (!$owner->verify((string) $request->input('password'))) {
+                $this->app->oauthStore()->recordEvent('login_failed', $request->clientIp);
+
+                return $this->loginPage($lang, $request, $this->loginBlocked($request->clientIp) ? 'blocked' : 'wrong_password', $reset);
+            }
+
+            return $this->startSession($lang, null);
+        }
+
+        if ($action === '') {
+            return $this->settingsPage($lang, $request, [], is_string($request->query['saved'] ?? null) ? $request->query['saved'] : null);
+        }
+        if (!hash_equals($this->csrf($request), (string) $request->input('token'))) {
+            return $this->settingsPage($lang, $request, ['_general' => 'expired']);
+        }
+
+        return match ($action) {
+            'logout' => $this->logout(),
+            'access' => $this->saveAccess($lang, $request),
+            'sending' => $this->saveSending($lang, $request),
+            'mailbox' => $this->saveMailbox($lang, $request),
+            'owner' => $this->saveOwner($lang, $request),
+            'revoke' => $this->revoke($request),
+            default => $this->settingsPage($lang, $request),
+        };
+    }
+
+    // Saving ---------------------------------------------------------------
+
+    private function saveAccess(Lang $lang, Request $request): Response
+    {
+        $access = (string) $request->input('access');
+        if (!in_array($access, Application::ACCESS_LEVELS, true)) {
+            return $this->settingsPage($lang, $request, ['access' => 'access']);
+        }
+
+        return $this->write($lang, $request, 'access', static fn (array $c): array => ['access' => $access] + $c);
+    }
+
+    private function saveSending(Lang $lang, Request $request): Response
+    {
+        $name = trim((string) $request->input('name'));
+        $language = (string) $request->input('language');
+        $timezone = (string) $request->input('timezone');
+        $signature = trim((string) $request->input('signature'));
+        $file = $request->file('signature_file');
+        if ($file !== null && trim($file) !== '') {
+            $signature = trim($file);
+        }
+        $errors = [];
+        if (strlen($signature) > 100_000) {
+            $errors['signature'] = 'signature';
+        }
+        if (!in_array($language, ['en', 'fr'], true)) {
+            $errors['language'] = 'language';
+        }
+        if (!in_array($timezone, \DateTimeZone::listIdentifiers(), true)) {
+            $errors['timezone'] = 'timezone';
+        }
+        if ($errors !== []) {
+            return $this->settingsPage($lang, $request, $errors);
+        }
+        $path = $this->signaturePath();
+        if ($path !== null) {
+            if ($signature === '') {
+                @unlink($path);
+            } else {
+                if (!is_dir(dirname($path))) {
+                    @mkdir(dirname($path), 0700, true);
+                }
+                $old = umask(0077);
+                file_put_contents($path, $signature, LOCK_EX);
+                umask($old);
+            }
+            // A text version made on the command line would no longer match.
+            $text = preg_replace('/\.html?$/i', '.txt', $path);
+            if ($text !== $path && is_file((string) $text)) {
+                @unlink((string) $text);
+            }
+        }
+
+        return $this->write($lang, $request, 'sending', static function (array $c) use ($name, $language, $timezone): array {
+            $c['account'] = ['name' => $name] + (is_array($c['account'] ?? null) ? $c['account'] : []);
+            $c['language'] = $language;
+            $c['timezone'] = $timezone;
+
+            return $c;
+        });
+    }
+
+    private function saveMailbox(Lang $lang, Request $request): Response
+    {
+        $password = (string) $request->input('mailbox_password');
+        if ($password === '') {
+            return $this->settingsPage($lang, $request, ['mailbox_password' => 'required']);
+        }
+        $config = $this->app->config();
+        try {
+            ($this->imapTest)($config->imapHost(), $config->imapPort(), $config->imapEncryption(), $config->imapUsername(), $password);
+        } catch (ImapException) {
+            return $this->settingsPage($lang, $request, ['mailbox_password' => 'imap_failed']);
+        }
+
+        return $this->write($lang, $request, 'mailbox', static function (array $c) use ($password): array {
+            $c['imap'] = ['password' => $password] + (is_array($c['imap'] ?? null) ? $c['imap'] : []);
+
+            return $c;
+        });
+    }
+
+    private function saveOwner(Lang $lang, Request $request): Response
+    {
+        $owner = $this->app->ownerPassword();
+        if (!$owner->verify((string) $request->input('current_password'))) {
+            $this->app->oauthStore()->recordEvent('login_failed', $request->clientIp);
+
+            return $this->settingsPage($lang, $request, ['current_password' => 'wrong_password']);
+        }
+        $new = (string) $request->input('new_password');
+        if (mb_strlen($new) < OwnerPassword::MIN_LENGTH) {
+            return $this->settingsPage($lang, $request, ['new_password' => 'owner_short']);
+        }
+        $owner->set($new);
+
+        // The session was tied to the old password: open a new one.
+        return $this->startSession($lang, 'owner');
+    }
+
+    private function revoke(Request $request): Response
+    {
+        $family = (string) $request->input('family');
+        $store = $this->app->oauthStore();
+        foreach ($store->connections() as $connection) {
+            if (hash_equals($connection['family'], $family)) {
+                $store->revokeFamily($family);
+                $stillConnected = array_filter($store->connections(), static fn (array $c): bool => $c['client_id'] === $connection['client_id']);
+                if ($stillConnected === [] && $this->app->mailEvents() !== null) {
+                    $this->app->eventStore()->deleteSubscriptionsOf($connection['client_id']);
+                }
+            }
+        }
+
+        return Response::redirect('settings?saved=agents');
+    }
+
+    /** @param \Closure(array<string, mixed>): array<string, mixed> $change */
+    private function write(Lang $lang, Request $request, string $section, \Closure $change): Response
+    {
+        $config = Config::load($this->configPath)->all();
+        if (!ConfigWriter::write($this->configPath, $change($config))) {
+            return $this->settingsPage($lang, $request, ['_general' => 'write_failed']);
+        }
+
+        return Response::redirect('settings?saved=' . $section);
+    }
+
+    // Session ------------------------------------------------------------------
+
+    private function startSession(Lang $lang, ?string $saved): Response
+    {
+        $expires = time() + self::SESSION_TTL;
+        $value = $expires . '.' . $this->sign((string) $expires);
+
+        return Response::redirect('settings' . ($saved !== null ? '?saved=' . $saved : ''))
+            ->withHeader('Set-Cookie', self::COOKIE . '=' . $value . '; Path=' . $this->cookiePath() . '; Max-Age=' . self::SESSION_TTL . '; HttpOnly; Secure; SameSite=Strict');
+    }
+
+    private function logout(): Response
+    {
+        return Response::redirect('settings')
+            ->withHeader('Set-Cookie', self::COOKIE . '=; Path=' . $this->cookiePath() . '; Max-Age=0; HttpOnly; Secure; SameSite=Strict');
+    }
+
+    private function validSession(Request $request): bool
+    {
+        $value = $this->sessionCookie($request);
+        if ($value === null || !preg_match('/^(\d+)\.([a-f0-9]{64})$/', $value, $m)) {
+            return false;
+        }
+
+        return (int) $m[1] > time() && hash_equals($this->sign($m[1]), $m[2]);
+    }
+
+    private function sessionCookie(Request $request): ?string
+    {
+        foreach (explode(';', (string) $request->header('cookie')) as $pair) {
+            [$name, $value] = array_pad(explode('=', trim($pair), 2), 2, '');
+            if ($name === self::COOKIE) {
+                return $value;
+            }
+        }
+
+        return null;
+    }
+
+    /** Signed with the server key and the password hash: changing the password ends every session. */
+    private function sign(string $expires): string
+    {
+        $hash = (string) @file_get_contents($this->app->storagePath() . '/owner-password');
+
+        return hash_hmac('sha256', 'settings|' . $expires . '|' . trim($hash), $this->app->secretKey());
+    }
+
+    private function csrf(Request $request): string
+    {
+        return hash_hmac('sha256', 'csrf|' . (string) $this->sessionCookie($request), $this->app->secretKey());
+    }
+
+    private function cookiePath(): string
+    {
+        $path = (string) parse_url($this->app->publicUrl(), PHP_URL_PATH);
+
+        return rtrim($path, '/') . '/settings';
+    }
+
+    private function loginBlocked(string $ip): bool
+    {
+        $store = $this->app->oauthStore();
+
+        return $store->countEvents('login_failed', 900, $ip) >= 5 || $store->countEvents('login_failed', 3600) >= 20;
+    }
+
+    /** @return 'none'|'valid'|'old' */
+    private function resetState(): string
+    {
+        $path = $this->resetPath();
+        if (!is_file($path)) {
+            return 'none';
+        }
+
+        return (int) filemtime($path) > time() - self::RESET_TTL ? 'valid' : 'old';
+    }
+
+    private function resetPath(): string
+    {
+        return $this->app->storagePath() . '/' . self::RESET_FILE;
+    }
+
+    private function signaturePath(): ?string
+    {
+        $path = $this->app->config()->get('signature', $this->app->storagePath() . '/signature.html');
+
+        return is_string($path) && $path !== '' ? $path : null;
+    }
+
+    // Pages ----------------------------------------------------------------------
+
+    private function loginPage(Lang $lang, Request $request, ?string $error, string $reset): Response
+    {
+        $e = Html::e(...);
+        $body = '<section class="es-step es-solo es-login"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('lock') . '</div>'
+            . '<h1 class="es-step__title">' . $e($lang->t('settings.login_title')) . '</h1>'
+            . '<p class="es-step__intro">' . $e($lang->t('settings.login_text', ['email' => $this->app->config()->email()])) . '</p></div>';
+        if ($error === 'no_password') {
+            $body .= Html::alert('warning', '<p>' . $e($lang->t('settings.no_password')) . '</p>') . self::forgotten($lang, true) . '</section>';
+
+            return Html::page($lang, $lang->t('settings.login_title'), $body, 'settings', 200, false, []);
+        }
+        if ($reset === 'old') {
+            $body .= Html::alert('warning', '<p>' . $e($lang->t('settings.reset_old')) . '</p>');
+        }
+        $body .= '<form class="es-form es-solo__form" method="post" action="settings"><input type="hidden" name="action" value="login">'
+            . Html::field(['name' => 'password', 'label' => $lang->t('settings.password'), 'type' => 'password',
+                'error' => $error !== null ? $lang->t('settings.err_' . $error) : null,
+                'attrs' => 'required autocomplete="current-password" autofocus', 'toggle' => $lang->t('ui.show')])
+            . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . $e($lang->t('settings.login')) . '</button></div></form>'
+            . self::forgotten($lang, false) . '</section>';
+
+        return Html::page($lang, $lang->t('settings.login_title'), $body, 'settings', $error !== null ? 401 : 200, false, []);
+    }
+
+    /** How to choose a new Estafette password without a terminal. */
+    public static function forgotten(Lang $lang, bool $open): string
+    {
+        $e = Html::e(...);
+
+        return '<details class="es-details es-forgotten"' . ($open ? ' open' : '') . '><summary>' . $e($lang->t('settings.forgotten')) . '</summary><ol class="es-howto">'
+            . '<li>' . $e($lang->t('settings.reset_step1')) . '</li>'
+            . '<li>' . $lang->t('settings.reset_step2', ['file' => '<code>' . self::RESET_FILE . '</code>', 'folder' => '<code>estafette/storage</code>']) . '</li>'
+            . '<li>' . $e($lang->t('settings.reset_step3')) . '</li></ol>'
+            . '<p class="es-field__hint">' . $e($lang->t('settings.reset_note')) . '</p></details>';
+    }
+
+    private function resetPage(Lang $lang, ?string $error = null): Response
+    {
+        $e = Html::e(...);
+        $body = '<section class="es-step es-solo es-reset"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('key') . '</div>'
+            . '<h1 class="es-step__title">' . $e($lang->t('settings.reset_title')) . '</h1>'
+            . '<p class="es-step__intro">' . $e($lang->t('settings.reset_text')) . '</p></div>'
+            . '<form class="es-form es-solo__form" method="post" action="settings"><input type="hidden" name="action" value="reset">'
+            . Html::field(['name' => 'new_password', 'label' => $lang->t('settings.new_password'), 'type' => 'password',
+                'hint' => '<span data-rule="length">' . Html::icon('check') . $e($lang->t('setup.owner_rule')) . '</span>',
+                'error' => $error !== null ? $lang->t('setup.err_' . $error) : null,
+                'attrs' => 'required minlength="12" autocomplete="new-password" autofocus', 'toggle' => $lang->t('ui.show')])
+            . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . $e($lang->t('settings.reset_save')) . '</button></div></form></section>';
+
+        return Html::page($lang, $lang->t('settings.reset_title'), $body, 'settings', $error !== null ? 400 : 200, false, []);
+    }
+
+    /** @param array<string, string> $errors field => error key ('_general' for the page) */
+    private function settingsPage(Lang $lang, Request $request, array $errors = [], ?string $saved = null): Response
+    {
+        $e = Html::e(...);
+        $config = $this->app->config();
+        $err = static function (string $field) use ($errors, $lang): ?string {
+            if (!isset($errors[$field])) {
+                return null;
+            }
+            $key = $errors[$field];
+
+            return $lang->t(in_array($key, ['wrong_password'], true) ? 'settings.err_' . $key : 'setup.err_' . $key);
+        };
+        $token = '<input type="hidden" name="token" value="' . $e($this->csrf($request)) . '">';
+        $form = static fn (string $action, string $inner, string $button, bool $files = false): string => '<form class="es-form es-settings__form" method="post" action="settings"' . ($files ? ' enctype="multipart/form-data"' : '') . '>'
+            . '<input type="hidden" name="action" value="' . $action . '">' . $token . $inner
+            . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . Html::e($button) . '</button></div></form>';
+        $icons = ['agents' => 'link', 'access' => 'shield', 'sending' => 'pen', 'mailbox' => 'mail', 'owner' => 'lock', 'alerts' => 'bell'];
+        $section = static function (string $id, string $title, string $intro, string $inner) use ($e, $saved, $lang, $icons): string {
+            return '<section class="es-step es-settings__section" id="' . $id . '" aria-labelledby="' . $id . '-title">'
+                . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon($icons[$id]) . '</div>'
+                . '<h2 class="es-step__title" id="' . $id . '-title" tabindex="-1">' . $e($title) . '</h2>'
+                . ($intro !== '' ? '<p class="es-step__intro">' . $e($intro) . '</p>' : '') . '</div>'
+                . ($saved === $id ? Html::alert('success', '<p>' . $e($lang->t('settings.saved')) . '</p>', null, true) : '')
+                . $inner . '</section>';
+        };
+
+        $menu = '<aside class="es-sidebar"><p class="es-sidebar__title">' . $e($lang->t('settings.title')) . '</p>'
+            . '<p class="es-sidebar__intro">' . $e($lang->t('settings.intro', ['email' => $config->email()])) . '</p>'
+            . '<nav aria-label="' . $e($lang->t('settings.toc')) . '"><ul class="es-nav">';
+        foreach (array_keys($icons) as $id) {
+            $menu .= '<li><a class="es-nav__link" href="#' . $id . '" data-section="' . $id . '">' . Html::icon($icons[$id]) . '<span>' . $e($lang->t('settings.short_' . $id)) . '</span></a></li>';
+        }
+        $menu .= '</ul></nav><form class="es-logout" method="post" action="settings"><input type="hidden" name="action" value="logout">' . $token
+            . '<button type="submit" class="es-button es-button--ghost">' . Html::icon('back') . $e($lang->t('settings.logout')) . '</button></form></aside>';
+
+        $body = '<div class="es-form es-settings-panel" data-settings>' . $menu . '<h1 class="es-visually-hidden">' . $e($lang->t('settings.title')) . '</h1>';
+        if (isset($errors['_general'])) {
+            $body .= '<div class="es-settings__notice">' . Html::alert('error', '<p>' . $e($lang->t('settings.err_' . $errors['_general'])) . '</p>', null, true) . '</div>';
+        }
+        if ($saved === 'password_reset') {
+            $body .= '<div class="es-settings__notice">' . Html::alert('success', '<p>' . $e($lang->t('settings.saved_' . $saved)) . '</p>', null, true) . '</div>';
+        }
+
+        // Agents connected
+        $connections = $this->app->oauthStore()->connections();
+        $list = '';
+        if ($connections === []) {
+            $list = '<p class="es-empty">' . $e($lang->t('settings.no_agents')) . '</p>';
+        } else {
+            $list = '<ul class="es-agents-list">';
+            foreach ($connections as $c) {
+                $list .= '<li class="es-agents-list__item"><div><p class="es-agents-list__name">' . $e($c['name']) . '</p>'
+                    . '<p class="es-field__hint">' . $e($lang->t('settings.agent_since', ['date' => date('Y-m-d', $c['created_at']), 'last' => date('Y-m-d H:i', $c['last_used'])])) . '</p></div>'
+                    . '<form method="post" action="settings"><input type="hidden" name="action" value="revoke">' . $token
+                    . '<input type="hidden" name="family" value="' . $e($c['family']) . '">'
+                    . '<button type="submit" class="es-button es-button--danger">' . $e($lang->t('settings.disconnect')) . '<span class="es-visually-hidden"> ' . $e($c['name']) . '</span></button></form></li>';
+            }
+            $list .= '</ul>';
+        }
+        $body .= $section('agents', $lang->t('settings.title_agents'), $lang->t('settings.intro_agents'), $list
+            . '<div class="es-settings__connect"><h3 class="es-settings__subtitle">' . $e($lang->t('settings.connect_new')) . '</h3>' . Guide::agents($lang, $this->app->publicUrl() . '/mcp') . '</div>');
+
+        // Access level
+        $body .= $section('access', $lang->t('settings.title_access'), $lang->t('settings.intro_access'), $form('access',
+            Html::levels('access', $lang->t('setup.access'), Installer::accessChoices($lang), $this->app->access()), $lang->t('ui.save')));
+
+        // Sending
+        $signaturePath = $this->signaturePath();
+        $signature = $signaturePath !== null && is_file($signaturePath) ? (string) file_get_contents($signaturePath) : '';
+        $body .= $section('sending', $lang->t('settings.title_sending'), '', $form('sending',
+            Html::field(['name' => 'name', 'label' => $lang->t('setup.name'), 'hint' => $e($lang->t('setup.name_hint')), 'value' => (string) $config->name(), 'attrs' => 'autocomplete="name"'])
+            . Installer::signatureField($lang, $signature, $err('signature'))
+            . '<div class="es-locale"><div class="es-locale__row">'
+            . Html::field(['name' => 'language', 'label' => $lang->t('setup.language'), 'type' => 'select', 'value' => $this->app->language(), 'error' => $err('language'), 'options' => ['fr' => 'Français', 'en' => 'English']])
+            . Html::field(['name' => 'timezone', 'label' => $lang->t('setup.timezone'), 'type' => 'select', 'value' => (string) $config->get('timezone', 'UTC'), 'error' => $err('timezone'), 'options' => Html::timezones()])
+            . '</div><p class="es-field__hint es-locale__hint">' . $e($lang->t('setup.language_hint')) . '</p></div>', $lang->t('ui.save'), true));
+
+        // Mailbox
+        $fromEnv = is_string(getenv('ESTAFETTE_IMAP_PASSWORD')) && getenv('ESTAFETTE_IMAP_PASSWORD') !== '';
+        $mailbox = '<dl class="es-facts"><div><dt>' . $e($lang->t('setup.email')) . '</dt><dd>' . $e($config->email()) . '</dd></div>'
+            . '<div><dt>' . $e($lang->t('setup.host')) . '</dt><dd>' . $e((string) $config->get('imap.host', '')) . '</dd></div></dl>';
+        $mailbox .= $fromEnv
+            ? '<p class="es-field__hint">' . $e($lang->t('settings.password_env')) . '</p>'
+            : $form('mailbox', Html::field(['name' => 'mailbox_password', 'label' => $lang->t('settings.new_mailbox_password'), 'type' => 'password',
+                'hint' => $e($lang->t('settings.new_mailbox_password_hint')), 'error' => $err('mailbox_password'), 'attrs' => 'required autocomplete="off"', 'toggle' => $lang->t('ui.show')]), $lang->t('settings.test_save'));
+        $body .= $section('mailbox', $lang->t('settings.title_mailbox'), $lang->t('settings.intro_mailbox'), $mailbox);
+
+        // Estafette password
+        $body .= $section('owner', $lang->t('settings.title_owner'), $lang->t('settings.intro_owner'), $form('owner',
+            Html::field(['name' => 'current_password', 'label' => $lang->t('settings.current_password'), 'type' => 'password', 'error' => $err('current_password'), 'attrs' => 'required autocomplete="current-password"', 'toggle' => $lang->t('ui.show')])
+            . Html::field(['name' => 'new_password', 'label' => $lang->t('settings.new_password'), 'type' => 'password', 'error' => $err('new_password'),
+                'hint' => '<span data-rule="length">' . Html::icon('check') . $e($lang->t('setup.owner_rule')) . '</span>', 'attrs' => 'required minlength="12" autocomplete="new-password"', 'toggle' => $lang->t('ui.show')]),
+            $lang->t('settings.change_password')));
+
+        // Alerts
+        $body .= $section('alerts', $lang->t('settings.title_alerts'), '', Guide::cron($lang, Installer::cronCommand(), 3, true));
+        $body .= '</div>';
+
+        return Html::page($lang, $lang->t('settings.title'), $body, 'settings', $errors === [] ? 200 : 400, true, []);
+    }
+}

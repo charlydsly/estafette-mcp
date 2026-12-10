@@ -12,7 +12,10 @@ use Estafette\Events\WebhookClient;
 use Estafette\Http\HttpApp;
 use Estafette\Http\McpEndpoint;
 use Estafette\OAuth\AuthorizationServer;
+use Estafette\Http\Request;
+use Estafette\Http\Response;
 use Estafette\OAuth\ConsentPage;
+use Estafette\Settings\SettingsPage;
 use Estafette\OAuth\HttpsMetadataFetcher;
 use Estafette\OAuth\MetadataFetcher;
 use Estafette\OAuth\OwnerPassword;
@@ -341,6 +344,7 @@ final class Application
             $this->authorizationServer($fetcher),
             new McpEndpoint(fn (?string $principal): Server => $this->server($logger, $principal, $webhooks)),
             $logger,
+            fn (Request $request): Response => (new SettingsPage($this, Config::defaultPath()))->handle($request),
         );
     }
 }

@@ -73,7 +73,6 @@ final class InstallerTest extends TestCase
             'email' => 'you@example.com', 'name' => 'Camille Exemple', 'host' => '', 'port' => '993', 'encryption' => 'ssl',
             'username' => '', 'mailbox_password' => 'mailbox secret', 'timezone' => 'Europe/Paris', 'language' => 'fr',
             'access' => 'draft', 'public_url' => 'https://estafette.example.com/', 'owner_password' => 'correct horse battery',
-            'owner_password_again' => 'correct horse battery',
         ];
         if (!array_key_exists('setup_code', $form)) {
             @mkdir($this->storage, 0700, true);
@@ -153,14 +152,15 @@ final class InstallerTest extends TestCase
 
     public function testValidatesTheForm(): void
     {
-        $page = $this->post(['email' => 'nope', 'public_url' => 'http://estafette.example.com', 'owner_password_again' => 'something else']);
+        $page = $this->post(['email' => 'nope', 'public_url' => 'http://estafette.example.com', 'owner_password' => 'short']);
         self::assertSame(400, $page->status);
-        self::assertStringContainsString('Enter a valid email address.', $page->body);
+        self::assertStringContainsString('Enter a valid email address', $page->body);
         self::assertStringContainsString('must start with https://', $page->body);
-        self::assertStringContainsString('The two passwords differ.', $page->body);
+        self::assertStringContainsString('at least 12 characters', $page->body);
+        self::assertStringContainsString('aria-invalid="true"', $page->body);
         self::assertSame([], $this->logins);
 
-        $same = $this->post(['owner_password' => 'mailbox secret 1', 'owner_password_again' => 'mailbox secret 1', 'mailbox_password' => 'mailbox secret 1']);
+        $same = $this->post(['owner_password' => 'mailbox secret 1', 'mailbox_password' => 'mailbox secret 1']);
         self::assertStringContainsString('different from the mailbox one', $same->body);
         self::assertFileDoesNotExist($this->config);
     }
@@ -208,7 +208,7 @@ final class InstallerTest extends TestCase
         $page = $this->post([]);
         self::assertSame(400, $page->status);
         self::assertStringContainsString('could not be found automatically', $page->body);
-        self::assertStringContainsString('<details open>', $page->body);
+        self::assertStringContainsString('data-servers open', $page->body);
         self::assertSame([], $this->logins);
         self::assertFileDoesNotExist($this->config);
     }
@@ -216,8 +216,56 @@ final class InstallerTest extends TestCase
     public function testShowsTheHostingCheck(): void
     {
         $page = $this->installer()->handle(new Request('GET', '/setup'), 'http://estafette.example.com');
-        self::assertStringContainsString('✓ PHP 8.2 or newer', $page->body);
-        self::assertStringContainsString('✗ https address', $page->body);
+        self::assertMatchesRegularExpression('/es-check--ok">.*?PHP 8.2 or newer/', $page->body);
+        self::assertMatchesRegularExpression('/es-check--ko">(?:(?!<li).)*https address/', $page->body);
+    }
+
+    public function testChecksOneStepAtATime(): void
+    {
+        $code = $this->post(['check' => 'code', 'setup_code' => 'AAAA-AAAA']);
+        self::assertSame(400, $code->status);
+        $answer = json_decode($code->body, true);
+        self::assertSame('code', $answer['step']);
+        self::assertArrayHasKey('setup_code', $answer['errors']);
+
+        // Later steps are not checked yet: a bad Estafette password does not matter here.
+        $mailbox = $this->post(['check' => 'mailbox', 'owner_password' => '']);
+        self::assertSame(200, $mailbox->status, $mailbox->body);
+        self::assertStringContainsString('mail.example.com', (string) json_decode($mailbox->body, true)['message']);
+        self::assertCount(1, $this->logins);
+        self::assertFileDoesNotExist($this->config, 'a check never writes anything');
+
+        $owner = $this->post(['check' => 'owner', 'owner_password' => 'short']);
+        self::assertSame('owner', json_decode($owner->body, true)['step']);
+        self::assertCount(1, $this->logins, 'the mailbox is only tested on its own step');
+
+        $this->answering = [];
+        $notFound = json_decode($this->post(['check' => 'mailbox'])->body, true);
+        self::assertTrue($notFound['servers']);
+    }
+
+    public function testSpeaksTheBrowserLanguageAndOffersTheOthers(): void
+    {
+        $fr = $this->installer()->handle(new Request('GET', '/setup', ['Accept-Language' => 'de-DE,fr;q=0.8,en;q=0.5']), 'https://estafette.example.com');
+        self::assertStringContainsString('<html lang="fr"', $fr->body);
+        self::assertStringContainsString('hreflang="en"', $fr->body);
+        $picked = $this->installer()->handle(new Request('GET', '/setup', ['Accept-Language' => 'fr'], ['lang' => 'en']), 'https://estafette.example.com');
+        self::assertStringContainsString('<html lang="en"', $picked->body);
+        self::assertStringContainsString('estafette_lang=en', $picked->headers['Set-Cookie'] ?? '');
+    }
+
+    public function testTakesTheSignatureFromAFile(): void
+    {
+        @mkdir($this->storage, 0700, true);
+        $form = [
+            'email' => 'you@example.com', 'mailbox_password' => 'mailbox secret', 'timezone' => 'Europe/Paris', 'language' => 'fr',
+            'access' => 'draft', 'public_url' => 'https://estafette.example.com', 'owner_password' => 'correct horse battery',
+            'setup_code' => Installer::setupCode($this->storage), 'port' => '993', 'encryption' => 'ssl',
+        ];
+        $request = new Request('POST', '/setup', [], [], $form, '', '0.0.0.0', ['signature_file' => '<p>Signé</p>']);
+        self::assertSame(200, $this->installer()->handle($request, 'https://estafette.example.com')->status);
+        self::assertSame('<p>Signé</p>', file_get_contents($this->storage . '/signature.html'));
+        @unlink($this->storage . '/signature.html');
     }
 
     public function testAutoconfigNeverChoosesPlainText(): void

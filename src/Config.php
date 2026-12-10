@@ -44,6 +44,12 @@ final class Config
         return new self($values);
     }
 
+    /** Every setting, as written in config.php (to rewrite it). @return array<string, mixed> */
+    public function all(): array
+    {
+        return $this->values;
+    }
+
     public function get(string $path, mixed $default = null): mixed
     {
         $value = $this->values;

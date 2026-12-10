@@ -198,20 +198,21 @@ final class AuthorizationServer
         }
         $this->store->prune();
 
+        $page = $this->page->forRequest($request);
         $params = $request->method === 'POST' ? $this->signedParams($request) : self::authorizeParams($request->query);
         if ($params === null) {
-            return $this->page->error('expired');
+            return $page->error('expired');
         }
 
         // Errors that must not be sent to the redirect URI: show them here.
         try {
             $client = $this->client((string) ($params['client_id'] ?? ''));
         } catch (OAuthError) {
-            return $this->page->error('unknown_client');
+            return $page->error('unknown_client');
         }
         $redirectUri = $this->redirectUriFor($client, $params['redirect_uri'] ?? null);
         if ($redirectUri === null) {
-            return $this->page->error('bad_redirect');
+            return $page->error('bad_redirect');
         }
         $state = $params['state'] ?? null;
 
@@ -227,24 +228,24 @@ final class AuthorizationServer
             return $this->redirectError($redirectUri, $state, 'invalid_target', 'The resource parameter does not name this server.');
         }
         if (!$this->owner->isSet()) {
-            return $this->page->error('no_password');
+            return $page->error('no_password');
         }
 
         $form = $this->sign($params + ['redirect_uri' => $redirectUri]);
         if ($request->method === 'GET') {
-            return $this->page->consent($client, $redirectUri, $form);
+            return $page->consent($client, $redirectUri, $form);
         }
 
         if ($request->input('decision') !== 'allow') {
             return $this->redirectError($redirectUri, $state, 'access_denied', 'The owner refused the connection.');
         }
         if ($this->loginBlocked($request->clientIp)) {
-            return $this->page->consent($client, $redirectUri, $form, 'blocked');
+            return $page->consent($client, $redirectUri, $form, 'blocked');
         }
         if (!$this->owner->verify((string) $request->input('password'))) {
             $this->store->recordEvent('login_failed', $request->clientIp);
 
-            return $this->page->consent($client, $redirectUri, $form, 'wrong_password');
+            return $page->consent($client, $redirectUri, $form, 'wrong_password', 5 - $this->store->countEvents('login_failed', 900, $request->clientIp));
         }
 
         $code = 'est_code_' . self::random(32);

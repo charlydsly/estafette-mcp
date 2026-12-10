@@ -77,4 +77,10 @@ The first time, the agent opens an Estafette page: type your Estafette password 
 
 Download the new archive and extract it over the `estafette` folder, keeping `config.php` and the `storage` folder. Your settings, signature and agent connections stay in place.
 
+## Change your settings
+
+Open `https://estafette.example.com/settings` and type your Estafette password. There you can see and disconnect your agents and change the access level, your name, your signature, the mailbox password and the Estafette password.
+
+Forgot the Estafette password: in the file manager, create an empty file `reset-password.txt` in `estafette/storage`, then reload `/settings` within the hour.
+
 To start again from scratch, delete `config.php` and the `storage` folder in the `estafette` folder, then open `/setup` again.
