@@ -21,4 +21,7 @@ interface Transport
     public function enableTls(): void;
 
     public function close(): void;
+
+    /** Waits until data can be read, for at most $seconds. */
+    public function waitReadable(float $seconds): bool;
 }

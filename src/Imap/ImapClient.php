@@ -390,7 +390,7 @@ final class ImapClient
      */
     public function command(string $name, array $args = []): StatusResponse
     {
-        $tag = 'E' . str_pad((string) ++$this->tagCounter, 4, '0', STR_PAD_LEFT);
+        $tag = $this->nextTag();
         $line = $tag . ' ' . $name;
         $glue = ' ';
         foreach ($args as $arg) {
@@ -435,6 +435,62 @@ final class ImapClient
             }
             // Tagged answer for another command (should not happen): ignore.
         }
+    }
+
+    /**
+     * Waits for changes in the selected folder with IDLE (RFC 2177), for at
+     * most $seconds. Returns true as soon as the server announces a new
+     * message count (EXISTS), false when the time is up.
+     */
+    public function idle(float $seconds): bool
+    {
+        $this->requireSelected();
+        $tag = $this->nextTag();
+        $this->transport->write($tag . " IDLE\r\n");
+        $changed = false;
+        while (true) {
+            $raw = $this->readResponse();
+            if (str_starts_with($raw, '+')) {
+                break;
+            }
+            if (str_starts_with($raw, $tag . ' ')) {
+                throw new ImapException('IMAP server refused IDLE: ' . $this->clean(substr($raw, strlen($tag) + 1)));
+            }
+            $changed = $changed || self::announcesChange($raw);
+        }
+        $deadline = microtime(true) + $seconds;
+        while (!$changed && ($left = $deadline - microtime(true)) > 0) {
+            if (!$this->transport->waitReadable(min($left, 30.0))) {
+                continue;
+            }
+            $raw = $this->readResponse();
+            if (preg_match('/^\* BYE\b/i', $raw)) {
+                throw new ConnectionException('The IMAP server closed the connection.');
+            }
+            $changed = self::announcesChange($raw);
+        }
+        $this->transport->write("DONE\r\n");
+        while (true) {
+            $raw = $this->readResponse();
+            if (str_starts_with($raw, $tag . ' ')) {
+                if (!preg_match('/^' . $tag . ' OK/i', $raw)) {
+                    throw new ImapException('IMAP IDLE failed: ' . $this->clean(substr($raw, strlen($tag) + 1)));
+                }
+
+                return $changed;
+            }
+            $changed = $changed || self::announcesChange($raw);
+        }
+    }
+
+    private static function announcesChange(string $raw): bool
+    {
+        return preg_match('/^\* \d+ (EXISTS|RECENT)\b/i', $raw) === 1;
+    }
+
+    private function nextTag(): string
+    {
+        return 'E' . str_pad((string) ++$this->tagCounter, 4, '0', STR_PAD_LEFT);
     }
 
     /**
@@ -495,7 +551,7 @@ final class ImapClient
 
             return;
         }
-        $tag = 'E' . str_pad((string) ++$this->tagCounter, 4, '0', STR_PAD_LEFT);
+        $tag = $this->nextTag();
         $this->transport->write($tag . " AUTHENTICATE PLAIN\r\n");
         $this->waitForContinuation($tag);
         $this->transport->write($token . "\r\n");

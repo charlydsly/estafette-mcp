@@ -109,6 +109,21 @@ final class SocketTransport implements Transport
         }
     }
 
+    public function waitReadable(float $seconds): bool
+    {
+        $stream = $this->stream();
+        // Data already decrypted and buffered by PHP is invisible to select().
+        if ((stream_get_meta_data($stream)['unread_bytes'] ?? 0) > 0) {
+            return true;
+        }
+        $read = [$stream];
+        $write = $except = null;
+        $sec = (int) floor($seconds);
+        $ready = @stream_select($read, $write, $except, $sec, (int) (($seconds - $sec) * 1_000_000));
+
+        return $ready !== false && $ready > 0;
+    }
+
     public function close(): void
     {
         if (is_resource($this->stream)) {

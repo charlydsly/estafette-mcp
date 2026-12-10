@@ -60,6 +60,10 @@ L'adresse est celle qu'affiche `php bin/estafette url`, terminée par `/mcp`.
 
 Dans chaque cas, une page s'ouvre : elle indique quelle application demande l'accès, la boîte concernée et ce que l'agent pourra faire. Tapez votre mot de passe Estafette et choisissez **Autoriser**.
 
+## Alertes « nouveau mail »
+
+Pour que votre agent soit prévenu quand un mail arrive, ajoutez la tâche cron du veilleur : voir [events.fr.md](events.fr.md).
+
 ## Gérer les agents connectés
 
 ```bash

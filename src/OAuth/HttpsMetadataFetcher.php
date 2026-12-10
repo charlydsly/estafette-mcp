@@ -71,13 +71,7 @@ final class HttpsMetadataFetcher implements MetadataFetcher
 
     private static function publicAddress(string $host): string
     {
-        $host = trim($host, '[]');
-        $candidates = filter_var($host, FILTER_VALIDATE_IP) !== false ? [$host] : (gethostbynamel($host) ?: []);
-        foreach ($candidates as $ip) {
-            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false) {
-                return $ip;
-            }
-        }
-        throw new OAuthError('invalid_client', 'The client metadata host must resolve to a public address.');
+        return \Estafette\Http\PublicHost::resolve($host)
+            ?? throw new OAuthError('invalid_client', 'The client metadata host must resolve to a public address.');
     }
 }
