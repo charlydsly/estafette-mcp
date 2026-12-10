@@ -103,7 +103,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-button:active{transform:scale(.98)}
 .es-button--primary{background:var(--es-accent);color:#fff;justify-content:center}
 .es-button--primary:hover{opacity:.88}
-.es-button--primary::after{content:"\2192";margin-left:.5rem;font-weight:400}
+
 .es-button--secondary{background:var(--es-soft);color:var(--es-text)}
 .es-button--ghost{background:none;color:var(--es-muted);font-weight:500}.es-button--ghost:hover{color:var(--es-text)}
 .es-button--danger{background:var(--es-error-soft);color:var(--es-error)}
@@ -132,3 +132,20 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-recap__list{background:var(--es-soft);border-radius:20px;padding:.25rem 1.1rem;margin:0}
 .es-recap__item,.es-agents-list__item,.es-agent{border-color:#e3e2de}.es-recap__item:first-child{border-top:0}
 .es-consent .es-actions .es-button,.es-login .es-actions .es-button,.es-reset .es-actions .es-button{flex:1}
+/* Hierarchy: on /setup the step card carries the heading; the page title stays for screen readers only. */
+.es-intro--page{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.es-progress{display:none!important}
+.es-step__intro{font-size:.95rem;margin:0 0 1.25rem}
+.es-howto{background:var(--es-soft);border-radius:20px;margin:0 0 1.5rem;padding:1rem 1.1rem 1rem 2.3rem;font-size:.9rem;color:var(--es-muted)}
+.es-howto li+li{margin-top:.4rem}
+.es-howto code,.es-step code{font:.85em var(--es-mono);background:#fff;border-radius:6px;padding:.1rem .35rem;color:var(--es-text);word-break:break-all}
+#setup_code{font:600 1.5rem/1 var(--es-mono);letter-spacing:.2em;text-indent:.2em}
+#setup_code::placeholder{color:#cfceca}
+.es-choice__input{opacity:0;left:auto;right:1.25rem;top:50%;margin:0}
+.es-choice__label{position:relative;padding:1rem 3.5rem 1rem 1.1rem}
+.es-choice__label::after{content:"";position:absolute;right:1.1rem;top:50%;width:22px;height:22px;margin-top:-11px;border-radius:50%;border:1.5px solid #cfceca;background:#fff;box-sizing:border-box}
+.es-choice__input:checked+.es-choice__label::after{border-color:var(--es-accent);background:var(--es-accent);box-shadow:inset 0 0 0 5px var(--es-accent),inset 0 0 0 11px #fff}
+.es-choice__input:focus-visible+.es-choice__label{outline:2px solid var(--es-accent);outline-offset:2px}
+.es-choice__text{margin-top:.2rem;line-height:1.4}
+.es-field{margin-bottom:1.25rem}.es-field__hint{font-size:.85rem;margin:.15rem 0 .5rem}
+.es-step__nav{margin-top:1.75rem;align-items:center}

@@ -333,7 +333,7 @@ final class Installer
         $status = $errors === [] && $general === null ? 200 : 400;
 
         $body = '<div class="es-setup" data-setup data-start="' . $e($errors !== [] ? (self::FIELD_STEP[array_key_first($errors)] ?? 'code') : 'welcome') . '">'
-            . '<div class="es-intro"><h1 class="es-title">' . $e($lang->t('setup.title')) . '</h1>'
+            . '<div class="es-intro es-intro--page"><h1 class="es-title">' . $e($lang->t('setup.title')) . '</h1>'
             . '<p class="es-lead">' . $e($lang->t('setup.intro')) . '</p></div>';
 
         if ($general !== null) {
