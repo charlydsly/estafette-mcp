@@ -50,7 +50,7 @@ final class Html
             . '<title>' . self::e($title) . ' · Estafette</title>'
             . '<style>' . $css . '</style>'
             . '<script nonce="' . $nonce . '">document.documentElement.classList.replace("es-nojs","es-js")</script>'
-            . '</head><body class="es-page es-page--' . self::e($kind) . '">'
+            . '</head><body class="es-page es-page--setup es-page--' . self::e($kind) . '">'
             . '<a class="es-skip" href="#main">' . self::e($lang->t('ui.skip')) . '</a>'
             . '<header class="es-header"><span class="es-brand">Estafette</span>' . $menu . '</header>'
             . '<main class="es-main" id="main" tabindex="-1">' . $body . '</main>'
@@ -114,7 +114,7 @@ final class Html
     /**
      * Radio buttons drawn as cards, each with what it allows.
      *
-     * @param array<string, array{title: string, text: string, badge?: string, tone?: string}> $options
+     * @param array<string, array{title: string, text: string, badge?: string, tone?: string, icon?: string}> $options
      */
     public static function choices(string $name, string $legend, array $options, string $selected, ?string $hint = null): string
     {
@@ -127,12 +127,48 @@ final class Html
             $tone = $o['tone'] ?? '';
             $html .= '<div class="es-choice' . ($tone !== '' ? ' es-choice--' . self::e($tone) : '') . '">'
                 . '<input class="es-choice__input" type="radio" id="' . self::e($id) . '" name="' . self::e($name) . '" value="' . self::e($value) . '"' . ($value === $selected ? ' checked' : '') . ' aria-describedby="' . self::e($id) . '-text">'
-                . '<label class="es-choice__label" for="' . self::e($id) . '"><span class="es-choice__title">' . self::e($o['title']) . '</span>'
-                . (isset($o['badge']) ? ' <span class="es-badge' . ($tone !== '' ? ' es-badge--' . self::e($tone) : '') . '">' . self::e($o['badge']) . '</span>' : '')
+                . '<label class="es-choice__label' . (isset($o['icon']) ? ' es-choice__label--icon' : '') . '" for="' . self::e($id) . '">'
+                . (isset($o['icon']) ? '<span class="es-choice__icon" aria-hidden="true">' . self::icon($o['icon']) . '</span>' : '')
+                . '<span class="es-choice__head"><span class="es-choice__title">' . self::e($o['title']) . '</span>'
+                . (isset($o['badge']) ? ' <span class="es-badge' . ($tone !== '' ? ' es-badge--' . self::e($tone) : '') . '">' . self::e($o['badge']) . '</span>' : '') . '</span>'
                 . '<span class="es-choice__text" id="' . self::e($id) . '-text">' . self::e($o['text']) . '</span></label></div>';
         }
 
         return $html . '</fieldset>';
+    }
+
+    /**
+     * Levels that add up (each one allows everything the previous one does, and more):
+     * one track with a stop per level, the chosen level's description, and the list of
+     * permissions, ticked up to the chosen level. Plain radio buttons underneath, so it
+     * works without the script; the page's style shows the state.
+     *
+     * @param array<string, array{title: string, text: string, badge?: string, tone?: string, permission: string}> $levels in rising order
+     */
+    public static function levels(string $name, string $legend, array $levels, string $selected, ?string $hint = null): string
+    {
+        $track = $details = $perms = '';
+        $i = 0;
+        foreach ($levels as $value => $l) {
+            $i++;
+            $id = $name . '-' . $value;
+            $track .= '<input class="es-levels__input" type="radio" id="' . self::e($id) . '" name="' . self::e($name) . '" value="' . self::e($value) . '"'
+                . ($value === $selected ? ' checked' : '') . ' aria-describedby="' . self::e($id) . '-text ' . self::e($name) . '-perms">'
+                . '<label class="es-levels__stop" for="' . self::e($id) . '" data-level="' . $i . '"><span class="es-levels__dot" aria-hidden="true"></span>'
+                . '<span class="es-levels__name">' . self::e($l['title']) . '</span>'
+                . (isset($l['badge']) ? '<span class="es-levels__badge">' . self::e($l['badge']) . '</span>' : '') . '</label>';
+            $details .= '<p class="es-levels__desc" id="' . self::e($id) . '-text" data-level="' . $i . '">'
+                . self::e($l['text']) . '</p>';
+            // Each permission is also a way to choose: clicking it picks the lowest level that allows it.
+            $perms .= '<li class="es-perm" data-level="' . $i . '"><label class="es-perm__label" for="' . self::e($id) . '">'
+                . self::icon('check') . self::icon('cross') . '<span>' . self::e($l['permission']) . '</span></label></li>';
+        }
+
+        return '<fieldset class="es-levels" data-field="' . self::e($name) . '"><legend class="es-field__label">' . self::e($legend) . '</legend>'
+            . ($hint !== null ? '<p class="es-field__hint">' . self::e($hint) . '</p>' : '')
+            . '<div class="es-levels__track">' . $track . '</div>'
+            . '<div class="es-levels__panel"><div class="es-levels__details">' . $details . '</div>'
+            . '<ul class="es-perms" id="' . self::e($name) . '-perms">' . $perms . '</ul></div></fieldset>';
     }
 
     /** A message with an icon, so its meaning never rests on colour alone. */
@@ -170,6 +206,21 @@ final class Html
             'eye' => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
             'arrow' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
             'back' => '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+            'server' => '<rect x="3.5" y="4" width="17" height="6.5" rx="2"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="2"/><path d="M7.5 7.25h.01M7.5 16.75h.01M11 7.25h5M11 16.75h5"/>',
+            'send' => '<rect x="8" y="6" width="13.5" height="11" rx="2"/><path d="m8.6 7.2 6.15 4.8 6.15-4.8M2.5 9h3M1.5 12h4M2.5 15h3"/>',
+            'folder' => '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+            'terminal' => '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="m7 10 3 2.5L7 15M12.5 15H17"/>',
+            'trash' => '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4.5h6V7"/>',
+            'bell' => '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+            'link' => '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1"/>',
+            'mail' => '<rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.8 6.6 8.2 6.2 8.2-6.2"/>',
+            'shield' => '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
+            'lock' => '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>',
+            'pen' => '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+            'list' => '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
+            'clock' => '<circle cx="12" cy="12" r="9"/><path class="es-icon__hand" d="M12 7v5l3 2"/>',
+            'key' => '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16 7l2.5 2.5M18.5 4.5 21 7"/>',
+            'chevron' => '<path d="m6 9 6 6 6-6"/>',
             'file' => '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
         ];
 

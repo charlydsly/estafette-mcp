@@ -6,21 +6,22 @@ Estafette shows three kinds of pages to people: the installation (`/setup`), the
 
 | File | Role |
 | --- | --- |
-| `resources/ui/estafette.css` | The whole look. Today a neutral placeholder; colours and sizes are CSS variables at the top. |
-| `resources/ui/estafette.js` | Steps of the installation, signature drop and preview, Show password, Copy. Every page works without it. |
+| `resources/ui/estafette.css` | The whole look: neutral greys, one green for actions and ticks, one motion curve (`--es-ease`). Later rules refine earlier ones, so read it top to bottom. |
+| `resources/ui/estafette.js` | Steps of the installation and their motion (arrival, card resizing), the access-level slider, the settings menu, folding sections, signature drop and preview, Show password, Copy. Every page works without it. |
 | `resources/lang/<code>.php` | The words, one file per language. Copy `en.php` to add a language; a missing sentence falls back to English. |
-| `src/Ui/Html.php` | Page layout and building blocks (field, choices, alert, copy, icons). |
+| `src/Ui/Html.php` | Page layout and building blocks (field, choices, access levels, alert, copy, icons). |
+| `src/Ui/Guide.php` | Connecting an agent (address, one tab per agent) and the optional new-mail alerts card, shared by the installed page and the settings. |
 | `src/Ui/Lang.php` | Language: `?lang=` in the address, then the cookie, then the browser. |
 
 Both files are inlined in each page (no extra request). The page's security policy only allows its own script (nonce), so no third-party script or font can be loaded: fonts must be shipped and inlined or served from `public/`.
 
 ## Classes
 
-- Page: `es-page es-page--setup|settings|consent`, `es-header`, `es-brand`, `es-lang`, `es-main`, `es-intro`, `es-title`, `es-lead`.
-- Blocks: `es-step` (one installation step, `data-step`, current one gets `is-current`), `es-section`, `es-card`, `es-progress` (`aria-current="step"`, `is-done`), `es-recap`.
-- Fields: `es-field`, `es-field__label`, `es-field__hint`, `es-field__error`, `es-input`, `es-password`, `es-choices` / `es-choice` (radio cards, `es-choice--recommended|warning`), `es-badge`.
-- Messages: `es-alert es-alert--error|warning|success|info`, `es-step__status` (`is-ok`), `es-checks` / `es-check--ok|ko`, `es-abilities` / `es-ability--yes|no`.
-- Actions: `es-button es-button--primary|secondary|ghost|danger`, `es-copy`, `es-drop` (`is-over` while dragging), `es-preview`.
-- States set by the script: `html.es-js` (script running) or `html.es-nojs`; `[data-js-only]` and `[data-nojs-only]` parts.
+- Page: `es-page es-page--setup` plus `es-page--settings|consent` on those pages, `es-header` (name top left, languages top right), `es-brand`, `es-lang`, `es-main`.
+- Blocks: `es-step` (one card or step, `data-step`, current one gets `is-current`) with `es-step__head` (`es-hero` pictogram, `es-step__title`, `es-step__intro`) and `es-step__foot`; the wide panel `es-form` holds `es-sidebar` (menu: `es-progress` with `aria-current="step"` and `is-done`, or `es-nav` in the settings) and the current step; `es-solo` for a single centred card (login, reset, consent); `es-recap`; `es-callout`.
+- Fields: `es-field`, `es-field__label`, `es-field__hint`, `es-field__error`, `es-input`, `es-password`, `es-levels` (access levels that add up: radio buttons, a slider added by the script, `es-perms` ticked up to the chosen level), `es-choices` / `es-choice` (radio cards), `es-badge`, `es-tabs` (radio tabs).
+- Messages: `es-alert es-alert--error|warning|success|info`, `es-step__status` (`is-ok`), `es-checks` / `es-check--ok|ko` (also on the welcome card's `es-tag`s), `es-abilities` / `es-ability--yes|no`.
+- Actions: `es-button es-button--primary|secondary|ghost|danger`, `es-copy` (`is-copied` for a moment), `es-drop` (`is-over` while dragging), `es-preview`, `es-details` (folding section, `is-closing` while it folds).
+- States set by the script: `html.es-js` (script running) or `html.es-nojs`; `[data-js-only]` and `[data-nojs-only]` parts; `is-welcome` on `.es-setup`; `is-slider`, `is-dragging`, `is-hinting` on `.es-levels`; `is-ready` on the settings panel. All motion stops when the system asks for reduced motion.
 
 Status is never shown by colour alone: every alert, check and ability carries an icon and words for screen readers.

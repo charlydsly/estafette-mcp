@@ -357,6 +357,15 @@ final class Installer
                 . ($ok ? '' : '<span class="es-check__fix">' . $e($lang->t('setup.fix_' . $key)) . '</span>') . '</span></li>';
         }
         $list .= '</ul>';
+        // Ready: every check shown at once, as short tags; the full wording stays for screen readers and on hover.
+        $tags = '';
+        // A check that failed without blocking (https on a test address) shows a cross and how to fix it.
+        foreach ($checks as $key => $ok) {
+            $full = $lang->t('setup.check_' . $key) . ($ok ? '' : ' — ' . $lang->t('setup.fix_' . $key));
+            $tags .= '<li title="' . $e($full) . '" class="es-tag es-check--' . ($ok ? 'ok' : 'ko') . '">' . Html::icon($ok ? 'check' : 'cross')
+                . '<span aria-hidden="true">' . $e($lang->t('setup.tag_' . $key)) . '</span><span class="es-visually-hidden">'
+                . $e($lang->t($ok ? 'ui.ok' : 'ui.missing')) . ' : ' . $e($full) . '</span></li>';
+        }
         if ($blocking !== []) {
             $body .= '<section class="es-step es-step--welcome es-step--blocked" data-step="welcome" aria-labelledby="step-welcome-title">'
                 . '<h2 class="es-step__title" id="step-welcome-title">' . $e($lang->t('setup.not_ready_title')) . '</h2>'
@@ -366,61 +375,80 @@ final class Installer
             return Html::page($lang, $lang->t('setup.title'), $body, 'setup', $status, true, $query);
         }
         $body .= '<section class="es-step es-step--welcome" data-step="welcome" aria-labelledby="step-welcome-title">'
+            . '<div class="es-hero" aria-hidden="true">' . Html::icon('send') . '<span class="es-hero__badge">' . Html::icon('check') . '</span></div>'
             . '<h2 class="es-step__title" id="step-welcome-title">' . $e($lang->t('setup.ready_title')) . '</h2>'
-            . '<p class="es-step__intro">' . $e($lang->t('setup.ready_text')) . '</p>'
-            . '<details class="es-details"><summary>' . $e($lang->t('setup.checked')) . '</summary>' . $list . '</details>'
-            . '<div class="es-step__nav" data-js-only hidden><button type="button" class="es-button es-button--primary" data-next>' . $e($lang->t('setup.start')) . Html::icon('arrow') . '</button></div>'
+            . '<p class="es-step__intro">' . implode(' ', array_map(static fn (string $sentence): string => '<span class="es-sentence">' . $e($sentence) . '</span>', preg_split('/(?<=\.)\s+/u', $lang->t('setup.ready_text')) ?: [])) . '</p>'
+            . '<div class="es-step__nav" data-js-only hidden><button type="button" class="es-button es-button--primary" data-next><span class="es-button__text">' . $e($lang->t('setup.start')) . '</span>' . Html::icon('arrow') . '</button></div>'
+            . '<div class="es-verified"><p class="es-visually-hidden">' . $e($lang->t('setup.checked')) . '</p><ul class="es-tags">' . $tags . '</ul></div>'
             . '</section>';
 
         // The form, one section per step.
         $body .= '<form class="es-form" method="post" action="setup" enctype="multipart/form-data" autocomplete="off" data-setup-form>';
-        $body .= '<ol class="es-progress" data-js-only hidden aria-label="' . $e($lang->t('setup.progress')) . '">';
-        foreach (self::STEPS as $i => $step) {
-            $body .= '<li class="es-progress__step" data-progress="' . $step . '"><span class="es-progress__number">' . ($i + 1) . '</span><span class="es-progress__label">' . $e($lang->t('setup.short_' . $step)) . '</span></li>';
+        // Left-hand menu (with the script): every step, the ones already done can be reopened.
+        $body .= '<aside class="es-sidebar" data-js-only hidden><p class="es-sidebar__title">' . $e($lang->t('setup.title')) . '</p>'
+            . '<p class="es-sidebar__intro">' . $e($lang->t('setup.intro')) . '</p>'
+            . '<ol class="es-progress" aria-label="' . $e($lang->t('setup.progress')) . '">';
+        foreach ([...self::STEPS, 'recap'] as $i => $step) {
+            $body .= '<li class="es-progress__step" data-progress="' . $step . '"><button type="button" class="es-progress__link" data-goto="' . $step . '" disabled>'
+                . '<span class="es-progress__number"><span class="es-progress__digit">' . ($i + 1) . '</span>' . Html::icon('check') . '</span>'
+                . '<span class="es-progress__label">' . $e($lang->t('setup.short_' . $step)) . '</span></button></li>';
         }
-        $body .= '</ol>';
+        $body .= '</ol></aside>';
 
+        // Each step card: a centred head (pictogram, title, intro), the fields, the buttons,
+        // then a light grey footer with the progress, as on the welcome card.
+        $icons = ['code' => 'key', 'mailbox' => 'mail', 'access' => 'shield', 'owner' => 'lock', 'sending' => 'pen'];
+        $foot = static function (int $done, string $text) use ($e): string {
+            $dots = '';
+            foreach (self::STEPS as $i => $unused) {
+                $dots .= '<li class="es-dots__dot' . ($i < $done ? ' is-done' : ($i === $done ? ' is-current' : '')) . '"></li>';
+            }
+
+            return '<div class="es-step__foot"><ol class="es-dots" aria-hidden="true">' . $dots . '</ol><p class="es-step__count">' . $e($text) . '</p></div>';
+        };
         $open = static fn (string $step, string $intro = '') => '<section class="es-step" id="step-' . $step . '" data-step="' . $step . '" aria-labelledby="step-' . $step . '-title">'
-            . '<div class="es-step__head"><div class="es-step__heading">'
+            . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon($icons[$step]) . '</div>'
             . '<h2 class="es-step__title" id="step-' . $step . '-title" tabindex="-1">' . Html::e($lang->t('setup.title_' . $step)) . '</h2>'
-            . '<p class="es-step__count">' . Html::e($lang->t('setup.step_count', ['n' => (int) array_search($step, self::STEPS, true) + 1, 'total' => count(self::STEPS)])) . '</p>'
-            . '</div><span class="es-ring" aria-hidden="true" style="--es-p:' . round(((int) array_search($step, self::STEPS, true)) / count(self::STEPS) * 100) . '%"></span></div>'
-            . ($intro !== '' ? '<p class="es-step__intro">' . $intro . '</p>' : '');
-        $close = static fn (bool $first = false) => '<p class="es-step__status" role="status" aria-live="polite" data-status></p>'
+            . ($intro !== '' ? '<p class="es-step__intro">' . $intro . '</p>' : '') . '</div>';
+        $close = static fn (string $step) => '<p class="es-step__status" role="status" aria-live="polite" data-status></p>'
             . '<div class="es-step__nav" data-js-only hidden>'
             . '<button type="button" class="es-button es-button--ghost" data-back>' . Html::icon('back') . Html::e($lang->t('ui.back')) . '</button>'
-            . '<button type="submit" class="es-button es-button--primary" data-next>' . Html::e($lang->t('ui.continue')) . Html::icon('arrow') . '</button></div></section>';
+            . '<button type="submit" class="es-button es-button--primary" data-next><span class="es-button__text">' . Html::e($lang->t('ui.continue')) . '</span>' . Html::icon('arrow') . '</button></div>'
+            . $foot((int) array_search($step, self::STEPS, true), $lang->t('setup.step_count', ['n' => (int) array_search($step, self::STEPS, true) + 1, 'total' => count(self::STEPS)]))
+            . '</section>';
 
         // 1. Installation code
         $body .= $open('code', $e($lang->t('setup.intro_code')))
-            . '<ol class="es-howto"><li>' . $lang->t('setup.code_where', ['file' => '<code>estafette/storage/setup-code.txt</code>']) . '</li>'
-            . '<li>' . $lang->t('setup.code_shell', ['command' => '<code>php bin/estafette setup-code</code>']) . '</li></ol>'
+            . '<div class="es-callout"><span class="es-callout__icon" aria-hidden="true">' . Html::icon('folder') . '</span><div class="es-callout__body">'
+            . '<p class="es-callout__title">' . $e($lang->t('setup.code_find')) . '</p>'
+            . '<p class="es-code-where">' . $lang->t('setup.code_open', ['file' => '<code>estafette/storage/setup-code.txt</code>']) . '</p>'
+            . '<p class="es-code-ssh">' . $lang->t('setup.code_ssh', ['command' => '<code>php bin/estafette setup-code</code>']) . '</p>'
+            . '</div></div>'
             . Html::field(['name' => 'setup_code', 'label' => $lang->t('setup.setup_code'), 'error' => $err('setup_code'),
                 'attrs' => 'required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" inputmode="text"'])
-            . $close(true);
+            . $close('code');
 
         // 2. Mailbox
         $serversOpen = isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']) || $v('host') !== '';
         $body .= $open('mailbox', $e($lang->t('setup.intro_mailbox')))
-            . Html::field(['name' => 'email', 'label' => $lang->t('setup.email'), 'type' => 'email', 'value' => $v('email'), 'error' => $err('email'), 'attrs' => 'required autocomplete="email" spellcheck="false"'])
+            . Html::field(['name' => 'email', 'label' => $lang->t('setup.email'), 'type' => 'email', 'value' => $v('email'), 'error' => $err('email'), 'attrs' => 'required autocomplete="email" spellcheck="false" placeholder="' . $e($lang->t('setup.email_placeholder')) . '"'])
             . Html::field(['name' => 'mailbox_password', 'label' => $lang->t('setup.mailbox_password'), 'type' => 'password', 'hint' => $e($lang->t('setup.mailbox_password_hint')),
                 'error' => $err('mailbox_password'), 'attrs' => 'required autocomplete="off"', 'toggle' => $lang->t('ui.show')])
             . ($detail !== null ? '<details class="es-details es-details--detail"><summary>' . $e($lang->t('setup.detail')) . '</summary><p><code>' . $e($detail) . '</code></p></details>' : '')
             . '<details class="es-details es-servers" data-servers' . ($serversOpen ? ' open' : '') . '><summary>' . $e($lang->t('setup.servers')) . '</summary>'
-            . '<p class="es-field__hint">' . $e($lang->t('setup.servers_hint')) . '</p>'
+            . '<div class="es-servers__panel"><p class="es-field__hint es-servers__hint">' . $e($lang->t('setup.servers_hint')) . '</p><div class="es-servers__grid">'
             . Html::field(['name' => 'host', 'label' => $lang->t('setup.host'), 'value' => $v('host'), 'error' => $err('host'), 'attrs' => 'spellcheck="false" placeholder="mail.example.com"'])
-            . '<div class="es-row">'
             . Html::field(['name' => 'port', 'label' => $lang->t('setup.port'), 'value' => $v('port'), 'error' => $err('port'), 'attrs' => 'inputmode="numeric"'])
             . Html::field(['name' => 'encryption', 'label' => $lang->t('setup.encryption'), 'type' => 'select', 'value' => $v('encryption'), 'error' => $err('encryption'), 'options' => ['ssl' => 'SSL/TLS (993)', 'starttls' => 'STARTTLS (143)']])
-            . '</div>'
-            . Html::field(['name' => 'username', 'label' => $lang->t('setup.username'), 'hint' => $e($lang->t('setup.username_hint')), 'value' => $v('username'), 'attrs' => 'spellcheck="false" autocomplete="off"'])
+            . Html::field(['name' => 'username', 'label' => $lang->t('setup.username'), 'value' => $v('username'), 'attrs' => 'spellcheck="false" autocomplete="off" placeholder="' . $e($lang->t('setup.username_placeholder')) . '"'])
+            . '</div></div>'
             . '</details>'
-            . $close();
+            . $close('mailbox');
 
         // 3. Access
         $body .= $open('access', $e($lang->t('setup.intro_access')))
-            . Html::choices('access', $lang->t('setup.access'), self::accessChoices($lang), $v('access') !== '' ? $v('access') : 'draft', $lang->t('setup.access_hint'))
-            . $close();
+            . Html::levels('access', $lang->t('setup.access'), self::accessChoices($lang), $v('access') !== '' ? $v('access') : 'draft', $lang->t('setup.access_hint'))
+            . $close('access');
 
         // 4. Estafette password
         $urlOpen = isset($errors['public_url']) || !($checks['https'] ?? true);
@@ -432,32 +460,33 @@ final class Installer
             . Html::field(['name' => 'public_url', 'label' => $lang->t('setup.public_url'), 'type' => 'url', 'value' => $v('public_url'),
                 'hint' => $e($lang->t('setup.public_url_hint')), 'error' => $err('public_url') ?? (($checks['https'] ?? true) ? null : $lang->t('setup.check_https')), 'attrs' => 'required spellcheck="false"'])
             . '</details>'
-            . $close();
+            . $close('owner');
 
         // 5. Sending
         $languages = ['fr' => 'Français', 'en' => 'English'];
-        $settingsOpen = isset($errors['timezone']) || isset($errors['language']);
         $body .= $open('sending', $e($lang->t('setup.intro_sending')))
             . Html::field(['name' => 'name', 'label' => $lang->t('setup.name'), 'hint' => $e($lang->t('setup.name_hint')), 'value' => $v('name'), 'attrs' => 'autocomplete="name"'])
             . self::signatureField($lang, $v('signature'), $err('signature'))
-            . '<details class="es-details"' . ($settingsOpen ? ' open' : '') . '><summary>' . $e($lang->t('setup.locale_summary', [
-                'language' => $languages[$v('language')] ?? $v('language'), 'timezone' => str_replace('_', ' ', $v('timezone'))])) . '</summary>'
-            . Html::field(['name' => 'language', 'label' => $lang->t('setup.language'), 'hint' => $e($lang->t('setup.language_hint')), 'type' => 'select', 'value' => $v('language'), 'error' => $err('language'), 'options' => $languages])
+            // Language and time zone, shown directly, side by side; the language hint goes under both.
+            . '<div class="es-locale"><div class="es-locale__row">'
+            . Html::field(['name' => 'language', 'label' => $lang->t('setup.language'), 'type' => 'select', 'value' => $v('language'), 'error' => $err('language'), 'options' => $languages])
             . Html::field(['name' => 'timezone', 'label' => $lang->t('setup.timezone'), 'type' => 'select', 'value' => $v('timezone'), 'error' => $err('timezone'), 'options' => Html::timezones(), 'attrs' => 'data-timezone'])
-            . '</details>'
-            . $close();
+            . '</div><p class="es-field__hint es-locale__hint">' . $e($lang->t('setup.language_hint')) . '</p></div>'
+            . $close('sending');
 
         // Summary before installing (with the script), or the button at the bottom (without).
         $body .= '<section class="es-step es-recap" data-step="recap" aria-labelledby="step-recap-title" data-js-only hidden>'
+            . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('list') . '</div>'
             . '<h2 class="es-step__title" id="step-recap-title" tabindex="-1">' . $e($lang->t('setup.title_recap')) . '</h2>'
-            . '<p class="es-step__intro">' . $e($lang->t('setup.intro_recap')) . '</p><dl class="es-recap__list">';
+            . '<p class="es-step__intro">' . $e($lang->t('setup.intro_recap')) . '</p></div><dl class="es-recap__list">';
         foreach (['mailbox', 'access', 'owner', 'sending'] as $step) {
             $body .= '<div class="es-recap__item"><dt>' . $e($lang->t('setup.short_' . $step)) . '</dt><dd data-recap="' . $step . '"></dd>'
                 . '<dd class="es-recap__edit"><button type="button" class="es-button es-button--ghost" data-goto="' . $step . '">' . $e($lang->t('ui.edit')) . '<span class="es-visually-hidden"> : ' . $e($lang->t('setup.short_' . $step)) . '</span></button></dd></div>';
         }
         $body .= '</dl><p class="es-step__status" role="status" aria-live="polite" data-status></p>'
             . '<div class="es-step__nav"><button type="button" class="es-button es-button--ghost" data-back>' . Html::icon('back') . $e($lang->t('ui.back')) . '</button>'
-            . '<button type="submit" class="es-button es-button--primary" data-install>' . $e($lang->t('setup.install')) . '</button></div></section>'
+            . '<button type="submit" class="es-button es-button--primary" data-install><span class="es-button__text">' . $e($lang->t('setup.install')) . '</span>' . Html::icon('arrow') . '</button></div>'
+            . $foot(count(self::STEPS), $lang->t('setup.ready_to_install')) . '</section>'
             . '<div class="es-submit" data-nojs-only><button type="submit" class="es-button es-button--primary">' . $e($lang->t('setup.install')) . '</button></div>'
             . '</form>';
 
@@ -484,10 +513,10 @@ final class Installer
     public static function accessChoices(Lang $lang): array
     {
         return [
-            'read' => ['title' => $lang->t('access.read'), 'text' => $lang->t('access.read_text')],
-            'draft' => ['title' => $lang->t('access.draft'), 'text' => $lang->t('access.draft_text'), 'badge' => $lang->t('access.recommended'), 'tone' => 'recommended'],
-            'send' => ['title' => $lang->t('access.send'), 'text' => $lang->t('access.send_text'), 'badge' => $lang->t('access.careful'), 'tone' => 'warning'],
-            'delete' => ['title' => $lang->t('access.delete'), 'text' => $lang->t('access.delete_text'), 'badge' => $lang->t('access.careful'), 'tone' => 'warning'],
+            'read' => ['title' => $lang->t('access.read'), 'text' => $lang->t('access.read_text'), 'badge' => $lang->t('access.safest'), 'tone' => 'safe', 'icon' => 'eye', 'permission' => $lang->t('access.perm_read')],
+            'draft' => ['title' => $lang->t('access.draft'), 'text' => $lang->t('access.draft_text'), 'badge' => $lang->t('access.recommended'), 'tone' => 'recommended', 'icon' => 'pen', 'permission' => $lang->t('access.perm_draft')],
+            'send' => ['title' => $lang->t('access.send'), 'text' => $lang->t('access.send_text'), 'badge' => $lang->t('access.careful'), 'tone' => 'warning', 'icon' => 'send', 'permission' => $lang->t('access.perm_send')],
+            'delete' => ['title' => $lang->t('access.delete'), 'text' => $lang->t('access.delete_text'), 'badge' => $lang->t('access.careful'), 'tone' => 'warning', 'icon' => 'trash', 'permission' => $lang->t('access.perm_delete')],
         ];
     }
 
@@ -499,12 +528,15 @@ final class Installer
         return '<div class="es-field es-signature' . ($error !== null ? ' es-field--invalid' : '') . '" data-field="signature" data-signature>'
             . '<label class="es-field__label" for="signature">' . $e($lang->t('setup.signature')) . '</label>'
             . '<p class="es-field__hint" id="signature-hint">' . $e($lang->t('setup.signature_hint')) . '</p>'
+            // On one line: a square to drop or choose the file, and beside it the box to paste the code.
+            . '<div class="es-sig-row">'
             . '<div class="es-drop" data-drop>' . Html::icon('file')
             . '<p class="es-drop__text">' . $e($lang->t('setup.drop')) . '</p>'
             . '<label class="es-button es-button--secondary es-drop__pick" for="signature_file">' . $e($lang->t('setup.pick_file')) . '</label>'
             . '<input class="es-drop__input" type="file" id="signature_file" name="signature_file" accept=".html,.htm,text/html" aria-describedby="signature-hint"></div>'
-            . '<label class="es-field__label es-field__label--secondary" for="signature">' . $e($lang->t('setup.paste')) . '</label>'
-            . '<textarea class="es-input es-input--code" id="signature" name="signature" rows="5" spellcheck="false" aria-describedby="signature-hint signature-error"' . ($error !== null ? ' aria-invalid="true"' : '') . '>' . $e($value) . '</textarea>'
+            . '<div class="es-sig-paste"><label class="es-visually-hidden" for="signature">' . $e($lang->t('setup.paste')) . '</label>'
+            . '<textarea class="es-input es-input--code" id="signature" name="signature" rows="5" spellcheck="false" placeholder="' . $e($lang->t('setup.paste')) . '" aria-describedby="signature-hint signature-error"' . ($error !== null ? ' aria-invalid="true"' : '') . '>' . $e($value) . '</textarea></div>'
+            . '</div>'
             . '<p class="es-field__error" id="signature-error"' . ($error === null ? ' hidden' : '') . '>' . Html::icon('error') . '<span>' . $e((string) $error) . '</span></p>'
             . '<div class="es-preview" data-preview hidden><p class="es-preview__label">' . $e($lang->t('setup.preview')) . '</p><div class="es-preview__frame" data-preview-frame></div>'
             . '<button type="button" class="es-button es-button--ghost" data-clear-signature>' . $e($lang->t('setup.remove_signature')) . '</button></div>'
@@ -545,17 +577,27 @@ final class Installer
     private function done(Lang $lang, string $mcpUrl, string $host): Response
     {
         $e = Html::e(...);
-        $body = '<div class="es-done">'
-            . '<div class="es-intro">' . Html::icon('check') . '<h1 class="es-title">' . $e($lang->t('setup.done_title')) . '</h1>'
-            . '<p class="es-lead">' . $e($lang->t('setup.done_text')) . '</p></div>'
-            . Html::alert('info', '<p>' . $e($lang->t('setup.done_keep')) . '</p>')
-            . '<section class="es-section" aria-labelledby="es-connect-title"><h2 class="es-section__title" id="es-connect-title">' . $e($lang->t('setup.done_connect')) . '</h2>'
+        // Same wide panel as the steps: the menu on the left with every step ticked, the next moves on the right.
+        $menu = '<aside class="es-sidebar"><p class="es-sidebar__title">' . $e($lang->t('setup.title')) . '</p>'
+            . '<p class="es-sidebar__intro">' . $e($lang->t('setup.intro')) . '</p><ol class="es-progress" aria-label="' . $e($lang->t('setup.progress')) . '">';
+        foreach ([...self::STEPS, 'recap'] as $i => $step) {
+            $menu .= '<li class="es-progress__step is-done"><span class="es-progress__link"><span class="es-progress__number"><span class="es-progress__digit">' . ($i + 1) . '</span>'
+                . Html::icon('check') . '</span><span class="es-progress__label">' . $e($lang->t('setup.short_' . $step)) . '</span></span></li>';
+        }
+        $menu .= '</ol></aside>';
+        $body = '<div class="es-form es-done-panel">' . $menu
+            . '<section class="es-step es-done is-current" aria-labelledby="es-done-title">'
+            . '<div class="es-step__head"><div class="es-hero es-hero--ok" aria-hidden="true">' . Html::icon('check') . '</div>'
+            . '<h1 class="es-step__title" id="es-done-title">' . $e($lang->t('setup.done_title')) . '</h1>'
+            . '<p class="es-step__intro">' . $e($lang->t('setup.done_text')) . '</p></div>'
+            . '<section class="es-done__block" aria-labelledby="es-connect-title"><h2 class="es-done__title" id="es-connect-title">' . $e($lang->t('setup.done_connect')) . '</h2>'
             . Guide::agents($lang, $mcpUrl) . '</section>'
             . Guide::cron($lang, self::cronCommand())
-            . '<section class="es-section" aria-labelledby="es-later-title"><h2 class="es-section__title" id="es-later-title">' . $e($lang->t('setup.done_later')) . '</h2>'
-            . '<p>' . $e($lang->t('setup.done_settings')) . ' <a href="settings">' . $e(substr($mcpUrl, 0, -4) . '/settings') . '</a></p>'
-            . '<p class="es-field__hint">' . $e($lang->t('setup.done_found', ['host' => $host])) . '</p></section>'
-            . '</div>';
+            . '<div class="es-done__foot">'
+            . '<div class="es-callout es-callout--slim"><span class="es-callout__icon" aria-hidden="true">' . Html::icon('info') . '</span><p class="es-callout__text">' . $lang->t('setup.done_keep', ['link' => '<a href="settings">' . $e($lang->t('setup.done_keep_link')) . '</a>']) . '</p></div>'
+            . '<p class="es-done__later">' . $e($lang->t('setup.done_found', ['host' => $host])) . '</p>'
+            . '</div>'
+            . '</section></div>';
 
         return Html::page($lang, $lang->t('setup.done_title'), $body, 'setup', 200, false, null);
     }

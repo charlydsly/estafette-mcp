@@ -61,10 +61,10 @@ final class ConsentPage
         }
 
         $level = self::LEVEL[$this->access] ?? 1;
-        $abilities = '<ul class="es-abilities">';
+        $abilities = '<ul class="es-perms es-abilities">';
         foreach (self::ABILITIES as $i => $ability) {
             $can = $i < $level;
-            $abilities .= '<li class="es-ability es-ability--' . ($can ? 'yes' : 'no') . '">' . Html::icon($can ? 'check' : 'cross')
+            $abilities .= '<li class="es-perm es-ability es-ability--' . ($can ? 'yes' : 'no') . '">' . Html::icon($can ? 'check' : 'cross')
                 . '<span><span class="es-visually-hidden">' . $e($lang->t($can ? 'consent.can' : 'consent.cannot')) . ' : </span>' . $e($lang->t('consent.ability_' . $ability)) . '</span></li>';
         }
         $abilities .= '</ul>';
@@ -78,21 +78,21 @@ final class ConsentPage
             $errorText = $lang->t('consent.' . $error);
         }
 
-        $body = '<div class="es-consent"><div class="es-intro">'
-            . '<h1 class="es-title">' . $e($lang->t('consent.title', ['agent' => $name])) . '</h1>'
-            . '<p class="es-lead">' . sprintf($e($lang->t('consent.mailbox')), '<strong>' . $e($this->mailbox) . '</strong>') . '</p></div>'
-            . '<section class="es-section" aria-labelledby="es-abilities-title"><h2 class="es-section__title" id="es-abilities-title">' . $e($lang->t('consent.abilities_title', ['agent' => $name])) . '</h2>' . $abilities . '</section>'
+        $body = '<section class="es-step es-solo es-consent"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('shield') . '</div>'
+            . '<h1 class="es-step__title">' . $e($lang->t('consent.title', ['agent' => $name])) . '</h1>'
+            . '<p class="es-step__intro">' . sprintf($e($lang->t('consent.mailbox')), '<strong>' . $e($this->mailbox) . '</strong>') . '</p></div>'
+            . '<div class="es-consent__abilities" aria-labelledby="es-abilities-title"><p class="es-consent__label" id="es-abilities-title">' . $e($lang->t('consent.abilities_title', ['agent' => $name])) . '</p>' . $abilities . '</div>'
             . '<p class="es-return">' . sprintf($e($lang->t('consent.returns')), '<strong>' . $e($host) . '</strong>') . '</p>'
             . ($loopback ? Html::alert('warning', '<p>' . $e($lang->t('consent.loopback')) . '</p>') : '')
             . ($error === 'blocked' ? Html::alert('error', '<p>' . $e((string) $errorText) . '</p>', null, true) : '')
-            . '<form class="es-form es-card" method="post" action="authorize">' . $hidden
+            . '<form class="es-form es-solo__form" method="post" action="authorize">' . $hidden
             . Html::field(['name' => 'password', 'label' => $lang->t('consent.password'), 'type' => 'password', 'hint' => $e($lang->t('consent.password_hint')),
                 'error' => $error !== null && $error !== 'blocked' ? $errorText : null, 'attrs' => 'autocomplete="current-password" autofocus', 'toggle' => $lang->t('ui.show')])
             . '<div class="es-actions"><button type="submit" name="decision" value="allow" class="es-button es-button--primary">' . $e($lang->t('consent.allow')) . '</button>'
             . '<button type="submit" name="decision" value="deny" class="es-button es-button--secondary" formnovalidate>' . $e($lang->t('consent.deny')) . '</button></div>'
             . '</form>'
             . SettingsPage::forgotten($lang, false)
-            . '</div>';
+            . '</section>';
 
         return Html::page($lang, $lang->t('consent.page_title'), $body, 'consent', 200, false, $this->query);
     }
@@ -101,8 +101,9 @@ final class ConsentPage
     {
         $lang = $this->lang();
         $e = Html::e(...);
-        $body = '<div class="es-consent es-consent--error"><div class="es-intro"><h1 class="es-title">' . $e($lang->t('consent.error_' . $reason . '_title')) . '</h1>'
-            . '<p class="es-lead">' . $e($lang->t('consent.' . $reason)) . '</p></div></div>';
+        $body = '<section class="es-step es-solo es-consent es-consent--error"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('error') . '</div>'
+            . '<h1 class="es-step__title">' . $e($lang->t('consent.error_' . $reason . '_title')) . '</h1>'
+            . '<p class="es-step__intro">' . $e($lang->t('consent.' . $reason)) . '</p></div></section>';
 
         return Html::page($lang, $lang->t('consent.error_' . $reason . '_title'), $body, 'consent', 400, false, null);
     }

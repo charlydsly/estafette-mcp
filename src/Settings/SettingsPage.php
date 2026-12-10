@@ -336,22 +336,23 @@ final class SettingsPage
     private function loginPage(Lang $lang, Request $request, ?string $error, string $reset): Response
     {
         $e = Html::e(...);
-        $body = '<div class="es-settings es-login"><div class="es-intro"><h1 class="es-title">' . $e($lang->t('settings.login_title')) . '</h1>'
-            . '<p class="es-lead">' . $e($lang->t('settings.login_text', ['email' => $this->app->config()->email()])) . '</p></div>';
+        $body = '<section class="es-step es-solo es-login"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('lock') . '</div>'
+            . '<h1 class="es-step__title">' . $e($lang->t('settings.login_title')) . '</h1>'
+            . '<p class="es-step__intro">' . $e($lang->t('settings.login_text', ['email' => $this->app->config()->email()])) . '</p></div>';
         if ($error === 'no_password') {
-            $body .= Html::alert('warning', '<p>' . $e($lang->t('settings.no_password')) . '</p>') . self::forgotten($lang, true) . '</div>';
+            $body .= Html::alert('warning', '<p>' . $e($lang->t('settings.no_password')) . '</p>') . self::forgotten($lang, true) . '</section>';
 
             return Html::page($lang, $lang->t('settings.login_title'), $body, 'settings', 200, false, []);
         }
         if ($reset === 'old') {
             $body .= Html::alert('warning', '<p>' . $e($lang->t('settings.reset_old')) . '</p>');
         }
-        $body .= '<form class="es-form es-card" method="post" action="settings"><input type="hidden" name="action" value="login">'
+        $body .= '<form class="es-form es-solo__form" method="post" action="settings"><input type="hidden" name="action" value="login">'
             . Html::field(['name' => 'password', 'label' => $lang->t('settings.password'), 'type' => 'password',
                 'error' => $error !== null ? $lang->t('settings.err_' . $error) : null,
                 'attrs' => 'required autocomplete="current-password" autofocus', 'toggle' => $lang->t('ui.show')])
             . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . $e($lang->t('settings.login')) . '</button></div></form>'
-            . self::forgotten($lang, false) . '</div>';
+            . self::forgotten($lang, false) . '</section>';
 
         return Html::page($lang, $lang->t('settings.login_title'), $body, 'settings', $error !== null ? 401 : 200, false, []);
     }
@@ -371,14 +372,15 @@ final class SettingsPage
     private function resetPage(Lang $lang, ?string $error = null): Response
     {
         $e = Html::e(...);
-        $body = '<div class="es-settings es-reset"><div class="es-intro"><h1 class="es-title">' . $e($lang->t('settings.reset_title')) . '</h1>'
-            . '<p class="es-lead">' . $e($lang->t('settings.reset_text')) . '</p></div>'
-            . '<form class="es-form es-card" method="post" action="settings"><input type="hidden" name="action" value="reset">'
+        $body = '<section class="es-step es-solo es-reset"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('key') . '</div>'
+            . '<h1 class="es-step__title">' . $e($lang->t('settings.reset_title')) . '</h1>'
+            . '<p class="es-step__intro">' . $e($lang->t('settings.reset_text')) . '</p></div>'
+            . '<form class="es-form es-solo__form" method="post" action="settings"><input type="hidden" name="action" value="reset">'
             . Html::field(['name' => 'new_password', 'label' => $lang->t('settings.new_password'), 'type' => 'password',
                 'hint' => '<span data-rule="length">' . Html::icon('check') . $e($lang->t('setup.owner_rule')) . '</span>',
                 'error' => $error !== null ? $lang->t('setup.err_' . $error) : null,
                 'attrs' => 'required minlength="12" autocomplete="new-password" autofocus', 'toggle' => $lang->t('ui.show')])
-            . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . $e($lang->t('settings.reset_save')) . '</button></div></form></div>';
+            . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . $e($lang->t('settings.reset_save')) . '</button></div></form></section>';
 
         return Html::page($lang, $lang->t('settings.reset_title'), $body, 'settings', $error !== null ? 400 : 200, false, []);
     }
@@ -397,28 +399,35 @@ final class SettingsPage
             return $lang->t(in_array($key, ['wrong_password'], true) ? 'settings.err_' . $key : 'setup.err_' . $key);
         };
         $token = '<input type="hidden" name="token" value="' . $e($this->csrf($request)) . '">';
-        $form = static fn (string $action, string $inner, string $button, bool $files = false): string => '<form class="es-form" method="post" action="settings"' . ($files ? ' enctype="multipart/form-data"' : '') . '>'
+        $form = static fn (string $action, string $inner, string $button, bool $files = false): string => '<form class="es-form es-settings__form" method="post" action="settings"' . ($files ? ' enctype="multipart/form-data"' : '') . '>'
             . '<input type="hidden" name="action" value="' . $action . '">' . $token . $inner
             . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . Html::e($button) . '</button></div></form>';
-        $section = static function (string $id, string $title, string $intro, string $inner) use ($e, $saved, $lang): string {
-            return '<section class="es-section es-card" id="' . $id . '" aria-labelledby="' . $id . '-title"><h2 class="es-section__title" id="' . $id . '-title">' . $e($title) . '</h2>'
+        $icons = ['agents' => 'link', 'access' => 'shield', 'sending' => 'pen', 'mailbox' => 'mail', 'owner' => 'lock', 'alerts' => 'bell'];
+        $section = static function (string $id, string $title, string $intro, string $inner) use ($e, $saved, $lang, $icons): string {
+            return '<section class="es-step es-settings__section" id="' . $id . '" aria-labelledby="' . $id . '-title">'
+                . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon($icons[$id]) . '</div>'
+                . '<h2 class="es-step__title" id="' . $id . '-title" tabindex="-1">' . $e($title) . '</h2>'
+                . ($intro !== '' ? '<p class="es-step__intro">' . $e($intro) . '</p>' : '') . '</div>'
                 . ($saved === $id ? Html::alert('success', '<p>' . $e($lang->t('settings.saved')) . '</p>', null, true) : '')
-                . ($intro !== '' ? '<p class="es-section__intro">' . $e($intro) . '</p>' : '') . $inner . '</section>';
+                . $inner . '</section>';
         };
 
-        $body = '<div class="es-settings"><div class="es-intro"><h1 class="es-title">' . $e($lang->t('settings.title')) . '</h1>'
-            . '<p class="es-lead">' . $e($lang->t('settings.intro', ['email' => $config->email()])) . '</p></div>';
+        $menu = '<aside class="es-sidebar"><p class="es-sidebar__title">' . $e($lang->t('settings.title')) . '</p>'
+            . '<p class="es-sidebar__intro">' . $e($lang->t('settings.intro', ['email' => $config->email()])) . '</p>'
+            . '<nav aria-label="' . $e($lang->t('settings.toc')) . '"><ul class="es-nav">';
+        foreach (array_keys($icons) as $id) {
+            $menu .= '<li><a class="es-nav__link" href="#' . $id . '" data-section="' . $id . '">' . Html::icon($icons[$id]) . '<span>' . $e($lang->t('settings.short_' . $id)) . '</span></a></li>';
+        }
+        $menu .= '</ul></nav><form class="es-logout" method="post" action="settings"><input type="hidden" name="action" value="logout">' . $token
+            . '<button type="submit" class="es-button es-button--ghost">' . Html::icon('back') . $e($lang->t('settings.logout')) . '</button></form></aside>';
+
+        $body = '<div class="es-form es-settings-panel" data-settings>' . $menu . '<h1 class="es-visually-hidden">' . $e($lang->t('settings.title')) . '</h1>';
         if (isset($errors['_general'])) {
-            $body .= Html::alert('error', '<p>' . $e($lang->t('settings.err_' . $errors['_general'])) . '</p>', null, true);
+            $body .= '<div class="es-settings__notice">' . Html::alert('error', '<p>' . $e($lang->t('settings.err_' . $errors['_general'])) . '</p>', null, true) . '</div>';
         }
         if ($saved === 'password_reset') {
-            $body .= Html::alert('success', '<p>' . $e($lang->t('settings.saved_' . $saved)) . '</p>', null, true);
+            $body .= '<div class="es-settings__notice">' . Html::alert('success', '<p>' . $e($lang->t('settings.saved_' . $saved)) . '</p>', null, true) . '</div>';
         }
-        $body .= '<nav class="es-toc" aria-label="' . $e($lang->t('settings.toc')) . '"><ul>';
-        foreach (['agents', 'access', 'sending', 'mailbox', 'owner', 'alerts'] as $id) {
-            $body .= '<li><a href="#' . $id . '">' . $e($lang->t('settings.title_' . $id)) . '</a></li>';
-        }
-        $body .= '</ul></nav>';
 
         // Agents connected
         $connections = $this->app->oauthStore()->connections();
@@ -437,11 +446,11 @@ final class SettingsPage
             $list .= '</ul>';
         }
         $body .= $section('agents', $lang->t('settings.title_agents'), $lang->t('settings.intro_agents'), $list
-            . '<details class="es-details"><summary>' . $e($lang->t('settings.connect_new')) . '</summary>' . Guide::agents($lang, $this->app->publicUrl() . '/mcp') . '</details>');
+            . '<div class="es-settings__connect"><h3 class="es-settings__subtitle">' . $e($lang->t('settings.connect_new')) . '</h3>' . Guide::agents($lang, $this->app->publicUrl() . '/mcp') . '</div>');
 
         // Access level
         $body .= $section('access', $lang->t('settings.title_access'), $lang->t('settings.intro_access'), $form('access',
-            Html::choices('access', $lang->t('setup.access'), Installer::accessChoices($lang), $this->app->access()), $lang->t('ui.save')));
+            Html::levels('access', $lang->t('setup.access'), Installer::accessChoices($lang), $this->app->access()), $lang->t('ui.save')));
 
         // Sending
         $signaturePath = $this->signaturePath();
@@ -449,10 +458,10 @@ final class SettingsPage
         $body .= $section('sending', $lang->t('settings.title_sending'), '', $form('sending',
             Html::field(['name' => 'name', 'label' => $lang->t('setup.name'), 'hint' => $e($lang->t('setup.name_hint')), 'value' => (string) $config->name(), 'attrs' => 'autocomplete="name"'])
             . Installer::signatureField($lang, $signature, $err('signature'))
-            . '<div class="es-row">'
-            . Html::field(['name' => 'language', 'label' => $lang->t('setup.language'), 'hint' => $e($lang->t('setup.language_hint')), 'type' => 'select', 'value' => $this->app->language(), 'error' => $err('language'), 'options' => ['fr' => 'Français', 'en' => 'English']])
+            . '<div class="es-locale"><div class="es-locale__row">'
+            . Html::field(['name' => 'language', 'label' => $lang->t('setup.language'), 'type' => 'select', 'value' => $this->app->language(), 'error' => $err('language'), 'options' => ['fr' => 'Français', 'en' => 'English']])
             . Html::field(['name' => 'timezone', 'label' => $lang->t('setup.timezone'), 'type' => 'select', 'value' => (string) $config->get('timezone', 'UTC'), 'error' => $err('timezone'), 'options' => Html::timezones()])
-            . '</div>', $lang->t('ui.save'), true));
+            . '</div><p class="es-field__hint es-locale__hint">' . $e($lang->t('setup.language_hint')) . '</p></div>', $lang->t('ui.save'), true));
 
         // Mailbox
         $fromEnv = is_string(getenv('ESTAFETTE_IMAP_PASSWORD')) && getenv('ESTAFETTE_IMAP_PASSWORD') !== '';
@@ -472,10 +481,8 @@ final class SettingsPage
             $lang->t('settings.change_password')));
 
         // Alerts
-        $body .= '<div class="es-card" id="alerts">' . Guide::cron($lang, Installer::cronCommand()) . '</div>';
-
-        $body .= '<form class="es-logout" method="post" action="settings"><input type="hidden" name="action" value="logout">' . $token
-            . '<button type="submit" class="es-button es-button--ghost">' . $e($lang->t('settings.logout')) . '</button></form></div>';
+        $body .= $section('alerts', $lang->t('settings.title_alerts'), '', Guide::cron($lang, Installer::cronCommand(), 3, true));
+        $body .= '</div>';
 
         return Html::page($lang, $lang->t('settings.title'), $body, 'settings', $errors === [] ? 200 : 400, true, []);
     }

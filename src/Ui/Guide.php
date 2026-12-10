@@ -11,26 +11,60 @@ namespace Estafette\Ui;
 final class Guide
 {
     /** The MCP address with a copy button, then the steps for each agent. */
+    /**
+     * Address to copy, then one tab per agent with its steps. Plain radio buttons drive the tabs
+     * (no script needed); form="" keeps them out of any surrounding form.
+     */
     public static function agents(Lang $lang, string $mcpUrl): string
     {
-        $html = '<div class="es-guide"><p class="es-field__label">' . Html::e($lang->t('guide.address')) . '</p>'
-            . Html::copyable($mcpUrl, $lang->t('ui.copy'), $lang->t('ui.copied'))
-            . '<p class="es-guide__pick">' . Html::e($lang->t('guide.pick')) . '</p><div class="es-agents">';
-        foreach (['chatgpt' => 'ChatGPT', 'claude' => 'Claude', 'other' => $lang->t('guide.other')] as $key => $label) {
-            $html .= '<details class="es-agent" name="es-agent"' . ($key === 'chatgpt' ? ' open' : '') . '><summary class="es-agent__name">' . Html::e($label) . '</summary><ol class="es-agent__steps">';
+        $agents = ['chatgpt' => 'ChatGPT', 'claude' => 'Claude', 'other' => $lang->t('guide.other')];
+        $bar = $panels = '';
+        foreach (array_keys($agents) as $i => $key) {
+            $id = 'es-agent-' . $key;
+            $bar .= '<input class="es-tabs__input" type="radio" name="es-agent-tab" id="' . $id . '" form="es-none" value="' . $key . '"' . ($i === 0 ? ' checked' : '') . '>'
+                . '<label class="es-tabs__tab" for="' . $id . '" data-tab="' . ($i + 1) . '">' . Html::e($agents[$key]) . '</label>';
+            $panels .= '<ol class="es-tabs__panel es-agent__steps" data-tab="' . ($i + 1) . '" aria-label="' . Html::e($agents[$key]) . '">';
             foreach ($lang->list('guide.' . ($key === 'other' ? 'other_steps' : $key)) as $step) {
-                $html .= '<li>' . Html::e($step) . '</li>';
+                $panels .= '<li>' . self::step($step) . '</li>';
             }
-            $html .= '</ol></details>';
+            $panels .= '</ol>';
         }
 
-        return $html . '</div></div>';
+        return '<div class="es-guide"><p class="es-field__label">' . Html::e($lang->t('guide.address')) . '</p>'
+            . Html::copyable($mcpUrl, $lang->t('ui.copy'), $lang->t('ui.copied'))
+            . '<fieldset class="es-tabs"><legend class="es-guide__pick">' . Html::e($lang->t('guide.pick')) . '</legend>'
+            . '<div class="es-tabs__bar">' . $bar . '</div><div class="es-tabs__panels">' . $panels . '</div></fieldset></div>';
     }
 
-    public static function cron(Lang $lang, string $command, int $level = 2): string
+    /**
+     * One step, written "Short title — details": the title in bold on its own line, the details under it.
+     * **words** become bold (buttons, menus) and `words` become code (values to type).
+     */
+    private static function step(string $text): string
     {
-        return '<section class="es-section es-cron" aria-labelledby="es-cron-title"><h' . $level . ' class="es-section__title" id="es-cron-title">' . Html::e($lang->t('guide.cron_title')) . '</h' . $level . '>'
-            . '<p>' . Html::e($lang->t('guide.cron_text')) . '</p>' . Html::copyable($command, $lang->t('ui.copy'), $lang->t('ui.copied'))
-            . '<p class="es-field__hint">' . Html::e($lang->t('guide.cron_steps')) . '</p><p class="es-field__hint">' . Html::e($lang->t('guide.cron_note')) . '</p></section>';
+        $format = static fn (string $t): string => (string) preg_replace(['/\*\*(.+?)\*\*/u', '/`(.+?)`/u'], ['<strong>$1</strong>', '<code>$1</code>'], Html::e($t));
+        $parts = explode(' — ', $text, 2);
+        if (count($parts) === 1) {
+            return '<span class="es-step-text">' . $format($text) . '</span>';
+        }
+
+        return '<span class="es-step-title">' . $format($parts[0]) . '</span><span class="es-step-text">' . $format($parts[1]) . '</span>';
+    }
+
+    /** New-mail alerts: an optional extra, folded in its own card; open, it gives three moves and the command. */
+    public static function cron(Lang $lang, string $command, int $level = 2, bool $open = false): string
+    {
+        $steps = '';
+        foreach ($lang->list('guide.cron_how') as $i => $step) {
+            $steps .= '<li>' . Html::e($step) . ($i === 2 ? Html::copyable($command, $lang->t('ui.copy'), $lang->t('ui.copied')) : '') . '</li>';
+        }
+
+        return '<details class="es-details es-cron"' . ($open ? ' open' : '') . '>'
+            . '<summary class="es-cron__head"><span class="es-cron__icon" aria-hidden="true">' . Html::icon('bell') . '</span>'
+            . '<span class="es-cron__words"><span class="es-cron__title-line"><span class="es-section__title" role="heading" aria-level="' . $level . '">' . Html::e($lang->t('guide.cron_title')) . '</span>'
+            . '<span class="es-cron__badge">' . Html::e($lang->t('guide.optional')) . '</span></span>'
+            . '<span class="es-cron__lead">' . Html::e($lang->t('guide.cron_text')) . '</span></span></summary>'
+            . '<div class="es-cron__body"><ol class="es-cron__steps">' . $steps . '</ol>'
+            . '<p class="es-field__hint es-cron__note">' . Html::e($lang->t('guide.cron_note')) . '</p></div></details>';
     }
 }
