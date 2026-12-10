@@ -20,6 +20,7 @@ final class MessageComposer
         private readonly string $fromEmail,
         private readonly ?string $fromName,
         private readonly Signature $signature,
+        private readonly ?string $timezone = null,
     ) {
         $this->markdown = new CommonMarkConverter([
             // The agent writes Markdown, never raw HTML: escape it.
@@ -34,7 +35,7 @@ final class MessageComposer
         $email = (new Email())
             ->from(new Address($this->fromEmail, $this->fromName ?? ''))
             ->subject($message->subject)
-            ->date(new \DateTimeImmutable());
+            ->date(new \DateTimeImmutable('now', new \DateTimeZone($this->timezone ?? date_default_timezone_get())));
         foreach ($message->to as $address) {
             $email->addTo($address);
         }
@@ -77,7 +78,10 @@ final class MessageComposer
         if ($this->signature->text !== null) {
             $parts[] = "-- \n" . $this->signature->text;
         }
-        if ($message->quoted !== null) {
+        if ($message->quoted !== null && ($message->quoted['forward'] ?? false)) {
+            // A forwarded message is copied as is, like mail apps do.
+            $parts[] = $message->quoted['header'] . "\n\n" . Text::tidy($message->quoted['text']);
+        } elseif ($message->quoted !== null) {
             $quoted = implode("\n", array_map(
                 static fn (string $line): string => $line === '' ? '>' : '> ' . $line,
                 explode("\n", Text::tidy($message->quoted['text'])),
@@ -96,9 +100,14 @@ final class MessageComposer
         if ($this->signature->html !== null) {
             $html .= '<br><div class="estafette-signature">' . $this->signature->html . '</div>';
         }
-        if ($message->quoted !== null) {
+        if ($message->quoted !== null && ($message->quoted['forward'] ?? false)) {
+            $html .= '<br><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222222;">'
+                . nl2br(htmlspecialchars($message->quoted['header'], ENT_QUOTES, 'UTF-8'))
+                . '<br><br>' . nl2br(htmlspecialchars(Text::tidy($message->quoted['text']), ENT_QUOTES, 'UTF-8'))
+                . '</div>';
+        } elseif ($message->quoted !== null) {
             $html .= '<br><div style="font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#555555;">'
-                . htmlspecialchars($message->quoted['header'], ENT_QUOTES, 'UTF-8')
+                . nl2br(htmlspecialchars($message->quoted['header'], ENT_QUOTES, 'UTF-8'))
                 . '<blockquote style="margin:4px 0 0 4px;border-left:2px solid #cccccc;padding-left:10px;">'
                 . nl2br(htmlspecialchars(Text::tidy($message->quoted['text']), ENT_QUOTES, 'UTF-8'))
                 . '</blockquote></div>';

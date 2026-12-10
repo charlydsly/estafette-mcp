@@ -210,7 +210,11 @@ final class WritingIntegrationTest extends TestCase
         $parsed = MessageParser::parse($raw);
         self::assertSame('planning.pdf', $parsed->getAttachmentPart(0)?->getFilename());
         self::assertSame('%PDF-1.4 planning', $parsed->getAttachmentPart(0)?->getContent());
-        self::assertStringContainsString('Forwarded message', (string) $parsed->getTextContent());
+        $forwardText = str_replace("\r\n", "\n", (string) $parsed->getTextContent());
+        self::assertStringContainsString('Forwarded message', $forwardText);
+        self::assertStringContainsString("\nPeux-tu confirmer jeudi ?", $forwardText);
+        self::assertStringNotContainsString('> Peux-tu', $forwardText);
+        self::assertMatchesRegularExpression('/^Date: .* \+0[12]00\r?$/m', $raw);
     }
 
     public function testInvalidRecipientIsRefused(): void

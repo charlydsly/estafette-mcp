@@ -125,7 +125,9 @@ final class Application
 
     public function composer(): MessageComposer
     {
-        return new MessageComposer($this->config->email(), $this->config->name(), $this->signature());
+        $timezone = $this->config->get('timezone');
+
+        return new MessageComposer($this->config->email(), $this->config->name(), $this->signature(), is_string($timezone) ? $timezone : null);
     }
 
     public function outbox(): Outbox

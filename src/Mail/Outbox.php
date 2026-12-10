@@ -161,7 +161,7 @@ final class Outbox
             subject: self::prefixed('Fwd: ', (string) $original['subject']),
             markdown: $markdown,
             cc: $cc,
-            quoted: ['header' => $header, 'text' => self::stripMarkers($original['body']['text'])],
+            quoted: ['header' => $header, 'text' => self::stripMarkers($original['body']['text']), 'forward' => true],
             attachments: $attachments,
         );
     }

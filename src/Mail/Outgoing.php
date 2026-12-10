@@ -15,7 +15,7 @@ final class Outgoing
      * @param list<string> $cc
      * @param list<string> $bcc
      * @param list<string> $references Message-IDs, without angle brackets
-     * @param array{header: string, text: string}|null $quoted original message shown under the reply
+     * @param array{header: string, text: string, forward?: bool}|null $quoted original message shown under the reply (forward: copied without quote marks)
      * @param list<array{filename: string, content_type: string, data: string}> $attachments
      */
     public function __construct(
