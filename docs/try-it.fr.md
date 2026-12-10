@@ -28,7 +28,7 @@ composer install
 php bin/estafette init
 ```
 
-L'assistant demande l'adresse mail, le serveur IMAP, le chiffrement et le port, votre nom d'expéditeur, le fuseau horaire, le niveau d'accès de l'agent, puis le mot de passe. L'envoi (SMTP) utilise par défaut le même serveur et le même mot de passe, en SSL sur le port 465 ; changez la section `smtp` de `config.php` si votre hébergeur diffère (port 587 : `'encryption' => 'starttls'`). **Le mot de passe se tape dans votre terminal, sans s'afficher** ; il ne passe jamais par une conversation avec un agent. La connexion est testée avant tout enregistrement.
+L'assistant demande l'adresse mail, le serveur IMAP, le chiffrement et le port, votre nom d'expéditeur, le fuseau horaire, la langue des en-têtes de réponse et de transfert (fr ou en), le niveau d'accès de l'agent, puis le mot de passe. L'envoi (SMTP) utilise par défaut le même serveur et le même mot de passe, en SSL sur le port 465 ; changez la section `smtp` de `config.php` si votre hébergeur diffère (port 587 : `'encryption' => 'starttls'`). **Le mot de passe se tape dans votre terminal, sans s'afficher** ; il ne passe jamais par une conversation avec un agent. La connexion est testée avant tout enregistrement.
 
 Les réglages vont dans `config.php`, lisible par votre seul utilisateur et ignoré par git. Pour ne pas écrire le mot de passe dans un fichier, retirez la ligne `password` et définissez plutôt la variable d'environnement `ESTAFETTE_IMAP_PASSWORD`.
 

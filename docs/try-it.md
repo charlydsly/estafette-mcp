@@ -28,7 +28,7 @@ composer install
 php bin/estafette init
 ```
 
-The assistant asks for the email address, IMAP server, encryption and port, your sender name, time zone, the agent's access level, then the password. Sending (SMTP) uses the same server and password by default, with SSL on port 465; change the `smtp` section of `config.php` if your host differs (port 587: `'encryption' => 'starttls'`). **The password is typed in your terminal, hidden**; it never goes through a conversation with an agent. The connection is tested before anything is saved.
+The assistant asks for the email address, IMAP server, encryption and port, your sender name, time zone, the language of reply and forward headers (en or fr), the agent's access level, then the password. Sending (SMTP) uses the same server and password by default, with SSL on port 465; change the `smtp` section of `config.php` if your host differs (port 587: `'encryption' => 'starttls'`). **The password is typed in your terminal, hidden**; it never goes through a conversation with an agent. The connection is tested before anything is saved.
 
 Settings go to `config.php`, readable by your user only and ignored by git. To keep the password out of any file, remove the `password` line and set the `ESTAFETTE_IMAP_PASSWORD` environment variable instead.
 

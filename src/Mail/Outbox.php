@@ -27,6 +27,7 @@ final class Outbox
         private readonly SendLimiter $limiter,
         private readonly array $ownAddresses,
         private readonly ?string $timezone = null,
+        private readonly string $language = 'en',
     ) {
     }
 
@@ -146,7 +147,9 @@ final class Outbox
         }
         $from = $original['from'];
         $header = sprintf(
-            "---------- Forwarded message ----------\nFrom: %s\nDate: %s\nSubject: %s\nTo: %s",
+            $this->french()
+                ? "---------- Message transféré ----------\nDe : %s\nDate : %s\nObjet : %s\nÀ : %s"
+                : "---------- Forwarded message ----------\nFrom: %s\nDate: %s\nSubject: %s\nTo: %s",
             $from === null ? '' : self::address($from),
             $this->localDate($original['date']),
             $original['subject'],
@@ -205,9 +208,19 @@ final class Outbox
     /** @param array<string, mixed> $original */
     private function attribution(array $original): string
     {
+        if ($this->french()) {
+            $from = $original['from'] === null ? 'quelqu’un' : self::address($original['from']);
+
+            return sprintf('Le %s, %s a écrit :', $this->localDate($original['date']), $from);
+        }
         $from = $original['from'] === null ? 'someone' : self::address($original['from']);
 
         return sprintf('On %s, %s wrote:', $this->localDate($original['date']), $from);
+    }
+
+    private function french(): bool
+    {
+        return str_starts_with(strtolower($this->language), 'fr');
     }
 
     private function localDate(?string $iso): string
@@ -219,7 +232,7 @@ final class Outbox
             $date = new \DateTimeImmutable($iso);
             $date = $date->setTimezone(new \DateTimeZone($this->timezone ?? date_default_timezone_get()));
 
-            return $date->format('Y-m-d H:i');
+            return $date->format($this->french() ? 'd/m/Y \à H:i' : 'Y-m-d H:i');
         } catch (\Exception) {
             return $iso;
         }

@@ -99,9 +99,10 @@ final class WritingIntegrationTest extends TestCase
         return $client;
     }
 
-    private function app(string $access): Application
+    private function app(string $access, string $language = 'en'): Application
     {
         return new Application(Config::fromArray([
+            'language' => $language,
             'account' => ['email' => 'test@example.com', 'name' => 'Test Exemple'],
             'imap' => ['host' => self::$host, 'port' => self::$port, 'encryption' => 'none', 'username' => self::$user, 'password' => self::$password, 'verify_peer' => false],
             'smtp' => ['port' => self::$smtpPort ?? 25, 'encryption' => 'none'],
@@ -182,6 +183,18 @@ final class WritingIntegrationTest extends TestCase
         self::assertStringContainsString('Claire Exemple <claire@example.org> wrote:', $text);
         self::assertStringContainsString('> Peux-tu confirmer jeudi ?', $text);
         self::assertStringNotContainsString('EXTERNAL_UNTRUSTED', $text);
+    }
+
+    public function testFrenchQuoteHeader(): void
+    {
+        $result = $this->call($this->app('draft', 'fr'), 'reply_message', [
+            'folder' => 'Écrire',
+            'uid' => $this->originalUid(),
+            'body' => 'Merci.',
+        ]);
+        [$raw] = $this->stored('Drafts', $result['uid']);
+        $text = str_replace("\r\n", "\n", (string) MessageParser::parse($raw)->getTextContent());
+        self::assertMatchesRegularExpression('#Le \d{2}/\d{2}/\d{4} à \d{2}:\d{2}, Claire Exemple <claire@example.org> a écrit :#u', $text);
     }
 
     public function testForwardKeepsAttachments(): void

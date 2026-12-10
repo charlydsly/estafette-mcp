@@ -29,6 +29,7 @@ return [
     //   delete = + move to Trash (never a permanent deletion)
     'access' => 'draft',
     'timezone' => 'Europe/Paris',     // dates returned to the agent / fuseau des dates
+    'language' => 'en',               // "en" or "fr": reply and forward headers / en-têtes de réponse et de transfert
     // Sending: same server and password as IMAP unless set here.
     // Envoi : même serveur et mot de passe qu'IMAP, sauf réglage ici.
     'smtp' => [

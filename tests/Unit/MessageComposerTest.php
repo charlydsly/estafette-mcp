@@ -63,7 +63,7 @@ final class MessageComposerTest extends TestCase
     {
         $dir = sys_get_temp_dir() . '/estafette-sig-' . bin2hex(random_bytes(4));
         mkdir($dir);
-        file_put_contents($dir . '/signature.html', '<html><head><style>x{}</style></head><body><p>Camille</p><script>bad()</script></body></html>');
+        file_put_contents($dir . '/signature.html', '<html><head><style>x{}</style></head><body><!-- note interne --><p>Camille</p><script>bad()</script><!--\nautre note\n--></body></html>');
         $signature = Signature::fromFiles($dir . '/signature.html', $dir . '/signature.txt');
 
         self::assertSame('<p>Camille</p>', $signature->html);

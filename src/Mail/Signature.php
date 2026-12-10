@@ -49,6 +49,8 @@ final class Signature
             $html = $m[1];
         }
         $html = preg_replace('#<(script|iframe|object|embed|form)\b[^>]*>.*?</\1\s*>#is', '', $html) ?? $html;
+        // Comments are notes for the author, never for recipients (they show in the source).
+        $html = preg_replace('#<!--.*?-->#s', '', $html) ?? $html;
 
         return trim($html);
     }

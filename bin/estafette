@@ -148,6 +148,7 @@ try {
                 markdown: "Hello,\n\nThis is a **test email** sent by Estafette to check how your signature looks.\n\n- A list item\n- Another one\n\nSee [the project](https://github.com/charlydsly/estafette-mcp).",
             ));
             $app->smtpSender()->send($email);
+            $app->auditLog()->record('send_test', ['to' => [$to]]);
             echo "Test email sent to $to. Open it in each mail app you use (Gmail, Outlook, Apple Mail…).\n";
             exit(0);
 
@@ -224,6 +225,8 @@ function init(Closure $err): int
 
         return 2;
     }
+    $language = strtolower(ask('Language of reply and forward headers: en or fr', str_starts_with($timezone, 'Europe/Paris') ? 'fr' : 'en'));
+    $language = str_starts_with($language, 'fr') ? 'fr' : 'en';
     $access = strtolower(ask('Agent access: read, draft (read + sort), send, delete', 'draft'));
     if (!in_array($access, Application::ACCESS_LEVELS, true)) {
         $err('Choose read, draft, send or delete.');
@@ -253,6 +256,7 @@ function init(Closure $err): int
     $config = [
         'account' => ['email' => $email, 'name' => $name],
         'timezone' => $timezone,
+        'language' => $language,
         'access' => $access,
         'imap' => [
             'host' => $host,

@@ -140,7 +140,16 @@ final class Application
             new SendLimiter($this->storagePath() . '/sends.json', (int) $this->config->get('limits.max_sends_per_hour', 20)),
             array_values(array_unique(array_filter([$this->config->email(), (string) $this->config->get('imap.username', '')]))),
             is_string($timezone) ? $timezone : null,
+            $this->language(),
         );
+    }
+
+    /** Language of the lines Estafette writes itself (quote and forward headers): en or fr. */
+    public function language(): string
+    {
+        $language = strtolower((string) $this->config->get('language', 'en'));
+
+        return str_starts_with($language, 'fr') ? 'fr' : 'en';
     }
 
     public function access(): string
