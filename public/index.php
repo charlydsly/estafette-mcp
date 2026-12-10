@@ -31,13 +31,13 @@ try {
         $host = preg_replace('/[^a-z0-9.:\[\]-]/i', '', (string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
         $uri = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
         $base = (string) preg_replace('#/[^/]*$#', '', rtrim($uri, '/'));
-        $request = Request::fromGlobals($_SERVER, $_GET, $_POST, (string) file_get_contents('php://input'), $base);
+        $request = Request::fromGlobals($_SERVER, $_GET, $_POST, (string) file_get_contents('php://input'), $base, $_FILES);
         (new Installer($configPath, $storage))->handle($request, ($https ? 'https' : 'http') . '://' . $host . $base)->send();
         exit;
     }
     $app = new Application(Config::load($configPath));
     $base = (string) parse_url($app->publicUrl(), PHP_URL_PATH);
-    $request = Request::fromGlobals($_SERVER, $_GET, $_POST, (string) file_get_contents('php://input'), $base);
+    $request = Request::fromGlobals($_SERVER, $_GET, $_POST, (string) file_get_contents('php://input'), $base, $_FILES);
     $app->httpApp($log)->handle($request)->send();
 } catch (\Throwable $e) {
     $log($e->getMessage());

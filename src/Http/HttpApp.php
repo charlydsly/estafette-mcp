@@ -8,7 +8,7 @@ use Estafette\OAuth\AuthorizationServer;
 
 /**
  * Routes the web requests: the MCP endpoint (protected by OAuth), the
- * discovery documents and the OAuth endpoints.
+ * discovery documents, the OAuth endpoints and the settings page.
  */
 final class HttpApp
 {
@@ -16,6 +16,8 @@ final class HttpApp
         private readonly AuthorizationServer $oauth,
         private readonly McpEndpoint $mcp,
         private readonly ?\Closure $logger = null,
+        /** @var (\Closure(Request): Response)|null the settings page */
+        private readonly ?\Closure $settings = null,
     ) {
     }
 
@@ -65,6 +67,7 @@ final class HttpApp
             '/token' => $this->oauth->token($request),
             '/register' => $this->oauth->register($request),
             '/revoke' => $this->oauth->revoke($request),
+            '/settings' => $this->settings !== null ? ($this->settings)($request) : Response::json(['error' => 'not_found'], 404),
             '/' => Response::json(['name' => 'Estafette', 'mcp_endpoint' => $this->oauth->resource()]),
             default => Response::json(['error' => 'not_found'], 404),
         };

@@ -10,6 +10,8 @@ namespace Estafette\Http;
  */
 final class Request
 {
+    public const MAX_UPLOAD = 100_000;
+
     /** @var array<string, string> lower-case header names */
     public readonly array $headers;
 
@@ -26,6 +28,8 @@ final class Request
         public readonly array $form = [],
         public readonly string $body = '',
         public readonly string $clientIp = '0.0.0.0',
+        /** @var array<string, string> uploaded files: field name => content */
+        public readonly array $files = [],
     ) {
         $normalized = [];
         foreach ($headers as $name => $value) {
@@ -39,9 +43,18 @@ final class Request
      * @param array<string, mixed> $query $_GET
      * @param array<string, mixed> $form $_POST
      * @param string $basePath path prefix of the installation (from public_url), removed from the path
+     * @param array<string, mixed> $uploads $_FILES
      */
-    public static function fromGlobals(array $server, array $query, array $form, string $body, string $basePath = ''): self
+    public static function fromGlobals(array $server, array $query, array $form, string $body, string $basePath = '', array $uploads = []): self
     {
+        $files = [];
+        foreach ($uploads as $name => $upload) {
+            // Small text files only (a signature): anything else is ignored.
+            if (is_array($upload) && ($upload['error'] ?? null) === UPLOAD_ERR_OK && is_string($upload['tmp_name'] ?? null)
+                && (int) ($upload['size'] ?? 0) <= self::MAX_UPLOAD && is_uploaded_file($upload['tmp_name'])) {
+                $files[(string) $name] = (string) file_get_contents($upload['tmp_name']);
+            }
+        }
         $headers = [];
         foreach ($server as $key => $value) {
             if (!is_string($value)) {
@@ -82,7 +95,14 @@ final class Request
             $form,
             $body,
             (string) ($server['REMOTE_ADDR'] ?? '0.0.0.0'),
+            $files,
         );
+    }
+
+    /** The content of an uploaded file, if one was sent under this name. */
+    public function file(string $name): ?string
+    {
+        return $this->files[$name] ?? null;
     }
 
     public function header(string $name): ?string
