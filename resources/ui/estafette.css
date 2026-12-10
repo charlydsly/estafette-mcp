@@ -925,3 +925,6 @@ body.es-page:has(.es-solo){justify-content:center}
 /* A check that failed without blocking: amber cross, the fix on hover. */
 .es-page--setup .es-tag.es-check--ko{color:#8a5a06;background:none;padding:0;border-radius:0}
 .es-page--setup .es-tag.es-check--ko .es-icon{color:#cf8a1e;background:none;border:0;padding:0}
+/* Welcome tags keep their thin tick (the check-list disc style must not apply to them). */
+.es-page--setup .es-tag.es-check--ok .es-icon,.es-page--setup .es-tag.es-check--ko .es-icon{width:14px;height:14px;padding:0;border:0;border-radius:0;background:none;stroke-width:3}
+.es-page--setup .es-tag.es-check--ok .es-icon{color:var(--es-ok)}
