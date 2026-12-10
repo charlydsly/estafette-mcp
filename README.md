@@ -4,7 +4,7 @@
 
 [Lire en français](README.fr.md)
 
-> **Status: pre-release.** Phases 1 to 4 of the [roadmap](ROADMAP.md) are in progress: Estafette can already read and sort any IMAP mailbox, and write drafts, replies and emails with your HTML signature, from a local agent (Claude Code, Claude Desktop) or, installed on a server, from ChatGPT and claude.ai over OAuth. It can also tell your agent when an email arrives ([docs/events.md](docs/events.md)). It is not ready for everyday use yet. To try it: [docs/try-it.md](docs/try-it.md) (local) and [docs/remote.md](docs/remote.md) (server).
+> **Status: pre-release.** Phases 1 to 5 of the [roadmap](ROADMAP.md) are in progress: Estafette can already read and sort any IMAP mailbox, and write drafts, replies and emails with your HTML signature, from a local agent (Claude Code, Claude Desktop) or, installed on a server, from ChatGPT and claude.ai over OAuth. It can also tell your agent when an email arrives ([docs/events.md](docs/events.md)). It is not ready for everyday use yet. To install it on your hosting: [docs/install.md](docs/install.md) (about 15 minutes, no coding). Developers: [docs/try-it.md](docs/try-it.md) (local) and [docs/remote.md](docs/remote.md) (server details).
 
 ---
 
@@ -33,10 +33,13 @@ Anyone with an email address hosted by a web host (cPanel, Plesk, OVH, Infomania
 
 The "Tested with" table will be filled in from real installations. Want to help? See [Contributing](CONTRIBUTING.md).
 
-## How it will work
+## How it works
+
+Step by step guide: [docs/install.md](docs/install.md).
+
 
 1. **Install** Estafette on your hosting: upload an archive, use Docker, or ask your coding agent to follow [AGENTS.md](AGENTS.md).
-2. **Open the one-time setup link**, enter your mailbox password and paste your signature. Server settings are detected automatically.
+2. **Open the setup page** on your own server, enter your mailbox password and paste your signature. Server settings are detected automatically.
 3. **Add the MCP URL** to your agent and authorize it (OAuth 2.1).
 4. **Use it**: "Sort the replies from this week into a Prospects folder", "Draft an answer to Claire proposing Thursday", "What arrived since last night?".
 

@@ -2,6 +2,8 @@
 
 [Version française](remote.fr.md)
 
+> Looking for the simple, step by step installation? Read [install.md](install.md). This page gives the technical details.
+
 Installed on a server, Estafette gives your mailbox an MCP address such as `https://estafette.example.com/mcp`. You paste it into ChatGPT, claude.ai or any agent that supports remote MCP servers. The first time, the agent opens an Estafette page where you approve it with **your Estafette password** (not your mailbox password). The agent then receives a token that only works on your Estafette.
 
 ## What you need
@@ -16,7 +18,7 @@ Installed on a server, Estafette gives your mailbox an MCP address such as `http
 2. **https**: make sure the subdomain has a certificate (cPanel *SSL/TLS Status*, AutoSSL or Let's Encrypt). Wait until `https://estafette.example.com` opens without a warning.
 3. **PHP version**: in *Select PHP Version* or *MultiPHP Manager*, choose 8.2 or newer for the subdomain and check that `pdo_sqlite` is enabled.
 4. **Files**: download `estafette-x.y.z.zip` from the [releases](https://github.com/charlydsly/estafette-mcp/releases), upload it to your home folder with the *File Manager* and extract it. You get an `estafette/` folder whose `public/` matches step 1.
-5. **Configuration without a terminal**: right after extracting, open `https://estafette.example.com/setup`. Fill in the mailbox settings, the public address and an Estafette password (the one you will type to approve an agent). The mailbox connection is tested before anything is saved, then the page disappears for good and shows the address to give your agent. Do it straight away: until it is done, anyone who finds the address could install their own mailbox there (nothing of yours would be exposed, but you would have to delete `config.php` and start again).
+5. **Configuration without a terminal**: right after extracting, open `https://estafette.example.com/setup`. Fill in the mailbox settings, the public address and an Estafette password (the one you will type to approve an agent). The mailbox connection is tested before anything is saved, then the page disappears for good and shows the address to give your agent. The page first asks for the installation code written in `storage/setup-code.txt` (file manager, FTP, or `php bin/estafette setup-code`), so nobody else can install Estafette in your place.
 
    **Or with a terminal**: open cPanel's *Terminal* (or connect over SSH) and run:
 
