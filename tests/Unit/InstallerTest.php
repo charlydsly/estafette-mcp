@@ -24,6 +24,8 @@ final class InstallerTest extends TestCase
     private array $autoconfig = [];
     /** @var list<string> hosts where an IMAP server answers */
     private array $answering = ['mail.example.com'];
+    /** @var list<string> "host:port" where an SMTP server answers */
+    private array $smtpAnswering = ['smtp.example.com:465'];
 
     protected function setUp(): void
     {
@@ -56,6 +58,7 @@ final class InstallerTest extends TestCase
             },
             static fn (): array => [],
             fn (string $host): bool => in_array($host, $this->answering, true),
+            fn (string $host, int $port): bool => in_array($host . ':' . $port, $this->smtpAnswering, true),
         );
 
         return new Installer($this->config, $this->storage, function (string $host, int $port, string $enc, string $user, string $password): void {
@@ -273,5 +276,47 @@ final class InstallerTest extends TestCase
         $xml = '<clientConfig><emailProvider><incomingServer type="imap"><hostname>imap.example.net</hostname><port>143</port><socketType>plain</socketType></incomingServer></emailProvider></clientConfig>';
         self::assertNull(MailDiscovery::parseAutoconfig($xml, 'you@example.com'));
         self::assertNull(MailDiscovery::parseAutoconfig('<!DOCTYPE x [<!ENTITY e SYSTEM "file:///etc/passwd">]><clientConfig/>', 'you@example.com'));
+    }
+
+    public function testFindsTheSendingServerNextToATypedImapServer(): void
+    {
+        // The case of OVH: imap.mail.ovh.net receives, smtp.mail.ovh.net sends.
+        $this->smtpAnswering = ['smtp.mail.example.net:465'];
+        $done = $this->post(['host' => 'imap.mail.example.net']);
+        self::assertSame(200, $done->status);
+        $config = Config::load($this->config);
+        self::assertSame('imap.mail.example.net', $config->imapHost());
+        self::assertSame('smtp.mail.example.net', $config->smtpHost());
+        self::assertSame(465, $config->smtpPort());
+        self::assertSame('ssl', $config->smtpEncryption());
+    }
+
+    public function testUsesTheSendingServerTypedByHand(): void
+    {
+        $this->smtpAnswering = [];
+        $done = $this->post(['host' => 'imap.example.org', 'smtp_host' => 'out.example.org', 'smtp_port' => '587']);
+        self::assertSame(200, $done->status);
+        $config = Config::load($this->config);
+        self::assertSame('out.example.org', $config->smtpHost());
+        self::assertSame(587, $config->smtpPort());
+        self::assertSame('starttls', $config->smtpEncryption());
+    }
+
+    public function testWritesTheSendingServerEvenWhenNoneAnswers(): void
+    {
+        $this->smtpAnswering = [];
+        $done = $this->post([]);
+        self::assertSame(200, $done->status);
+        $config = Config::load($this->config);
+        self::assertSame('mail.example.com', $config->get('smtp.host'));
+        self::assertSame(465, $config->smtpPort());
+    }
+
+    public function testRefusesAWrongSendingServer(): void
+    {
+        $refused = $this->post(['smtp_host' => 'not a host', 'check' => 'mailbox']);
+        self::assertSame(400, $refused->status);
+        self::assertStringContainsString('"servers":true', $refused->body);
+        self::assertFileDoesNotExist($this->config);
     }
 }

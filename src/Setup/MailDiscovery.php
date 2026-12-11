@@ -16,6 +16,10 @@ use Estafette\Http\PublicHost;
  *
  * Each candidate is then probed (connection and IMAP greeting only, never a
  * login), so a wrong guess costs nothing and the password is sent once.
+ *
+ * When only the IMAP server is known (typed by hand, or guessed), findSmtp()
+ * looks for the sending server the same way: smtp.<rest of the IMAP name>,
+ * smtp.<domain>, then the IMAP server itself, on ports 465 then 587.
  */
 final class MailDiscovery
 {
@@ -25,13 +29,16 @@ final class MailDiscovery
     private \Closure $srv;
     /** @var \Closure(string, int, string): bool */
     private \Closure $probe;
+    /** @var \Closure(string, int, string): bool */
+    private \Closure $smtpProbe;
 
     /**
      * @param \Closure(string): ?string|null $fetch GET an https URL, body or null
      * @param \Closure(string, int): list<array{target: string, port: int, pri: int}>|null $srv
      * @param \Closure(string, int, string): bool|null $probe host, port, encryption: an IMAP server answers there
+     * @param \Closure(string, int, string): bool|null $smtpProbe host, port, encryption: an SMTP server answers there
      */
-    public function __construct(?\Closure $fetch = null, ?\Closure $srv = null, ?\Closure $probe = null)
+    public function __construct(?\Closure $fetch = null, ?\Closure $srv = null, ?\Closure $probe = null, ?\Closure $smtpProbe = null)
     {
         $this->fetch = $fetch ?? self::httpsGet(...);
         $this->srv = $srv ?? static function (string $name, int $type): array {
@@ -44,6 +51,40 @@ final class MailDiscovery
             ], $records) : [];
         };
         $this->probe = $probe ?? self::imapAnswers(...);
+        $this->smtpProbe = $smtpProbe ?? self::smtpAnswers(...);
+    }
+
+    /**
+     * The sending server, when only the IMAP one is known.
+     *
+     * @return array{host: string, port: int, encryption: string}|null
+     */
+    public function findSmtp(string $email, string $imapHost): ?array
+    {
+        $at = strrpos($email, '@');
+        $domain = $at === false ? '' : strtolower(substr($email, $at + 1));
+        $imapHost = strtolower($imapHost);
+        $hosts = [];
+        // imap.mail.ovh.net -> smtp.mail.ovh.net, mail.example.com -> smtp.example.com
+        if (preg_match('/^(?:imap4?|imaps|mail|mx)\.(.+\..+)$/', $imapHost, $m)) {
+            $hosts[] = 'smtp.' . $m[1];
+        }
+        if ($domain !== '') {
+            $hosts[] = 'smtp.' . $domain;
+        }
+        $hosts[] = $imapHost;
+        if ($domain !== '') {
+            $hosts[] = 'mail.' . $domain;
+        }
+        foreach (array_unique($hosts) as $host) {
+            foreach ([[465, 'ssl'], [587, 'starttls']] as [$port, $encryption]) {
+                if (($this->smtpProbe)($host, $port, $encryption)) {
+                    return ['host' => $host, 'port' => $port, 'encryption' => $encryption];
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -223,5 +264,24 @@ final class MailDiscovery
         } catch (\Estafette\Imap\ImapException) {
             return false;
         }
+    }
+
+    /** Connection and SMTP greeting (220) only: nothing is sent. */
+    private static function smtpAnswers(string $host, int $port, string $encryption): bool
+    {
+        if (PublicHost::resolve($host) === null) {
+            return false;
+        }
+        $context = stream_context_create(['ssl' => ['peer_name' => $host, 'SNI_enabled' => true, 'verify_peer' => true, 'verify_peer_name' => true]]);
+        $socket = @stream_socket_client(($encryption === 'ssl' ? 'ssl://' : 'tcp://') . $host . ':' . $port, $errno, $errstr, 4, STREAM_CLIENT_CONNECT, $context);
+        if ($socket === false) {
+            return false;
+        }
+        stream_set_timeout($socket, 4);
+        $greeting = (string) fgets($socket, 512);
+        @fwrite($socket, "QUIT\r\n");
+        fclose($socket);
+
+        return str_starts_with($greeting, '220');
     }
 }

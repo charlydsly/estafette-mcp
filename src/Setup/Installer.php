@@ -72,7 +72,7 @@ final class Installer
             return $this->failure($lang, $check, 'storage');
         }
         $values = [
-            'email' => '', 'name' => '', 'host' => '', 'port' => '993', 'encryption' => 'ssl', 'username' => '',
+            'email' => '', 'name' => '', 'host' => '', 'port' => '993', 'encryption' => 'ssl', 'username' => '', 'smtp_host' => '', 'smtp_port' => '465',
             'timezone' => 'Europe/Paris', 'language' => $lang->code === 'fr' ? 'fr' : 'en', 'access' => 'draft', 'public_url' => $publicUrl, 'signature' => '',
         ];
         // Proof that the visitor controls the hosting: a code written in a file
@@ -95,6 +95,7 @@ final class Installer
         }
         $values['encryption'] = $values['encryption'] === '' ? 'ssl' : $values['encryption'];
         $values['port'] = $values['port'] === '' ? '993' : $values['port'];
+        $values['smtp_port'] = $values['smtp_port'] === '' ? '465' : $values['smtp_port'];
         $values['language'] = $values['language'] === '' ? 'en' : $values['language'];
         $values['access'] = $values['access'] === '' ? 'draft' : $values['access'];
         $mailboxPassword = (string) $request->input('mailbox_password');
@@ -156,9 +157,10 @@ final class Installer
                 'password' => $mailboxPassword,
                 'verify_peer' => true,
             ],
+            // The sending server is always written down: left out, it would fall back to the IMAP server.
             'smtp' => $server['smtp'] === null
-                ? ['port' => 465, 'encryption' => 'ssl']
-                : ($server['smtp']['host'] === $server['host'] ? [] : ['host' => $server['smtp']['host']]) + ['port' => $server['smtp']['port'], 'encryption' => $server['smtp']['encryption']],
+                ? ['host' => $server['host'], 'port' => 465, 'encryption' => 'ssl']
+                : ['host' => $server['smtp']['host'], 'port' => $server['smtp']['port'], 'encryption' => $server['smtp']['encryption']],
         ];
         // The Estafette password first: if this fails, no configuration is left half done.
         (new OwnerPassword($this->storagePath . '/owner-password'))->set($ownerPassword);
@@ -181,7 +183,7 @@ final class Installer
     /** Which step each field belongs to. */
     private const FIELD_STEP = [
         'setup_code' => 'code',
-        'email' => 'mailbox', 'mailbox_password' => 'mailbox', 'host' => 'mailbox', 'port' => 'mailbox', 'encryption' => 'mailbox', 'username' => 'mailbox',
+        'email' => 'mailbox', 'mailbox_password' => 'mailbox', 'host' => 'mailbox', 'port' => 'mailbox', 'encryption' => 'mailbox', 'username' => 'mailbox', 'smtp_host' => 'mailbox', 'smtp_port' => 'mailbox',
         'access' => 'access',
         'owner_password' => 'owner', 'public_url' => 'owner',
         'name' => 'sending', 'signature' => 'sending', 'timezone' => 'sending', 'language' => 'sending',
@@ -220,6 +222,13 @@ final class Installer
 
             return ['error' => 'imap_failed', 'field' => 'mailbox_password', 'detail' => $e->getMessage()];
         }
+        if ($values['smtp_host'] !== '') {
+            $smtpPort = (int) $values['smtp_port'];
+            $smtp = ['host' => strtolower($values['smtp_host']), 'port' => $smtpPort, 'encryption' => $smtpPort === 465 ? 'ssl' : 'starttls'];
+        } elseif ($smtp === null) {
+            // IMAP typed by hand or guessed: look for the sending server next to it.
+            $smtp = $this->discovery->findSmtp($values['email'], $host);
+        }
 
         return ['host' => $host, 'port' => $port, 'encryption' => $encryption, 'username' => $username, 'smtp' => $smtp];
     }
@@ -247,6 +256,12 @@ final class Installer
             }
             if (!in_array($v['encryption'], ['ssl', 'starttls'], true)) {
                 $errors['encryption'] = 'encryption';
+            }
+            if ($v['smtp_host'] !== '' && !preg_match('/^[a-z0-9.-]+$/i', $v['smtp_host'])) {
+                $errors['smtp_host'] = 'host';
+            }
+            if (!ctype_digit($v['smtp_port']) || (int) $v['smtp_port'] < 1 || (int) $v['smtp_port'] > 65535) {
+                $errors['smtp_port'] = 'port';
             }
         }
         if (in_array('access', $steps, true) && !in_array($v['access'], ['read', 'draft', 'send', 'delete'], true)) {
@@ -305,7 +320,7 @@ final class Installer
             'ok' => false,
             'errors' => $messages,
             'step' => self::FIELD_STEP[array_key_first($errors)] ?? 'code',
-            'servers' => isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']),
+            'servers' => isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']) || isset($errors['smtp_host']) || isset($errors['smtp_port']),
             'detail' => $detail,
         ], 400);
     }
@@ -429,7 +444,7 @@ final class Installer
             . $close('code');
 
         // 2. Mailbox
-        $serversOpen = isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']) || $v('host') !== '';
+        $serversOpen = isset($errors['host']) || isset($errors['port']) || isset($errors['encryption']) || isset($errors['smtp_host']) || isset($errors['smtp_port']) || $v('host') !== '' || $v('smtp_host') !== '';
         $body .= $open('mailbox', $e($lang->t('setup.intro_mailbox')))
             . Html::field(['name' => 'email', 'label' => $lang->t('setup.email'), 'type' => 'email', 'value' => $v('email'), 'error' => $err('email'), 'attrs' => 'required autocomplete="email" spellcheck="false" placeholder="' . $e($lang->t('setup.email_placeholder')) . '"'])
             . Html::field(['name' => 'mailbox_password', 'label' => $lang->t('setup.mailbox_password'), 'type' => 'password', 'hint' => $e($lang->t('setup.mailbox_password_hint')),
@@ -441,6 +456,8 @@ final class Installer
             . Html::field(['name' => 'port', 'label' => $lang->t('setup.port'), 'value' => $v('port'), 'error' => $err('port'), 'attrs' => 'inputmode="numeric"'])
             . Html::field(['name' => 'encryption', 'label' => $lang->t('setup.encryption'), 'type' => 'select', 'value' => $v('encryption'), 'error' => $err('encryption'), 'options' => ['ssl' => 'SSL/TLS (993)', 'starttls' => 'STARTTLS (143)']])
             . Html::field(['name' => 'username', 'label' => $lang->t('setup.username'), 'value' => $v('username'), 'attrs' => 'spellcheck="false" autocomplete="off" placeholder="' . $e($lang->t('setup.username_placeholder')) . '"'])
+            . Html::field(['name' => 'smtp_host', 'label' => $lang->t('setup.smtp_host'), 'value' => $v('smtp_host'), 'error' => $err('smtp_host'), 'attrs' => 'spellcheck="false" placeholder="smtp.example.com"'])
+            . Html::field(['name' => 'smtp_port', 'label' => $lang->t('setup.smtp_port'), 'value' => $v('smtp_port'), 'error' => $err('smtp_port'), 'type' => 'select', 'options' => ['465' => 'SSL/TLS (465)', '587' => 'STARTTLS (587)']])
             . '</div></div>'
             . '</details>'
             . $close('mailbox');
