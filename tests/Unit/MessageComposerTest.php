@@ -40,6 +40,43 @@ final class MessageComposerTest extends TestCase
         self::assertMatchesRegularExpression('/^[0-9a-f]{24}@example\.com$/', (string) MessageComposer::messageId($email));
     }
 
+    public function testSingleLineBreaksStayInHtml(): void
+    {
+        $email = $this->composer(Signature::none())->compose(new Outgoing(
+            to: ['claire@example.org'],
+            subject: 'Merci',
+            markdown: "Merci pour votre retour.\n\nBien à vous,\nCamille\nGraphiste",
+        ));
+        $html = (string) $email->getHtmlBody();
+
+        self::assertStringContainsString("<p>Bien à vous,<br>\nCamille<br>\nGraphiste</p>", $html);
+        self::assertStringContainsString('<p>Merci pour votre retour.</p>', $html);
+        self::assertStringContainsString("Bien à vous,\nCamille\nGraphiste", (string) $email->getTextBody());
+    }
+
+    public function testBodyAndSignatureUseSparkSections(): void
+    {
+        $html = (string) $this->composer()->compose(new Outgoing(
+            to: ['claire@example.org'],
+            subject: 'Devis',
+            markdown: 'Bonjour Claire,',
+        ))->getHtmlBody();
+
+        self::assertMatchesRegularExpression('#<div name="messageBodySection"><div style="[^"]+"><p>Bonjour Claire,</p>#', $html);
+        self::assertStringContainsString('<div name="messageSignatureSection" class="estafette-signature"><table>', $html);
+        self::assertLessThan(
+            strpos($html, 'messageSignatureSection'),
+            strpos($html, 'messageBodySection'),
+        );
+
+        $unsigned = (string) $this->composer(Signature::none())->compose(new Outgoing(
+            to: ['claire@example.org'],
+            subject: 'Devis',
+            markdown: 'Bonjour Claire,',
+        ))->getHtmlBody();
+        self::assertStringNotContainsString('messageSignatureSection', $unsigned);
+    }
+
     public function testReplyHeadersAndQuote(): void
     {
         $email = $this->composer(Signature::none())->compose(new Outgoing(

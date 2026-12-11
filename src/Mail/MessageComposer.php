@@ -27,6 +27,9 @@ final class MessageComposer
             'html_input' => 'escape',
             'allow_unsafe_links' => false,
             'max_nesting_level' => 20,
+            // A single line break typed by the agent ("Bien à vous,\nCamille")
+            // stays a line break in the HTML part, like in the text part.
+            'renderer' => ['soft_break' => "<br>\n"],
         ]);
     }
 
@@ -95,10 +98,15 @@ final class MessageComposer
     private function html(Outgoing $message): string
     {
         $body = $this->markdown->convert($message->markdown)->getContent();
-        $html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222222;">'
-            . $body . '</div>';
+        // The name="message…Section" attributes are the markup Spark uses to
+        // tell the body from the signature. They carry no style, so other
+        // mail apps render the message exactly as before.
+        $html = '<div name="messageBodySection">'
+            . '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#222222;">'
+            . $body . '</div></div>';
         if ($this->signature->html !== null) {
-            $html .= '<br><div class="estafette-signature">' . $this->signature->html . '</div>';
+            $html .= '<br><div name="messageSignatureSection" class="estafette-signature">'
+                . $this->signature->html . '</div>';
         }
         if ($message->quoted !== null && ($message->quoted['forward'] ?? false)) {
             $html .= '<br><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#222222;">'
