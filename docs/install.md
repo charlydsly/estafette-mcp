@@ -123,6 +123,8 @@ Use the address shown at the end of the setup. It ends with `/mcp`.
 
 The first time, an Estafette page opens: type your Estafette password and click **Allow**. You are set. Try for example: "What arrived in my mailbox since yesterday?"
 
+New email alerts: ChatGPT subscribes on its own ([events.md](events.md)); for Claude, see [claude.md](claude.md).
+
 More technical details: [remote.md](remote.md).
 
 ## Troubleshooting

@@ -19,5 +19,6 @@ On cherche en priorité :
 - **Hébergeurs mutualisés** : OVH, Infomaniak, Hostinger, PlanetHoster, LWS, Ionos, et tout panneau Plesk.
 - **Serveurs mail** : Postfix et Dovecot, Mailcow, Mail-in-a-Box, Stalwart.
 - **Agents** : Le Chat, Grok, Claude Desktop, Claude Code, et tout autre client MCP avec OAuth.
+- **Alertes dans Claude** (0.7.0-alpha) : par une routine ou un channel Claude Code ([claude.fr.md](claude.fr.md)).
 
 Hors périmètre : Gmail et Microsoft 365, qui ont leurs connecteurs officiels.

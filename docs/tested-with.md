@@ -19,5 +19,6 @@ We are looking first for:
 - **Shared hosts**: OVH, Infomaniak, Hostinger, PlanetHoster, LWS, Ionos, and any Plesk panel.
 - **Mail servers**: Postfix and Dovecot, Mailcow, Mail-in-a-Box, Stalwart.
 - **Agents**: Le Chat, Grok, Claude Desktop, Claude Code, and any other MCP client with OAuth.
+- **Alerts in Claude** (0.7.0-alpha): through a Claude Code routine or channel ([claude.md](claude.md)).
 
 Out of scope: Gmail and Microsoft 365, which have their official connectors.
