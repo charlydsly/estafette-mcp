@@ -18,7 +18,7 @@ ChatGPT et Claude savent déjà gérer une boîte Gmail ou Outlook. Mais si votr
 
 ## Comment ça marche
 
-<p align="center"><img src="docs/images/diagram.fr.png" alt="Comment ça marche : 1. vous demandez à votre agent de préparer une réponse ; 2. Estafette agit sur votre hébergement (signature ajoutée, rien ne part sans vous, mot de passe gardé chez vous) ; 3. le brouillon vous attend dans votre boîte. À chaque nouveau mail, votre agent est prévenu." width="100%"></p>
+<p align="center"><img src="docs/images/diagram.fr.png" alt="Comment ça marche : 1. vous demandez à votre agent IA de préparer une réponse ; 2. Estafette retrouve le mail, rédige la réponse et ajoute votre signature ; 3. le brouillon vous attend dans votre messagerie, rien ne part sans vous. Quand un mail arrive, votre agent est prévenu aussitôt." width="100%"></p>
 
 Vous parlez à votre agent comme d'habitude :
 
@@ -77,7 +77,7 @@ Vous avez testé Estafette chez un autre hébergeur ou avec un autre agent ? [Di
 
 ## Architecture
 
-<p align="center"><img src="docs/images/architecture.fr.png" alt="Schéma d'architecture : les agents IA se connectent au point MCP d'Estafette après autorisation OAuth 2.1. Estafette lit et trie par IMAP, envoie par SMTP, ajoute la signature HTML et garde ses réglages dans une base SQLite chiffrée. Un veilleur écoute la boîte en IMAP IDLE et prévient l'agent par webhook mail.received." width="100%"></p>
+<p align="center"><img src="docs/images/architecture.fr.png" alt="Schéma d'architecture : vos agents IA se connectent à Estafette (OAuth 2.1) puis lui font des demandes (MCP). Estafette, sur votre hébergement, lit et trie votre boîte (IMAP) et y dépose les brouillons (IMAP, SMTP), avec votre signature. Son veilleur repère chaque nouveau mail (IMAP IDLE) et prévient l'agent (webhook mail.received). Mots de passe et réglages restent dans un coffre chiffré. Aucun service tiers ne voit vos mails." width="100%"></p>
 
 - **PHP 8.2 léger, sans framework** : fonctionne sur quasiment tous les mutualisés, livré en archive prête à l'emploi avec ses dépendances.
 - **MCP sur HTTP** (spécification 2026-07-28) et **OAuth 2.1** mono-utilisateur intégré, compatible ChatGPT et claude.ai.

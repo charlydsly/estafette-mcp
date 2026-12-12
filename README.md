@@ -18,7 +18,7 @@ ChatGPT and Claude can already manage a Gmail or Outlook inbox. But if your addr
 
 ## How it works
 
-<p align="center"><img src="docs/images/diagram.png" alt="How it works: 1. you ask your agent to draft a reply; 2. Estafette acts on your hosting (signature added, nothing leaves without you, password stays with you); 3. the draft waits in your mailbox. On every new email, your agent is told." width="100%"></p>
+<p align="center"><img src="docs/images/diagram.png" alt="How it works: 1. you ask your AI agent to draft a reply; 2. Estafette finds the email, writes the reply and adds your signature; 3. the draft waits in your mail app, nothing leaves without you. When an email arrives, your agent is told right away." width="100%"></p>
 
 You talk to your agent as usual:
 
@@ -77,7 +77,7 @@ Tried Estafette with another host or agent? [Tell us](CONTRIBUTING.md): the tabl
 
 ## Architecture
 
-<p align="center"><img src="docs/images/architecture.png" alt="Architecture diagram: AI agents connect to Estafette's MCP endpoint after OAuth 2.1 approval. Estafette reads and sorts over IMAP, sends over SMTP, adds the HTML signature and keeps its settings in an encrypted SQLite database. A watcher listens to the mailbox with IMAP IDLE and tells the agent through a mail.received webhook." width="100%"></p>
+<p align="center"><img src="docs/images/architecture.png" alt="Architecture diagram: your AI agents connect to Estafette (OAuth 2.1), then send it requests (MCP). Estafette, on your hosting, reads and sorts your mailbox (IMAP) and saves drafts there (IMAP, SMTP) with your signature. Its watcher spots every new email (IMAP IDLE) and tells the agent (mail.received webhook). Passwords and settings stay in an encrypted vault. No third-party service sees your email." width="100%"></p>
 
 - **Light PHP 8.2, no framework**: runs on virtually every shared host, shipped as a ready-to-use archive with its dependencies.
 - **MCP over HTTP** (specification 2026-07-28) and built-in single-user **OAuth 2.1**, compatible with ChatGPT and claude.ai.
