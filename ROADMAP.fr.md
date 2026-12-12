@@ -18,7 +18,7 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 ## Stratégie de test
 
 - **La v1** est validée sur un mutualisé et un VPS, avec ChatGPT et Claude.
-- **Les autres hébergeurs et agents** (Le Chat, Grok, Muse…) sont couverts par des bêta-testeurs, qui remontent leurs résultats dans le tableau « Testé avec » du README.
+- **Les autres hébergeurs et agents** (Le Chat, Grok, Muse…) sont couverts par des bêta-testeurs, qui remontent leurs résultats dans le tableau [Testé avec](docs/tested-with.fr.md). Voir [Devenir bêta-testeur](docs/beta.fr.md).
 
 ## Hors périmètre
 

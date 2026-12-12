@@ -5,6 +5,7 @@
   <a href="docs/install.fr.md"><strong>Installer</strong></a> ·
   <a href="https://github.com/charlydsly/estafette-mcp/releases">Télécharger</a> ·
   <a href="ROADMAP.fr.md">Feuille de route</a> ·
+  <a href="docs/beta.fr.md">Bêta-test</a> ·
   <a href="CONTRIBUTING.md">Contribuer</a>
 </p>
 
@@ -73,7 +74,9 @@ Tout se modifie ensuite dans la page des réglages : niveau d'accès, signature,
 
 Gmail et Microsoft 365 sont hors périmètre : des connecteurs officiels existent déjà.
 
-Vous avez testé Estafette chez un autre hébergeur ou avec un autre agent ? [Dites-le-nous](CONTRIBUTING.md), le tableau se remplit à partir d'installations réelles.
+Le détail, installation par installation, est dans [Testé avec](docs/tested-with.fr.md).
+
+**Votre hébergeur ou votre agent n'y figure pas ?** [Devenez bêta-testeur](docs/beta.fr.md) : une demi-heure, sans savoir coder, et votre essai rejoint le tableau.
 
 ## Architecture
 

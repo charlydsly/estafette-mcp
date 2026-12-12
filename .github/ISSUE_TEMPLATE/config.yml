@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security flaw / Faille de sécurité
+    url: https://github.com/charlydsly/estafette-mcp/security/advisories/new
+    about: Report it privately, never in a public issue. / Signalez-la en privé, jamais dans une issue publique.
+  - name: Beta testing guide / Guide du bêta-testeur
+    url: https://github.com/charlydsly/estafette-mcp/blob/main/docs/beta.md
+    about: What to test before filling in a report. / Quoi tester avant de remplir un rapport.

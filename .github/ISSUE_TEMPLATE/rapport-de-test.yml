@@ -1,0 +1,119 @@
+name: Rapport de test (français)
+description: Racontez comment s'est passée votre installation d'Estafette.
+title: "[Test] Hébergeur · serveur mail · agent"
+labels: ["beta-test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de tester Estafette ! Le parcours conseillé est décrit dans le [guide du bêta-testeur](https://github.com/charlydsly/estafette-mcp/blob/main/docs/beta.fr.md).
+
+        **Ce rapport est public.** N'y mettez jamais de mot de passe, de code d'installation, de jeton, de vraie adresse mail ni de contenu de mail. Une faille de sécurité se signale [en privé](https://github.com/charlydsly/estafette-mcp/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Version d'Estafette
+      description: Le nom de l'archive ou de la version publiée.
+      placeholder: 0.5.1-alpha
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Hébergeur
+      placeholder: Infomaniak, OVH, mon propre serveur…
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting-type
+    attributes:
+      label: Type d'hébergement
+      options:
+        - Mutualisé avec cPanel
+        - Mutualisé avec Plesk
+        - Mutualisé avec le panneau de l'hébergeur
+        - VPS ou serveur cloud
+        - Mon ordinateur (Claude Desktop, Claude Code)
+        - Autre
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Méthode d'installation
+      options:
+        - Archive zip
+        - Image Docker
+        - Installée par un agent de code (AGENTS.md)
+        - Depuis le code source (git et Composer)
+    validations:
+      required: true
+  - type: input
+    id: mail-server
+    attributes:
+      label: Serveur mail
+      description: Si vous le savez. Sinon, laissez vide.
+      placeholder: cPanel, Plesk, Zimbra, Postfix et Dovecot, Mailcow…
+  - type: dropdown
+    id: agents
+    attributes:
+      label: Agent IA utilisé
+      multiple: true
+      options:
+        - ChatGPT (web ou ordinateur)
+        - ChatGPT (téléphone)
+        - Claude (claude.ai ou application)
+        - Claude Desktop
+        - Claude Code
+        - Le Chat (Mistral)
+        - Grok
+        - Autre (précisez plus bas)
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Résultat global
+      options:
+        - Tout fonctionne
+        - Ça fonctionne, avec des réserves
+        - Bloqué pendant l'installation
+        - Installé, mais l'agent ne se connecte pas
+    validations:
+      required: true
+  - type: checkboxes
+    id: worked
+    attributes:
+      label: Ce qui a fonctionné
+      description: Cochez ce que vous avez vu marcher. Laissez vide ce que vous n'avez pas essayé.
+      options:
+        - label: La page d'installation a trouvé les réglages de la boîte toute seule
+        - label: L'agent s'est connecté et autorisé
+        - label: Lire et chercher des mails
+        - label: Ranger un mail ou créer un dossier
+        - label: Préparer un brouillon (il apparaît dans la messagerie)
+        - label: La signature HTML apparaît dans le brouillon
+        - label: L'agent est prévenu quand un mail arrive
+  - type: input
+    id: duration
+    attributes:
+      label: Temps d'installation
+      placeholder: environ 20 minutes
+  - type: textarea
+    id: problems
+    attributes:
+      label: Ce qui n'a pas marché ou vous a fait hésiter
+      description: L'étape, le message affiché, ce que vous attendiez. Une capture d'écran aide beaucoup, en masquant les adresses.
+  - type: textarea
+    id: other
+    attributes:
+      label: Autre chose à signaler
+      description: Une particularité de votre hébergeur, un autre agent, une idée.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Confidentialité
+      options:
+        - label: Mon rapport ne contient ni mot de passe, ni jeton, ni vraie adresse mail, ni contenu de mail.
+          required: true
+        - label: J'accepte que mon pseudo GitHub apparaisse dans le tableau « Testé avec ».

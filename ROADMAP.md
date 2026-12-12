@@ -18,7 +18,7 @@ Each phase delivers something usable and ends with a verifiable exit criterion. 
 ## Testing strategy
 
 - **v1** is validated on one shared host and one VPS, with ChatGPT and Claude.
-- **Other hosts and agents** (Le Chat, Grok, Muse…) are covered by beta testers, who report their results in the "Tested with" table of the README.
+- **Other hosts and agents** (Le Chat, Grok, Muse…) are covered by beta testers, who report their results in the [Tested with](docs/tested-with.md) table. See [Become a beta tester](docs/beta.md).
 
 ## Out of scope
 
