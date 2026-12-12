@@ -1,55 +1,90 @@
-# Estafette
+<p align="center"><img src="docs/images/banner.png" alt="Estafette: your hosted mailbox, run by your AI agents. Self-hosted and open source." width="100%"></p>
 
-**A self-hosted MCP connector that gives any AI agent full control of any hosted mailbox (IMAP/SMTP), with live events for every new email.**
+<p align="center">
+  <a href="README.fr.md">Français</a> ·
+  <a href="docs/install.md"><strong>Install</strong></a> ·
+  <a href="https://github.com/charlydsly/estafette-mcp/releases">Download</a> ·
+  <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-[Lire en français](README.fr.md)
+# Your mailbox, finally open to your AI agents
 
-> **Status: pre-release ([latest version](https://github.com/charlydsly/estafette-mcp/releases)).** Phases 1 to 5 of the [roadmap](ROADMAP.md) are built and their exit criteria are being checked: Estafette can already read and sort any IMAP mailbox, and write drafts, replies and emails with your HTML signature, from a local agent (Claude Code, Claude Desktop) or, installed on a server, from ChatGPT and claude.ai over OAuth. It can also tell your agent when an email arrives ([docs/events.md](docs/events.md)). It is not ready for everyday use yet. To install it on your hosting: [docs/install.md](docs/install.md) (about 15 minutes, no coding, guided setup page in English or French). Developers: [docs/try-it.md](docs/try-it.md) (local) and [docs/remote.md](docs/remote.md) (server details).
+ChatGPT and Claude can already manage a Gmail or Outlook inbox. But if your address is hosted by a web host (OVH, Infomaniak, Hostinger, O2Switch, any cPanel or Plesk…) or on your own server, there was no complete connector until now.
 
----
+**Estafette fills that gap.** It is a small server you install on your hosting, next to your mailbox. It connects your mailbox to your AI agents through a single address, with no third-party service between them and your email.
 
-## What it does
+> **Pre-release.** Estafette works in real conditions (O2Switch shared hosting and a VPS, with ChatGPT and Claude), but is not yet recommended for everyday use. [Latest version](https://github.com/charlydsly/estafette-mcp/releases)
 
-Estafette is a small server you install next to your own mailbox. It connects your mailbox to the AI agents you use (ChatGPT, Claude, Le Chat, Grok and any other MCP client) through a single URL.
+## How it works
 
-- **Full mailbox control**: read, search, sort, move, flag, archive, reply, write.
-- **Live events**: a `mail.received` event for every new email, following the official [MCP Events](https://modelcontextprotocol.io/extensions/events/overview) extension (webhook, poll and stream). What your agent does with it is entirely up to you.
-- **Automatic HTML signature**: your signature is added to every email the agent writes.
-- **Draft mode by default**: nothing is sent without your approval until you decide otherwise.
-- **Your mailbox password never goes through a chat**: it is typed once, on the installation page of your own server.
+<p align="center"><img src="docs/images/diagram.png" alt="Your AI agent talks to Estafette over MCP and OAuth. Estafette, installed on your hosting, talks to your mailbox over IMAP and SMTP." width="100%"></p>
 
-## Who it is for
+You talk to your agent as usual:
 
-Anyone with an email address hosted by a web host (cPanel, Plesk, OVH, Infomaniak, Hostinger, O2Switch…) or on their own mail server. Gmail and Microsoft 365 are out of scope: official connectors already exist for them.
+- "Sort this week's replies into a Prospects folder."
+- "Draft an answer to Claire proposing Thursday."
+- "What arrived since last night?"
+
+The agent goes through Estafette, which reads, sorts or writes in your mailbox. Nothing changes for you: your email stays with your host and you keep using your usual mail app.
+
+## What you get
+
+| | |
+|---|---|
+| **Full mailbox control** | Read, search, follow a thread, sort, move, flag, create folders, write, reply, forward. |
+| **New email alerts** | Your agent is told about every incoming email, following the official [MCP Events](https://modelcontextprotocol.io/extensions/events/overview) extension. What it does next is up to you. |
+| **Automatic HTML signature** | Your signature is added to every email the agent writes. Just drop in your `.html` file. |
+| **Drafts by default** | The agent prepares, you send. Give it more rights at any time, or fewer. |
+| **Protected password** | Your mailbox password is never given to a chat. It is typed once, on the setup page of your own server. |
+| **Nothing is ever erased** | At the highest access level, an email goes to the Trash. Never a permanent deletion. |
+
+## Four access levels
+
+You choose what your agents are allowed to do. Levels add up.
+
+| Level | Read and search | Sort and write drafts | Send | Move to Trash |
+|---|:-:|:-:|:-:|:-:|
+| Read only | ✓ | | | |
+| **Drafts** (recommended) | ✓ | ✓ | | |
+| Send | ✓ | ✓ | ✓ | |
+| Send and trash | ✓ | ✓ | ✓ | ✓ |
+
+Direct sending is capped per hour, and every action that changes the mailbox is written to a log (without email content).
+
+## Install in three moves
+
+1. **Put Estafette on your hosting**: a zip archive to extract (no command to type), a Docker image for a VPS, or let your coding agent follow [AGENTS.md](AGENTS.md).
+2. **Open the setup page** on your server. It checks the hosting, finds your mailbox settings by itself and walks you through five short steps, in English or French. Allow about 5 minutes.
+3. **Add the MCP address to your agent** (ChatGPT, Claude…) and approve it. Done.
+
+Everything can be changed later in the settings page: access level, signature, connected agents, alerts.
+
+**→ [Step by step installation guide](docs/install.md)**
 
 ## Works with
 
 | | Status |
 |---|---|
-| **Hosting**: shared hosting (cPanel, Plesk), VPS, cloud, local machine | Shared hosting and VPS validated first, others through beta testers |
-| **Mail servers**: any standard IMAP/SMTP server over TLS | Tested on a shared host (cPanel) and a VPS (Zimbra), others through beta testers |
-| **Agents**: ChatGPT, Claude | Tested for v1 |
-| **Agents**: Le Chat, Grok, Muse and other MCP clients | Open to beta testers |
+| **Hosting**: shared hosting (cPanel, Plesk), VPS, cloud, local machine | Shared hosting and VPS validated, others through beta testers |
+| **Mail servers**: any standard IMAP/SMTP server over TLS | Tested on cPanel (O2Switch) and Zimbra, others through beta testers |
+| **Agents**: ChatGPT, Claude | Tested |
+| **Agents**: Le Chat, Grok and other MCP clients | Open to beta testers |
 
-The "Tested with" table will be filled in from real installations. Want to help? See [Contributing](CONTRIBUTING.md).
+Gmail and Microsoft 365 are out of scope: official connectors already exist for them.
 
-## How it works
+Tried Estafette with another host or agent? [Tell us](CONTRIBUTING.md): the table is filled in from real installations.
 
-Step by step guide: [docs/install.md](docs/install.md).
+## Architecture
 
+<p align="center"><img src="docs/images/architecture.png" alt="Architecture diagram: AI agents connect to Estafette's MCP endpoint after OAuth 2.1 approval. Estafette reads and sorts over IMAP, sends over SMTP, adds the HTML signature and keeps its settings in an encrypted SQLite database. A watcher listens to the mailbox with IMAP IDLE and tells the agent through a mail.received webhook." width="100%"></p>
 
-1. **Install** Estafette on your hosting: upload an archive, use Docker, or ask your coding agent to follow [AGENTS.md](AGENTS.md).
-2. **Open the setup page** on your own server and follow the five short steps: installation code, mailbox, what agents may do, Estafette password, signature. Server settings are detected automatically.
-3. **Change anything later** in the settings page (`/settings`): agents, access level, signature, passwords, new email alerts.
-4. **Add the MCP URL** to your agent and authorize it (OAuth 2.1).
-5. **Use it**: "Sort the replies from this week into a Prospects folder", "Draft an answer to Claire proposing Thursday", "What arrived since last night?".
+- **Light PHP 8.2, no framework**: runs on virtually every shared host, shipped as a ready-to-use archive with its dependencies.
+- **MCP over HTTP** (specification 2026-07-28) and built-in single-user **OAuth 2.1**, compatible with ChatGPT and claude.ai.
+- **IMAP IDLE watcher** restarted every minute by cron, adapted to each host's limits. Signed events (Standard Webhooks).
+- **SQLite**, secrets encrypted at rest.
 
-## Technical choices
-
-- Light PHP 8.2, no framework: runs on virtually every shared host, shipped as a ready-to-use archive with its dependencies.
-- MCP over HTTP (specification 2026-07-28), built-in single-user OAuth 2.1.
-- IMAP IDLE listener restarted by cron, adapted to each host's limits.
-- SQLite storage, secrets encrypted at rest.
+Going further: [run it locally](docs/try-it.md), [server details](docs/remote.md), [alerts](docs/events.md), [security](SECURITY.md).
 
 ## License
 
