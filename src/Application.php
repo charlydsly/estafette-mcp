@@ -281,7 +281,41 @@ final class Application
             mkdir($this->storagePath(), 0700, true);
         }
 
-        return new Watcher($this->mailbox(), $events, $this->eventStore(), fn (): ImapClient => $this->connect(), $this->storagePath() . '/watch.lock', $logger);
+        return new Watcher($this->mailbox(), $events, $this->eventStore(), fn (): ImapClient => $this->connect(), $this->storagePath() . '/watch.lock', $logger, $this->claudeRoutine($logger, $webhooks));
+    }
+
+    /**
+     * The Claude Code routine told about new email (events.claude_routine),
+     * or null when none is set up. A wrong setting is logged, not fatal, so
+     * the watcher and the webhooks keep working.
+     */
+    public function claudeRoutine(?\Closure $logger = null, ?WebhookClient $client = null): ?\Estafette\Events\ClaudeRoutine
+    {
+        $url = trim((string) $this->config->get('events.claude_routine.url', ''));
+        if ($url === '' || $this->config->get('events.enabled', true) === false || !extension_loaded('pdo_sqlite')) {
+            return null;
+        }
+        $token = (string) $this->config->get('events.claude_routine.token', '');
+        if ($token === '') {
+            $token = (string) getenv('ESTAFETTE_CLAUDE_ROUTINE_TOKEN');
+        }
+        try {
+            return new \Estafette\Events\ClaudeRoutine(
+                $this->eventStore(),
+                $url,
+                trim($token),
+                $client ?? new HttpsWebhookClient(),
+                max(60, (int) $this->config->get('events.claude_routine.min_interval', 120)),
+                $this->config->email(),
+                $logger,
+            );
+        } catch (\InvalidArgumentException $e) {
+            if ($logger !== null) {
+                $logger('Claude routine not used: ' . $e->getMessage());
+            }
+
+            return null;
+        }
     }
 
     // Remote access (HTTP + OAuth) ---------------------------------------

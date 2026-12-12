@@ -14,7 +14,7 @@ trap 'rm -rf "$work"' EXIT
 git -C "$root" archive --format=tar --prefix=estafette/ HEAD | tar -x -C "$work"
 (cd "$work/estafette" && composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader --classmap-authoritative)
 rm -rf "$work/estafette/tests" "$work/estafette/.github" "$work/estafette/scripts" "$work/estafette/docker" \
-       "$work/estafette/Dockerfile" "$work/estafette/phpunit.xml.dist" "$work/estafette/.gitattributes" "$work/estafette/.dockerignore"
+       "$work/estafette/Dockerfile" "$work/estafette/channel" "$work/estafette/phpunit.xml.dist" "$work/estafette/.gitattributes" "$work/estafette/.dockerignore"
 # Development leftovers of the libraries are not needed on a server.
 find "$work/estafette/vendor" -type d \( -name .git -o -name tests -o -name Tests \) -prune -exec rm -rf {} +
 mkdir -p "$root/dist"

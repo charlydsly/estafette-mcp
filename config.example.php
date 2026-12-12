@@ -45,6 +45,8 @@ return [
     // 'signature' => __DIR__ . '/storage/signature.html',
     // New email events / alertes « nouveau mail » (docs/events.md), watcher run by cron:
     // 'events' => ['enabled' => true, 'folders' => ['INBOX'], 'watch_seconds' => 840],
+    // Alerts for Claude through a Claude Code routine (docs/claude.md) / alertes pour Claude par une routine :
+    // 'events' => ['claude_routine' => ['url' => 'https://api.anthropic.com/v1/claude_code/routines/trig_…/fire', 'token' => 'sk-ant-oat01-…']],
     'limits' => [
         'max_sends_per_hour' => 20,   // direct sending cap / plafond d'envois
         'max_fetch_bytes' => 400000,  // bytes read at most per message

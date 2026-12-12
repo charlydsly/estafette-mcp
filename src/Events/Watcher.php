@@ -35,6 +35,7 @@ final class Watcher
         private readonly \Closure $connect,
         private readonly string $lockPath,
         private readonly ?\Closure $logger = null,
+        private readonly ?ClaudeRoutine $routine = null,
     ) {
     }
 
@@ -90,7 +91,7 @@ final class Watcher
         $deadline = time() + $seconds;
         $this->store->prune();
         $recorded = $this->safely(fn (): int => $this->check());
-        $this->events->deliverDue();
+        $this->deliver();
 
         $idle = null;
         $mode = 'polling';
@@ -126,7 +127,7 @@ final class Watcher
                 $mode = 'polling';
             }
             $recorded += $this->safely(fn (): int => $this->check());
-            $this->events->deliverDue();
+            $this->deliver();
             $this->store->watcherSeen($mode, false, $error);
         }
         try {
@@ -136,6 +137,13 @@ final class Watcher
         $this->mailbox->close();
 
         return $recorded;
+    }
+
+    /** Webhooks, then the Claude routine if one is set up. */
+    private function deliver(): void
+    {
+        $this->events->deliverDue();
+        $this->routine?->deliver();
     }
 
     /** @param \Closure(): int $check */

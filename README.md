@@ -99,7 +99,7 @@ The details, installation by installation, are in [Tested with](docs/tested-with
 - **IMAP IDLE watcher** restarted every minute by cron, adapted to each host's limits. Signed events (Standard Webhooks).
 - **SQLite**, secrets encrypted at rest.
 
-Going further: [run it locally](docs/try-it.md), [server details](docs/remote.md), [alerts](docs/events.md), [security](SECURITY.md).
+Going further: [run it locally](docs/try-it.md), [server details](docs/remote.md), [alerts](docs/events.md) ([in Claude](docs/claude.md)), [security](SECURITY.md).
 
 ## License
 

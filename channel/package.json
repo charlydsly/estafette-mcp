@@ -1,0 +1,16 @@
+{
+  "name": "estafette-channel",
+  "version": "0.1.0",
+  "description": "Claude Code channel for Estafette: pushes new email alerts (mail.received) into a running Claude Code session.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "bin": { "estafette-channel": "estafette-channel.mjs" },
+  "files": ["estafette-channel.mjs", "README.md"],
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

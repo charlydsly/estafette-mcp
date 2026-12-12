@@ -99,7 +99,7 @@ Le détail, installation par installation, est dans [Testé avec](docs/tested-wi
 - **Veilleur IMAP IDLE** relancé chaque minute par cron, adapté aux limites de chaque hébergeur. Événements signés (Standard Webhooks).
 - **SQLite**, secrets chiffrés au repos.
 
-Pour aller plus loin : [installation en local](docs/try-it.fr.md), [détails serveur](docs/remote.fr.md), [alertes](docs/events.fr.md), [sécurité](SECURITY.md).
+Pour aller plus loin : [installation en local](docs/try-it.fr.md), [détails serveur](docs/remote.fr.md), [alertes](docs/events.fr.md) ([dans Claude](docs/claude.fr.md)), [sécurité](SECURITY.md).
 
 ## Licence
 

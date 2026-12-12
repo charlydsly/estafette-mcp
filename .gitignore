@@ -18,6 +18,7 @@ secrets/
 # Dépendances et builds / Dependencies and builds
 /vendor/
 /node_modules/
+/channel/node_modules/
 /dist/
 /build/
 *.zip
