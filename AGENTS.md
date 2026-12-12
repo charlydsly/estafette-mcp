@@ -91,6 +91,16 @@ Then tell the user, in plain words: open `https://<subdomain>/setup`, paste the 
 - **Verify**: `https://<subdomain>/.well-known/oauth-protected-resource/mcp` returns JSON; `php bin/estafette check` reports the mailbox and, after a minute, the watcher.
 - **Connect**: give the MCP URL (`https://<subdomain>/mcp`) and the steps for the user's agent from [docs/install.md#connect-your-agent](docs/install.md#connect-your-agent). The user types the Estafette password on the consent page themselves.
 
+### 7. Offer to give back (only with consent)
+
+Once everything works, ask the user once whether they want to help the project with what this install taught you. Do nothing without a clear yes. What fits:
+
+- a test report: the [form](https://github.com/charlydsly/estafette-mcp/issues/new/choose) (`test-report.yml` in English, `rapport-de-test.yml` in French) with host, mail server type, agent and what worked;
+- a pull request for what you had to work around: a host preset or setup message in `src/Setup/Providers.php`, a correction in `docs/install*.md`, `docs/mailboxes*.md` or this file. Keep docs in English and French, and run the tests;
+- a row for [docs/tested-with.md](docs/tested-with.md) is added by the maintainer from the report: do not edit it in your PR.
+
+Before sending, remove everything personal or identifying: passwords, tokens, setup codes, domain and subdomain names, email addresses, IP addresses, server hostnames, usernames, paths with a username, email content. Name the host by its brand only ("o2switch shared hosting"). Show the user the full text and send only after they approve it, from their own GitHub account.
+
 ### Updating, starting over
 
 To update, download the new release and replace every file except `config.php` and `storage/`, then run `php bin/estafette check`. To start over, the user deletes `config.php` and `storage/` (ask before doing it yourself), then opens `/setup` again.

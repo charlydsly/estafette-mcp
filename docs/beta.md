@@ -43,6 +43,8 @@ Nothing works? That is a useful result too. Note the message shown and the step 
 
 Fill in the **[Test report](https://github.com/charlydsly/estafette-mcp/issues/new?template=test-report.yml)** form on GitHub (a free account is enough). It asks for your host, your mail server, your agent and what worked, in a few clicks.
 
+If an agent installed Estafette for you, it can also write the report, or propose a fix for what went wrong (a host preset, a doc correction) as a pull request. It only does so if you agree, shows you the text first, and leaves out everything listed below.
+
 
 ## What must never appear in a report
 
