@@ -51,7 +51,7 @@ Dans `config.php` (tous facultatifs) :
 ## Connecter votre agent
 
 - **ChatGPT** : les alertes fonctionnent dans les conversations Work de ChatGPT web, dans l'application de bureau avec Cloud sélectionné, et avec dots. Après une mise à jour d'Estafette, relancez l'analyse du plugin pour que ChatGPT voie le nouvel événement, puis demandez dans une conversation Work, par exemple : « Abonne-toi aux nouveaux mails d'Estafette et résume-moi chacun d'eux. » ChatGPT enregistre son webhook et le renouvelle tout seul.
-- **Claude** : Claude ne reçoit pas encore les événements MCP. Estafette est prêt pour le jour où il le fera, et les outils fonctionnent comme avant.
+- **Claude** : Claude ne reçoit pas encore les événements MCP. Estafette peut lancer une routine Claude Code (claude.ai/code et l'application Claude) ou envoyer les alertes dans Claude Code, dans votre terminal, par un channel : voir [claude.fr.md](claude.fr.md).
 - **Autres clients** : tout client qui parle l'extension Events peut relever (`events/poll`) ou s'abonner par webhook (`events/subscribe`).
 
 ## Gérer les abonnements

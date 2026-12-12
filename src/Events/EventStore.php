@@ -76,6 +76,15 @@ final class EventStore
                 verified_at INTEGER NOT NULL,
                 PRIMARY KEY (principal, url)
             );
+            CREATE TABLE IF NOT EXISTS routine_state (
+                id INTEGER PRIMARY KEY CHECK (id = 1),
+                last_seq INTEGER NOT NULL,
+                next_attempt_at INTEGER NOT NULL DEFAULT 0,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                last_fired_at INTEGER,
+                last_status TEXT,
+                last_error TEXT
+            );
             CREATE TABLE IF NOT EXISTS watcher_runs (
                 id INTEGER PRIMARY KEY CHECK (id = 1),
                 started_at INTEGER,
@@ -176,6 +185,57 @@ final class EventStore
         );
 
         return array_map(self::toEvent(...), $rows);
+    }
+
+    /**
+     * Events of every watched folder after $seq, oldest first.
+     *
+     * @return list<array{seq: int, event_id: string, name: string, watch: string, occurred_at: int, data: array<string, mixed>}>
+     */
+    public function eventsSince(int $seq, string $name, int $limit): array
+    {
+        $rows = $this->all(
+            'SELECT seq, event_id, name, watch, occurred_at, data FROM mail_events
+             WHERE seq > ? AND name = ? ORDER BY seq LIMIT ?',
+            [$seq, $name, $limit],
+        );
+
+        return array_map(self::toEvent(...), $rows);
+    }
+
+    public function countEventsSince(int $seq, string $name): int
+    {
+        return (int) ($this->one('SELECT COUNT(*) AS n FROM mail_events WHERE seq > ? AND name = ?', [$seq, $name])['n'] ?? 0);
+    }
+
+    // Claude routine ------------------------------------------------------
+
+    /** @return array{last_seq: int, next_attempt_at: int, attempts: int, last_fired_at: ?int, last_status: ?string, last_error: ?string}|null */
+    public function routineState(): ?array
+    {
+        $row = $this->one('SELECT last_seq, next_attempt_at, attempts, last_fired_at, last_status, last_error FROM routine_state WHERE id = 1');
+        if ($row === null) {
+            return null;
+        }
+
+        return [
+            'last_seq' => (int) $row['last_seq'],
+            'next_attempt_at' => (int) $row['next_attempt_at'],
+            'attempts' => (int) $row['attempts'],
+            'last_fired_at' => self::int($row['last_fired_at']),
+            'last_status' => $row['last_status'] === null ? null : (string) $row['last_status'],
+            'last_error' => $row['last_error'] === null ? null : (string) $row['last_error'],
+        ];
+    }
+
+    public function saveRoutineState(int $lastSeq, int $nextAttemptAt, int $attempts, ?int $lastFiredAt, ?string $lastStatus, ?string $lastError): void
+    {
+        $this->run(
+            'INSERT INTO routine_state (id, last_seq, next_attempt_at, attempts, last_fired_at, last_status, last_error) VALUES (1, ?, ?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET last_seq = excluded.last_seq, next_attempt_at = excluded.next_attempt_at, attempts = excluded.attempts,
+             last_fired_at = excluded.last_fired_at, last_status = excluded.last_status, last_error = excluded.last_error',
+            [$lastSeq, $nextAttemptAt, $attempts, $lastFiredAt, $lastStatus, $lastError],
+        );
     }
 
     /** @return array{seq: int, event_id: string, name: string, watch: string, occurred_at: int, data: array<string, mixed>}|null */

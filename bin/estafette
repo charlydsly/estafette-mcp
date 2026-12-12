@@ -21,6 +21,7 @@ declare(strict_types=1);
  *   php bin/estafette unlock               lift the lock after too many wrong passwords
  *   php bin/estafette watch [seconds]      watch for new email (run by cron every minute)
  *   php bin/estafette events               show the watcher status and the last events
+ *   php bin/estafette routine-test         start the Claude routine once (checks its URL and token)
  */
 
 use Estafette\Application;
@@ -298,6 +299,9 @@ try {
             }
             $counts = $store->deliveryCounts();
             echo "\nDeliveries: " . ($counts === [] ? 'none' : implode(', ', array_map(static fn ($k, $v): string => "$v $k", array_keys($counts), $counts))) . "\n";
+            $routine = $store->routineState();
+            $routineUrl = (string) $app->config()->get('events.claude_routine.url', '');
+            echo "\nClaude routine: " . ($routineUrl === '' ? 'not set up' : routineStatus($routine)) . "\n";
             echo "\nLast events:\n";
             $latest = $store->latestSeq();
             $shown = 0;
@@ -310,6 +314,31 @@ try {
             if ($shown === 0) {
                 echo "  none yet\n";
             }
+            exit(0);
+
+        case 'routine-test':
+            $app = new Application(Config::load());
+            $routine = $app->claudeRoutine(static fn (string $m) => $err($m));
+            if ($routine === null) {
+                $err('No Claude routine is set up (events.claude_routine in config.php, see docs/claude.md).');
+                exit(1);
+            }
+            $client = new Estafette\Events\HttpsWebhookClient();
+            $url = (string) $app->config()->get('events.claude_routine.url');
+            $token = trim((string) ($app->config()->get('events.claude_routine.token') ?: getenv('ESTAFETTE_CLAUDE_ROUTINE_TOKEN')));
+            $text = "Estafette test: this run was started by \"php bin/estafette routine-test\". No email arrived. Reply that the connection works, and do nothing else.";
+            try {
+                $response = $client->post($url, ['Authorization' => 'Bearer ' . $token, 'anthropic-version' => '2026-10-21', 'Content-Type' => 'application/json'], (string) json_encode(['text' => $text]));
+            } catch (Estafette\Events\WebhookException $e) {
+                $err('Claude could not be reached: ' . $e->reason);
+                exit(1);
+            }
+            if ($response['status'] !== 200) {
+                $err('Claude answered HTTP ' . $response['status'] . ': ' . substr($response['body'], 0, 300));
+                exit(1);
+            }
+            $session = json_decode($response['body'], true)['claude_code_session_url'] ?? null;
+            echo "Routine started" . (is_string($session) ? ": $session" : '.') . "\n";
             exit(0);
 
         case 'version':
@@ -341,6 +370,7 @@ try {
                 New email events:
                   php bin/estafette watch [seconds]      watch for new email (cron: every minute, with --quiet)
                   php bin/estafette events               watcher status, subscriptions and last events
+                  php bin/estafette routine-test         start the Claude routine once, to check its URL and token
 
                 TXT;
             exit($command === 'help' || $command === '--help' ? 0 : 2);
@@ -501,6 +531,20 @@ function askHidden(string $question): string
     }
 
     return $line === false ? '' : rtrim($line, "\r\n");
+}
+
+/** @param array<string, mixed>|null $state */
+function routineStatus(?array $state): string
+{
+    if ($state === null) {
+        return 'set up, waiting for the watcher';
+    }
+    $last = $state['last_fired_at'] === null ? 'never called yet' : 'last call ' . date('Y-m-d H:i', (int) $state['last_fired_at']);
+    if ($state['last_status'] === 'failed') {
+        return $last . ', last attempt failed (' . $state['last_error'] . '), next try ' . date('H:i', (int) $state['next_attempt_at']);
+    }
+
+    return $last;
 }
 
 function watcherStatus(Estafette\Events\EventStore $store): string
