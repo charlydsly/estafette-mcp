@@ -15,6 +15,8 @@ abstract class MailTool implements Tool
 {
     public const UNTRUSTED_START = '<<<EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>';
     public const UNTRUSTED_END = '<<<END_EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>';
+    /** Result key for extra MCP content blocks (images, files), kept out of structuredContent. */
+    public const EXTRA_CONTENT = \Estafette\Mcp\Server::EXTRA_CONTENT;
 
     public function __construct(protected readonly Mailbox $mailbox)
     {

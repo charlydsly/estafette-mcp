@@ -89,8 +89,9 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | `list_folders` | Folders, detected role (inbox, sent, drafts, trash, junk, archive), message and unread counts |
 | `list_messages` | Most recent messages of a folder, with pagination (`before_uid`) and an unread filter |
 | `search_messages` | Server-side search: sender, recipient, subject, text, dates, unread, flagged |
-| `get_message` | Headers, readable text (HTML is converted), attachment list |
-| `get_thread` | The whole conversation, found in the folder, the Inbox and Sent |
+| `get_message` | Headers, readable text (HTML is converted), attachment list (each with its `part` number) |
+| `get_thread` | The whole conversation, found in the folder, the Inbox and Sent, with each message's attachments |
+| `get_attachment` | Read one attachment: text, CSV, HTML, PDF, Word (.docx) and .odt as text, images shown to the agent, the raw file on request (2 MB max) |
 | `mark_messages` | Mark read, unread, flagged or unflagged (up to 100 messages at once) |
 | `move_messages` | Move to another folder (UID MOVE, never touching other messages) |
 | `create_folder` | Create a folder, following the server layout (`INBOX.Prospects` on cPanel) |
@@ -98,7 +99,9 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | `save_draft` | Write a new email and keep it in Drafts |
 | `send_message` | Write a new email: a draft by default, sent if direct sending is enabled |
 | `reply_message` | Reply (or reply all) in the same conversation, original quoted below |
-| `forward_message` | Forward with the original attachments |
+| `forward_message` | Forward with the original attachments (or without), plus other files |
+
+The writing tools take `attachments`: a file from an email in the mailbox (`from_message` with `uid` and `part`, nothing passes through the agent) or a file the agent made (`filename` and `content_base64`). Up to 20 files and 15 MB per email. `reply_message` can attach the original files again with `include_original_attachments`.
 
 The agent writes the body in Markdown (bold, lists, links): Estafette turns it into clean HTML and plain text, then adds the signature.
 

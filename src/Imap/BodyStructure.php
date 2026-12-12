@@ -7,39 +7,70 @@ namespace Estafette\Imap;
 /**
  * Lists attachments from a parsed BODYSTRUCTURE, without downloading them.
  *
- * Used when a message is larger than the fetch limit, so attachments beyond
- * the limit still appear in get_message.
+ * Each attachment carries its IMAP part number ("2", "1.3"…), which
+ * get_attachment uses to fetch only that part.
  */
 final class BodyStructure
 {
     /**
      * @param list<mixed> $structure the BODYSTRUCTURE value from FETCH
-     * @return list<array{filename: string, content_type: string, size: int, inline: bool}>
+     * @return list<array{part: string, filename: string, content_type: string, size: int, inline: bool}>
      */
     public static function attachments(array $structure): array
     {
+        return array_map(
+            static fn (array $a): array => array_diff_key($a, ['encoding' => true, 'charset' => true, 'encoded_size' => true]),
+            self::details($structure),
+        );
+    }
+
+    /**
+     * One attachment by part number, with what is needed to decode it.
+     *
+     * @param list<mixed> $structure
+     * @return array{part: string, filename: string, content_type: string, size: int, inline: bool, encoding: string, charset: ?string, encoded_size: int}|null
+     */
+    public static function find(array $structure, string $part): ?array
+    {
+        foreach (self::details($structure) as $attachment) {
+            if ($attachment['part'] === $part) {
+                return $attachment;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<mixed> $structure
+     * @return list<array{part: string, filename: string, content_type: string, size: int, inline: bool, encoding: string, charset: ?string, encoded_size: int}>
+     */
+    private static function details(array $structure): array
+    {
         $out = [];
-        self::walk($structure, $out);
+        self::walk($structure, '', $out);
 
         return $out;
     }
 
     /**
      * @param list<mixed> $part
-     * @param list<array{filename: string, content_type: string, size: int, inline: bool}> $out
+     * @param list<array<string, mixed>> $out
      */
-    private static function walk(array $part, array &$out): void
+    private static function walk(array $part, string $path, array &$out): void
     {
         if ($part === []) {
             return;
         }
         if (is_array($part[0])) {
             // Multipart: child parts first, then the subtype and extensions.
+            $n = 0;
             foreach ($part as $child) {
                 if (!is_array($child)) {
                     break; // the subtype: what follows are extensions, not parts
                 }
-                self::walk($child, $out);
+                $n++;
+                self::walk($child, $path === '' ? (string) $n : $path . '.' . $n, $out);
             }
 
             return;
@@ -67,10 +98,14 @@ final class BodyStructure
         }
 
         $out[] = [
+            'part' => $path === '' ? '1' : $path,
             'filename' => $filename !== null ? self::decode($filename) : 'attachment-' . (count($out) + 1),
             'content_type' => $type . '/' . $subtype,
             'size' => $encoding === 'base64' ? intdiv($size * 3, 4) : $size,
             'inline' => $dispositionType === 'inline',
+            'encoding' => $encoding,
+            'charset' => $params['charset'] ?? null,
+            'encoded_size' => $size,
         ];
     }
 

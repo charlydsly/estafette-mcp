@@ -18,7 +18,7 @@ final class ForwardMessage extends WritingTool
 
     public function description(): string
     {
-        return 'Forwards a message with its attachments: subject "Fwd:", your note on top, the original below. The body is Markdown; the signature is added automatically.' . $this->modeSentence();
+        return 'Forwards a message with its attachments (unless include_attachments is false), plus any files given in attachments: subject "Fwd:", your note on top, the original below. The body is Markdown; the signature is added automatically.' . $this->modeSentence();
     }
 
     public function inputSchema(): array
@@ -31,6 +31,8 @@ final class ForwardMessage extends WritingTool
                 'to' => self::addressesProperty('Recipients.'),
                 'cc' => self::addressesProperty('Copy recipients.'),
                 'body' => self::bodyProperty() + ['default' => ''],
+                'include_attachments' => ['type' => 'boolean', 'default' => true, 'description' => 'Attach the original message\'s files.'],
+                'attachments' => self::attachmentsProperty(),
             ] + $this->modeProperties(),
             'required' => ['uid', 'to'],
             'additionalProperties' => false,
@@ -42,13 +44,15 @@ final class ForwardMessage extends WritingTool
         $folder = $this->string($arguments, 'folder', 'INBOX');
         $uid = $this->requiredInt($arguments, 'uid');
         $body = is_string($arguments['body'] ?? null) ? $arguments['body'] : '';
+        $attachments = $this->attachments($arguments);
         $message = $this->outbox->forward(
             $folder,
             $uid,
             $this->addresses($arguments, 'to', true),
             $body,
             $this->addresses($arguments, 'cc'),
-        );
+            $this->bool($arguments, 'include_attachments', true),
+        )->withAttachments($attachments);
 
         return $this->deliver($message, $arguments, 'forward_message', ['forwarded' => ['folder' => $folder, 'uid' => $uid]]);
     }

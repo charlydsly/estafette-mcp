@@ -21,8 +21,17 @@ final class BodyStructureTest extends TestCase
         $structure = $tokens[2][3];
 
         self::assertSame([
-            ['filename' => 'logo.png', 'content_type' => 'image/png', 'size' => 3000, 'inline' => true],
-            ['filename' => 'devis été.pdf', 'content_type' => 'application/pdf', 'size' => 900000, 'inline' => false],
+            ['part' => '2', 'filename' => 'logo.png', 'content_type' => 'image/png', 'size' => 3000, 'inline' => true],
+            ['part' => '3', 'filename' => 'devis été.pdf', 'content_type' => 'application/pdf', 'size' => 900000, 'inline' => false],
         ], BodyStructure::attachments($structure));
+        self::assertSame('base64', BodyStructure::find($structure, '3')['encoding']);
+        self::assertNull(BodyStructure::find($structure, '1.1'));
+    }
+
+    public function testSinglePartAttachmentIsPartOne(): void
+    {
+        $tokens = (new ResponseParser())->parse('1 FETCH (UID 1 BODYSTRUCTURE ("APPLICATION" "PDF" ("NAME" "a.pdf") NIL NIL "BASE64" 400 NIL NIL NIL NIL))' . "\r\n");
+
+        self::assertSame('1', BodyStructure::attachments($tokens[2][3])[0]['part']);
     }
 }

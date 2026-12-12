@@ -15,6 +15,9 @@ final class Outbox
 {
     private const MAX_RECIPIENTS = 50;
     private const MAX_FORWARD_BYTES = 15_000_000;
+    /** Attachments of one email: most mail servers refuse messages above 20 to 25 MB once encoded. */
+    public const MAX_ATTACHMENTS = 20;
+    public const MAX_ATTACHMENT_BYTES = 15_000_000;
 
     /**
      * @param list<string> $ownAddresses addresses of the mailbox owner (left out of reply-all)
@@ -85,7 +88,7 @@ final class Outbox
      * A reply to an existing message, with threading headers and the
      * original text quoted below.
      */
-    public function reply(string $folder, int $uid, string $markdown, bool $replyAll = false, array $extraCc = []): Outgoing
+    public function reply(string $folder, int $uid, string $markdown, bool $replyAll = false, array $extraCc = [], bool $withAttachments = false): Outgoing
     {
         $original = $this->mailbox->getMessage($folder, $uid, 50_000);
         $replyTo = $original['reply_to'] !== [] ? $original['reply_to'] : array_filter([$original['from']]);
@@ -120,6 +123,7 @@ final class Outbox
             inReplyTo: $original['message_id'],
             references: array_values(array_unique($references)),
             quoted: ['header' => $this->attribution($original), 'text' => self::stripMarkers($original['body']['text'])],
+            attachments: $withAttachments && $original['attachments'] !== [] ? $this->originalAttachments($folder, $uid) : [],
         );
     }
 
@@ -130,21 +134,10 @@ final class Outbox
      * @param list<string> $to
      * @param list<string> $cc
      */
-    public function forward(string $folder, int $uid, array $to, string $markdown, array $cc = []): Outgoing
+    public function forward(string $folder, int $uid, array $to, string $markdown, array $cc = [], bool $withAttachments = true): Outgoing
     {
         $original = $this->mailbox->getMessage($folder, $uid, 50_000);
-        $attachments = [];
-        if ($original['attachments'] !== []) {
-            $raw = $this->mailbox->rawMessage($folder, $uid, self::MAX_FORWARD_BYTES);
-            $parsed = Message::from($raw, false);
-            foreach ($parsed->getAllAttachmentParts() as $i => $part) {
-                $attachments[] = [
-                    'filename' => $part->getFilename() ?: 'attachment-' . ($i + 1),
-                    'content_type' => (string) $part->getContentType(),
-                    'data' => (string) $part->getContent(),
-                ];
-            }
-        }
+        $attachments = $withAttachments && $original['attachments'] !== [] ? $this->originalAttachments($folder, $uid) : [];
         $from = $original['from'];
         $header = sprintf(
             $this->french()
@@ -164,6 +157,27 @@ final class Outbox
             quoted: ['header' => $header, 'text' => self::stripMarkers($original['body']['text']), 'forward' => true],
             attachments: $attachments,
         );
+    }
+
+    /**
+     * The attachments of an existing message, decoded, to attach them again.
+     *
+     * @return list<array{filename: string, content_type: string, data: string}>
+     */
+    private function originalAttachments(string $folder, int $uid): array
+    {
+        $raw = $this->mailbox->rawMessage($folder, $uid, self::MAX_FORWARD_BYTES);
+        $parsed = Message::from($raw, false);
+        $attachments = [];
+        foreach ($parsed->getAllAttachmentParts() as $i => $part) {
+            $attachments[] = [
+                'filename' => $part->getFilename() ?: 'attachment-' . ($i + 1),
+                'content_type' => (string) $part->getContentType(),
+                'data' => (string) $part->getContent(),
+            ];
+        }
+
+        return $attachments;
     }
 
     /**
@@ -197,12 +211,23 @@ final class Outbox
         if (trim($message->subject) === '') {
             throw new ImapException('The subject cannot be empty.');
         }
+        if (count($message->attachments) > self::MAX_ATTACHMENTS) {
+            throw new ImapException(sprintf('Too many attachments (at most %d).', self::MAX_ATTACHMENTS));
+        }
+        if ($message->attachmentBytes() > self::MAX_ATTACHMENT_BYTES) {
+            throw new ImapException(sprintf('The attachments are too large together (%d MB at most).', intdiv(self::MAX_ATTACHMENT_BYTES, 1_000_000)));
+        }
     }
 
-    /** @return array{to: list<string>, cc: list<string>, bcc: list<string>, subject: string} */
+    /** @return array<string, mixed> */
     private function summary(Outgoing $message): array
     {
-        return ['to' => $message->to, 'cc' => $message->cc, 'bcc' => $message->bcc, 'subject' => $message->subject];
+        $summary = ['to' => $message->to, 'cc' => $message->cc, 'bcc' => $message->bcc, 'subject' => $message->subject];
+        if ($message->attachments !== []) {
+            $summary['attachments'] = array_map(static fn (array $a): array => ['filename' => $a['filename'], 'size' => strlen($a['data'])], $message->attachments);
+        }
+
+        return $summary;
     }
 
     /** @param array<string, mixed> $original */

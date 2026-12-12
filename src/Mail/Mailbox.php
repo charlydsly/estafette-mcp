@@ -139,7 +139,7 @@ final class Mailbox
             $name = $this->resolve($imap, $folder);
             $imap->select($name);
             $limit = $this->settings->maxFetchBytes;
-            $data = $imap->fetch([$uid], sprintf('(UID FLAGS INTERNALDATE RFC822.SIZE BODY.PEEK[]<0.%d>)', $limit));
+            $data = $imap->fetch([$uid], sprintf('(UID FLAGS INTERNALDATE RFC822.SIZE BODYSTRUCTURE BODY.PEEK[]<0.%d>)', $limit));
             if (!isset($data[$uid])) {
                 throw new ImapException(sprintf('No message with UID %d in folder "%s".', $uid, $name));
             }
@@ -152,21 +152,15 @@ final class Mailbox
             $headers = MessageParser::headers($message);
             $body = MessageParser::body($message);
             [$text, $cut] = Text::limit($body['text'], $maxChars ?? $this->settings->defaultBodyChars);
-            $attachments = MessageParser::attachments($message);
-            $attachmentsComplete = !$partial;
-            if ($partial) {
-                // Attachments beyond the fetch limit: list them from the structure instead.
-                try {
-                    $structure = $imap->fetch([$uid], '(UID BODYSTRUCTURE)')[$uid]['BODYSTRUCTURE'] ?? null;
-                    if (is_array($structure)) {
-                        $attachments = BodyStructure::attachments($structure);
-                        $attachmentsComplete = true;
-                    }
-                } catch (ConnectionException $e) {
-                    throw $e;
-                } catch (\Throwable) {
-                    // Keep the partial list.
-                }
+            // The structure lists every attachment with its part number, even
+            // beyond the fetch limit; the parsed message is the fallback.
+            $structure = $item['BODYSTRUCTURE'] ?? null;
+            if (is_array($structure)) {
+                $attachments = BodyStructure::attachments($structure);
+                $attachmentsComplete = true;
+            } else {
+                $attachments = MessageParser::attachments($message);
+                $attachmentsComplete = !$partial;
             }
 
             return [
@@ -200,7 +194,7 @@ final class Mailbox
         return $this->run(function (ImapClient $imap) use ($folder, $uid, $limit): array {
             $name = $this->resolve($imap, $folder);
             $imap->select($name);
-            $start = $this->summaries($imap, $name, [$uid]);
+            $start = $this->summaries($imap, $name, [$uid], true);
             if ($start === []) {
                 throw new ImapException(sprintf('No message with UID %d in folder "%s".', $uid, $name));
             }
@@ -236,7 +230,7 @@ final class Mailbox
             foreach ($folders as $searchFolder) {
                 $imap->select($searchFolder);
                 $uids = $imap->search($query->keys(), $query->needsUtf8());
-                foreach ($this->summaries($imap, $searchFolder, array_slice(array_reverse($uids), 0, $limit)) as $summary) {
+                foreach ($this->summaries($imap, $searchFolder, array_slice(array_reverse($uids), 0, $limit), true) as $summary) {
                     $key = $summary['message_id'] ?? ($searchFolder . '#' . $summary['uid']);
                     $byId[$key] ??= $summary;
                 }
@@ -410,6 +404,49 @@ final class Mailbox
     public function hasRole(string $role): bool
     {
         return $this->run(fn (ImapClient $imap): bool => $this->roleFolder($imap, $role) !== null);
+    }
+
+    /**
+     * One attachment, decoded, fetched alone by its part number.
+     *
+     * @return array{part: string, filename: string, content_type: string, size: int, inline: bool, charset: ?string, data: string}
+     * @throws ImapException when the part is unknown or larger than $maxBytes
+     */
+    public function attachment(string $folder, int $uid, string $part, int $maxBytes): array
+    {
+        if (!preg_match('/^[1-9][0-9]{0,3}(\.[1-9][0-9]{0,3}){0,9}$/', $part)) {
+            throw new ImapException(sprintf('"%s" is not a valid part number: use the "part" value listed by get_message.', $part));
+        }
+
+        return $this->run(function (ImapClient $imap) use ($folder, $uid, $part, $maxBytes): array {
+            $name = $this->resolve($imap, $folder);
+            $imap->select($name);
+            $structure = $imap->fetch([$uid], '(UID BODYSTRUCTURE)')[$uid]['BODYSTRUCTURE'] ?? null;
+            if (!is_array($structure)) {
+                throw new ImapException(sprintf('No message with UID %d in folder "%s".', $uid, $name));
+            }
+            $found = BodyStructure::find($structure, $part);
+            if ($found === null) {
+                throw new ImapException(sprintf('Message %d has no attachment with part "%s": use the "part" value listed by get_message.', $uid, $part));
+            }
+            if ($found['size'] > $maxBytes) {
+                throw new ImapException(sprintf('This attachment is too large (%s, limit %s).', self::megabytes($found['size']), self::megabytes($maxBytes)));
+            }
+            $encoded = (string) ($this->section($imap->fetch([$uid], sprintf('(UID BODY.PEEK[%s])', $part))[$uid] ?? [], 'BODY[') ?? '');
+            $data = match ($found['encoding']) {
+                'base64' => (string) base64_decode(preg_replace('/[^A-Za-z0-9+\/=]/', '', $encoded) ?? '', false),
+                'quoted-printable' => quoted_printable_decode($encoded),
+                default => $encoded,
+            };
+            unset($found['encoding'], $found['encoded_size']);
+
+            return $found + ['data' => $data];
+        });
+    }
+
+    private static function megabytes(int $bytes): string
+    {
+        return $bytes < 1_000_000 ? sprintf('%d KB', max(1, intdiv($bytes, 1000))) : sprintf('%.1f MB', $bytes / 1_000_000);
     }
 
     /**
@@ -595,12 +632,12 @@ final class Mailbox
      * @param list<int> $uids
      * @return list<array<string, mixed>> in the order of $uids
      */
-    private function summaries(ImapClient $imap, string $folder, array $uids): array
+    private function summaries(ImapClient $imap, string $folder, array $uids, bool $withAttachments = false): array
     {
         if ($uids === []) {
             return [];
         }
-        $data = $imap->fetch($uids, '(UID FLAGS INTERNALDATE RFC822.SIZE BODY.PEEK[HEADER.FIELDS (' . self::SUMMARY_HEADERS . ')])');
+        $data = $imap->fetch($uids, '(UID FLAGS INTERNALDATE RFC822.SIZE ' . ($withAttachments ? 'BODYSTRUCTURE ' : '') . 'BODY.PEEK[HEADER.FIELDS (' . self::SUMMARY_HEADERS . ')])');
         $out = [];
         foreach ($uids as $uid) {
             if (!isset($data[$uid])) {
@@ -617,6 +654,11 @@ final class Mailbox
                 'size' => (int) ($item['RFC822.SIZE'] ?? 0),
                 'has_attachments' => stripos((string) $headers['content_type'], 'multipart/mixed') === 0,
             ];
+            if ($withAttachments && is_array($item['BODYSTRUCTURE'] ?? null)) {
+                $attachments = BodyStructure::attachments($item['BODYSTRUCTURE']);
+                $out[array_key_last($out)]['has_attachments'] = $attachments !== [];
+                $out[array_key_last($out)]['attachments'] = $attachments;
+            }
         }
 
         return $out;

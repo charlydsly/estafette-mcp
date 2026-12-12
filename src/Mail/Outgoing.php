@@ -31,6 +31,26 @@ final class Outgoing
     ) {
     }
 
+    /**
+     * The same message with more attachments.
+     *
+     * @param list<array{filename: string, content_type: string, data: string}> $attachments
+     */
+    public function withAttachments(array $attachments): self
+    {
+        if ($attachments === []) {
+            return $this;
+        }
+
+        return new self($this->to, $this->subject, $this->markdown, $this->cc, $this->bcc, $this->inReplyTo, $this->references, $this->quoted, [...$this->attachments, ...$attachments]);
+    }
+
+    /** Total size of the attachments, in bytes. */
+    public function attachmentBytes(): int
+    {
+        return array_sum(array_map(static fn (array $a): int => strlen($a['data']), $this->attachments));
+    }
+
     /** @return list<string> */
     public function allRecipients(): array
     {

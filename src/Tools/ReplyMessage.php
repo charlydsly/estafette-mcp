@@ -31,6 +31,8 @@ final class ReplyMessage extends WritingTool
                 'body' => self::bodyProperty(),
                 'reply_all' => ['type' => 'boolean', 'default' => false, 'description' => 'Also reply to the other recipients.'],
                 'cc' => self::addressesProperty('Extra copy recipients.'),
+                'include_original_attachments' => ['type' => 'boolean', 'default' => false, 'description' => 'Attach the original message\'s files again (replies usually leave them out).'],
+                'attachments' => self::attachmentsProperty(),
             ] + $this->modeProperties(),
             'required' => ['uid', 'body'],
             'additionalProperties' => false,
@@ -41,13 +43,15 @@ final class ReplyMessage extends WritingTool
     {
         $folder = $this->string($arguments, 'folder', 'INBOX');
         $uid = $this->requiredInt($arguments, 'uid');
+        $attachments = $this->attachments($arguments);
         $message = $this->outbox->reply(
             $folder,
             $uid,
             $this->body($arguments),
             $this->bool($arguments, 'reply_all'),
             $this->addresses($arguments, 'cc'),
-        );
+            $this->bool($arguments, 'include_original_attachments'),
+        )->withAttachments($attachments);
 
         return $this->deliver($message, $arguments, 'reply_message', ['in_reply_to' => ['folder' => $folder, 'uid' => $uid]]);
     }

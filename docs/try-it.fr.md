@@ -89,8 +89,9 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | `list_folders` | Dossiers, rôle détecté (inbox, sent, drafts, trash, junk, archive), nombre de messages et de non lus |
 | `list_messages` | Messages les plus récents d'un dossier, avec pagination (`before_uid`) et filtre non lus |
 | `search_messages` | Recherche côté serveur : expéditeur, destinataire, objet, texte, dates, non lus, suivis |
-| `get_message` | En-têtes, texte lisible (le HTML est converti), liste des pièces jointes |
-| `get_thread` | Toute la conversation, retrouvée dans le dossier, la Réception et les Envoyés |
+| `get_message` | En-têtes, texte lisible (le HTML est converti), liste des pièces jointes (chacune avec son numéro `part`) |
+| `get_thread` | Toute la conversation, retrouvée dans le dossier, la Réception et les Envoyés, avec les pièces jointes de chaque message |
+| `get_attachment` | Lire une pièce jointe : texte, CSV, HTML, PDF, Word (.docx) et .odt en texte, images montrées à l'agent, fichier brut sur demande (2 Mo max) |
 | `mark_messages` | Marquer lu, non lu, suivi ou non suivi (jusqu'à 100 messages à la fois) |
 | `move_messages` | Déplacer vers un autre dossier (UID MOVE, sans jamais toucher aux autres messages) |
 | `create_folder` | Créer un dossier, en respectant l'organisation du serveur (`INBOX.Prospects` chez cPanel) |
@@ -98,7 +99,9 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | `save_draft` | Rédiger un nouveau mail et le ranger dans les Brouillons |
 | `send_message` | Écrire un nouveau mail : brouillon par défaut, envoi si l'envoi direct est activé |
 | `reply_message` | Répondre (ou répondre à tous) dans la même conversation, original cité dessous |
-| `forward_message` | Transférer avec les pièces jointes d'origine |
+| `forward_message` | Transférer avec les pièces jointes d'origine (ou sans), plus d'autres fichiers |
+
+Les outils d'écriture acceptent `attachments` : un fichier venant d'un mail de la boîte (`from_message` avec `uid` et `part`, rien ne passe par l'agent) ou un fichier créé par l'agent (`filename` et `content_base64`). Jusqu'à 20 fichiers et 15 Mo par mail. `reply_message` peut rejoindre les fichiers d'origine avec `include_original_attachments`.
 
 L'agent écrit le corps en Markdown (gras, listes, liens) : Estafette le convertit en HTML propre et en texte brut, puis ajoute la signature.
 
