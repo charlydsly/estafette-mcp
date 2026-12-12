@@ -8,7 +8,7 @@ Ce guide s'adresse aux personnes qui ne codent pas. Comptez environ 15 minutes. 
 - l'accès au panneau de votre hébergement (cPanel, Plesk ou celui de votre hébergeur) ;
 - un domaine ou un sous-domaine disponible, par exemple `estafette.example.com`.
 
-Estafette fonctionne avec les boîtes hébergées chez un hébergeur web ou sur votre propre serveur mail. Gmail et Microsoft 365 ne sont pas pris en charge : utilisez leurs connecteurs officiels.
+Estafette fonctionne avec les boîtes hébergées chez un hébergeur web ou sur votre propre serveur mail. Orange, Free, SFR, La Poste, iCloud, Yahoo, GMX et Gmail marchent aussi : voir [Ma boîte mail](mailboxes.fr.md) pour ce qu'il faut à chacun. Outlook.com et Microsoft 365 ne sont pas encore pris en charge : utilisez leurs connecteurs officiels. Pas d'hébergement ? Voir [Héberger Estafette gratuitement](free-hosting.fr.md).
 
 ## Quel chemin suivre ?
 

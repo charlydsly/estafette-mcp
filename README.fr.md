@@ -71,7 +71,7 @@ Tout se modifie ensuite dans la page des réglages : niveau d'accès, signature,
 | **Agents** : ChatGPT, Claude | Testés |
 | **Agents** : Le Chat, Grok et autres clients MCP | Ouverts aux bêta-testeurs |
 
-Gmail et Microsoft 365 sont hors périmètre : des connecteurs officiels existent déjà.
+Les boîtes des fournisseurs d'accès (Orange, Free, SFR, La Poste…), iCloud, Yahoo et GMX marchent aussi : voir [Ma boîte mail](docs/mailboxes.fr.md). Outlook.com et Microsoft 365 sont hors périmètre pour l'instant : des connecteurs officiels existent. Pas d'hébergement ? Voir [Héberger Estafette gratuitement](docs/free-hosting.fr.md).
 
 Vous avez testé Estafette chez un autre hébergeur ou avec un autre agent ? [Dites-le-nous](CONTRIBUTING.md), le tableau se remplit à partir d'installations réelles.
 
