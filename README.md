@@ -27,7 +27,7 @@ Anyone with an email address hosted by a web host (cPanel, Plesk, OVH, Infomania
 | | Status |
 |---|---|
 | **Hosting**: shared hosting (cPanel, Plesk), VPS, cloud, local machine | Shared hosting and VPS validated first, others through beta testers |
-| **Mail servers**: any standard IMAP/SMTP server over TLS | Tested on one shared host (cPanel), others through beta testers |
+| **Mail servers**: any standard IMAP/SMTP server over TLS | Tested on a shared host (cPanel) and a VPS (Zimbra), others through beta testers |
 | **Agents**: ChatGPT, Claude | Tested for v1 |
 | **Agents**: Le Chat, Grok, Muse and other MCP clients | Open to beta testers |
 

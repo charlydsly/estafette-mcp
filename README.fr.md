@@ -27,7 +27,7 @@ Toute personne dont l'adresse mail est hébergée chez un hébergeur web (cPanel
 | | Statut |
 |---|---|
 | **Hébergement** : mutualisé (cPanel, Plesk), VPS, cloud, machine locale | Mutualisé et VPS validés en premier, les autres via les bêta-testeurs |
-| **Serveurs mail** : tout serveur IMAP/SMTP standard avec TLS | Testé sur un mutualisé (cPanel), les autres via les bêta-testeurs |
+| **Serveurs mail** : tout serveur IMAP/SMTP standard avec TLS | Testé sur un mutualisé (cPanel) et un VPS (Zimbra), les autres via les bêta-testeurs |
 | **Agents** : ChatGPT, Claude | Testés pour la v1 |
 | **Agents** : Le Chat, Grok, Muse et autres clients MCP | Ouverts aux bêta-testeurs |
 
