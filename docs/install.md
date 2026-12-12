@@ -8,7 +8,7 @@ This guide is for people who do not code. It takes about 15 minutes. You need:
 - access to your hosting control panel (cPanel, Plesk or your host's own panel);
 - a domain or subdomain you can use, for example `estafette.example.com`.
 
-Estafette works with mailboxes hosted by a web host or on your own mail server. Gmail and Microsoft 365 are not supported: use their official connectors.
+Estafette works with mailboxes hosted by a web host or on your own mail server. Orange, Free, SFR, La Poste, iCloud, Yahoo, GMX and Gmail work too: see [My mailbox](mailboxes.md) for what each one needs. Outlook.com and Microsoft 365 are not supported yet: use their official connectors. No hosting? See [Hosting Estafette for free](free-hosting.md).
 
 ## Which path?
 

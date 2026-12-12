@@ -6,6 +6,7 @@ namespace Estafette\Setup;
 
 use Estafette\Http\Request;
 use Estafette\Http\Response;
+use Estafette\Imap\ConnectionException;
 use Estafette\Imap\ImapClient;
 use Estafette\Imap\ImapException;
 use Estafette\OAuth\OwnerPassword;
@@ -36,16 +37,22 @@ final class Installer
 
     private MailDiscovery $discovery;
 
+    /** @var \Closure(): array<int, bool> */
+    private \Closure $outbound;
+
     /**
      * @param \Closure(string, int, string, string, string): void|null $imapTest host, port, encryption, user, password; throws ImapException
+     * @param \Closure(): array<int, bool>|null $outbound whether the hosting lets connections out on the mail ports (993, 465, 587)
      */
     public function __construct(
         private readonly string $configPath,
         private readonly string $storagePath,
         ?\Closure $imapTest = null,
         ?MailDiscovery $discovery = null,
+        ?\Closure $outbound = null,
     ) {
         $this->discovery = $discovery ?? new MailDiscovery();
+        $this->outbound = $outbound ?? self::outboundPorts(...);
         $this->imapTest = $imapTest ?? static function (string $host, int $port, string $encryption, string $user, string $password): void {
             $client = ImapClient::connect($host, $port, $encryption, true, 20);
             $client->login($user, $password);
@@ -202,11 +209,16 @@ final class Installer
         $encryption = $values['encryption'];
         $username = $values['username'] !== '' ? $values['username'] : null;
         $smtp = null;
+        $provider = Providers::find($values['email']);
+        if ($provider !== null && $provider['imap'] === null) {
+            // Outlook.com, Proton, Tuta: no password login is possible, say so before trying.
+            return ['error' => 'unsupported_' . $provider['hint'], 'field' => 'email'];
+        }
         if ($host === '') {
             // Find the servers the way mail apps do; nothing is sent to them but a greeting.
             $found = $this->discovery->discover($values['email']);
             if ($found === null) {
-                return ['error' => 'not_found', 'field' => 'host'];
+                return $this->blockedPorts() ?? ['error' => 'not_found', 'field' => 'host'];
             }
             $host = $found['imap']['host'];
             $port = $found['imap']['port'];
@@ -217,10 +229,14 @@ final class Installer
         $username ??= $values['email'];
         try {
             ($this->imapTest)($host, $port, $encryption, $username, $password);
+        } catch (ConnectionException $e) {
+            // Not a password problem: the server could not be reached at all.
+            return $this->blockedPorts() ?? ['error' => 'connect_failed', 'field' => 'host', 'detail' => $e->getMessage()];
         } catch (ImapException $e) {
             $this->recordFailure();
+            $hint = $provider['hint'] ?? null;
 
-            return ['error' => 'imap_failed', 'field' => 'mailbox_password', 'detail' => $e->getMessage()];
+            return ['error' => $hint === null ? 'imap_failed' : 'imap_failed_' . $hint, 'field' => 'mailbox_password', 'detail' => $e->getMessage()];
         }
         if ($values['smtp_host'] !== '') {
             $smtpPort = (int) $values['smtp_port'];
@@ -231,6 +247,47 @@ final class Installer
         }
 
         return ['host' => $host, 'port' => $port, 'encryption' => $encryption, 'username' => $username, 'smtp' => $smtp];
+    }
+
+    /**
+     * When the hosting itself blocks connections to mail servers, no address
+     * or password will ever work: say so instead of blaming them.
+     *
+     * @return array{error: string, field: string, detail: string}|null
+     */
+    private function blockedPorts(): ?array
+    {
+        $ports = ($this->outbound)();
+        if (($ports[993] ?? true) === true) {
+            return null;
+        }
+        $detail = implode(', ', array_map(static fn (int $port, bool $open): string => $port . ($open ? ' open' : ' blocked'), array_keys($ports), $ports));
+
+        return ['error' => 'ports_blocked', 'field' => 'host', 'detail' => $detail];
+    }
+
+    /**
+     * Opens a plain connection to large public mail servers on each mail
+     * port and closes it at once: nothing is sent.
+     *
+     * @return array<int, bool>
+     */
+    public static function outboundPorts(): array
+    {
+        $open = [];
+        foreach ([993 => ['imap.gmail.com', 'outlook.office365.com'], 465 => ['smtp.gmail.com', 'smtp.mail.yahoo.com'], 587 => ['smtp.gmail.com', 'smtp.office365.com']] as $port => $hosts) {
+            $open[$port] = false;
+            foreach ($hosts as $host) {
+                $socket = @stream_socket_client('tcp://' . $host . ':' . $port, $errno, $errstr, 4);
+                if ($socket !== false) {
+                    fclose($socket);
+                    $open[$port] = true;
+                    break;
+                }
+            }
+        }
+
+        return $open;
     }
 
     /**

@@ -27,6 +27,11 @@ final class InstallerTest extends TestCase
     /** @var list<string> "host:port" where an SMTP server answers */
     private array $smtpAnswering = ['smtp.example.com:465'];
 
+    /** @var array<int, bool> */
+    private array $outbound = [993 => true, 465 => true, 587 => true];
+
+    private bool $unreachable = false;
+
     protected function setUp(): void
     {
         $this->dir = sys_get_temp_dir() . '/estafette-setup-' . bin2hex(random_bytes(4));
@@ -62,11 +67,14 @@ final class InstallerTest extends TestCase
         );
 
         return new Installer($this->config, $this->storage, function (string $host, int $port, string $enc, string $user, string $password): void {
+            if ($this->unreachable) {
+                throw new \Estafette\Imap\ConnectionException('Could not connect.');
+            }
             $this->logins[] = [$host, $port, $enc, $user, $password];
             if (!$this->imapAccepts) {
                 throw new ImapException('NO [AUTHENTICATIONFAILED] Authentication failed.');
             }
-        }, $discovery);
+        }, $discovery, fn (): array => $this->outbound);
     }
 
     /** @param array<string, string> $form */
@@ -318,5 +326,52 @@ final class InstallerTest extends TestCase
         self::assertSame(400, $refused->status);
         self::assertStringContainsString('"servers":true', $refused->body);
         self::assertFileDoesNotExist($this->config);
+    }
+
+    public function testUsesTheServersOfAKnownProvider(): void
+    {
+        $this->answering = ['imap.orange.fr'];
+        $done = $this->post(['email' => 'camille@orange.fr']);
+        self::assertSame(200, $done->status);
+        self::assertSame([['imap.orange.fr', 993, 'ssl', 'camille@orange.fr', 'mailbox secret']], $this->logins);
+        $config = Config::load($this->config);
+        self::assertSame('smtp.orange.fr', $config->smtpHost());
+        self::assertSame(465, $config->smtpPort());
+    }
+
+    public function testExplainsTheAppPasswordOfAKnownProvider(): void
+    {
+        $this->answering = ['imap.mail.me.com'];
+        $this->imapAccepts = false;
+        $page = $this->post(['email' => 'camille@icloud.com']);
+        self::assertSame(400, $page->status);
+        self::assertStringContainsString('app password', $page->body);
+    }
+
+    public function testSaysWhenAMailboxCannotBeOpened(): void
+    {
+        $page = $this->post(['email' => 'camille@hotmail.fr']);
+        self::assertSame(400, $page->status);
+        self::assertStringContainsString('official Claude and ChatGPT connectors', $page->body);
+        self::assertSame([], $this->logins);
+    }
+
+    public function testBlamesTheHostingWhenMailPortsAreBlocked(): void
+    {
+        $this->answering = [];
+        $this->outbound = [993 => false, 465 => false, 587 => true];
+        $page = $this->post([]);
+        self::assertSame(400, $page->status);
+        self::assertStringContainsString('Your hosting blocks connections', $page->body);
+        self::assertStringContainsString('993 blocked, 465 blocked, 587 open', $page->body);
+    }
+
+    public function testTellsAnUnreachableServerFromAWrongPassword(): void
+    {
+        $this->unreachable = true;
+        $page = $this->post(['host' => 'mail.example.com']);
+        self::assertSame(400, $page->status);
+        self::assertStringContainsString('does not answer', $page->body);
+        self::assertStringNotContainsString('refused', $page->body);
     }
 }

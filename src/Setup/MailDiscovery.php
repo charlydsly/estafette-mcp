@@ -9,6 +9,7 @@ use Estafette\Http\PublicHost;
 /**
  * Finds the IMAP and SMTP servers of an email address, the way mail apps do:
  *
+ * 0. the servers of well-known providers (Providers);
  * 1. the autoconfig document many hosts publish (cPanel, Plesk, Thunderbird
  *    format) at autoconfig.<domain> or <domain>/.well-known/autoconfig;
  * 2. DNS SRV records (RFC 6186, RFC 8314);
@@ -117,6 +118,11 @@ final class MailDiscovery
     public function candidates(string $email, string $domain): array
     {
         $out = [];
+        // Well-known providers first: most publish no autoconfig document.
+        $known = Providers::find($domain);
+        if ($known !== null && $known['imap'] !== null) {
+            $out[] = ['imap' => $known['imap'], 'smtp' => $known['smtp'], 'username' => null, 'source' => 'provider'];
+        }
         foreach ([
             'https://autoconfig.' . $domain . '/mail/config-v1.1.xml?emailaddress=' . rawurlencode($email),
             'https://' . $domain . '/.well-known/autoconfig/mail/config-v1.1.xml?emailaddress=' . rawurlencode($email),

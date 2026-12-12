@@ -72,7 +72,7 @@ Everything can be changed later in the settings page: access level, signature, c
 | **Agents**: ChatGPT, Claude | Tested |
 | **Agents**: Le Chat, Grok and other MCP clients | Open to beta testers |
 
-Gmail and Microsoft 365 are out of scope: official connectors already exist for them.
+Internet provider mailboxes (Orange, Free, SFR, La Poste…), iCloud, Yahoo and GMX work too: see [My mailbox](docs/mailboxes.md). Outlook.com and Microsoft 365 are out of scope for now: official connectors exist for them. No hosting? See [Hosting Estafette for free](docs/free-hosting.md).
 
 The details, installation by installation, are in [Tested with](docs/tested-with.md).
 
