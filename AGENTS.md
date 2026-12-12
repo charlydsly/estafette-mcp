@@ -103,4 +103,4 @@ Before sending, remove everything personal or identifying: passwords, tokens, se
 
 ### Updating, starting over
 
-To update, download the new release and replace every file except `config.php` and `storage/`, then run `php bin/estafette check`. To start over, the user deletes `config.php` and `storage/` (ask before doing it yourself), then opens `/setup` again.
+To update a zip installation, the simplest is the **Updates** section of `/settings` (the user clicks; it checks the SHA-256, keeps a backup and rolls back on failure). By hand: download the new release and replace every file except `config.php` and `storage/`, then run `php bin/estafette check`. To start over, the user deletes `config.php` and `storage/` (ask before doing it yourself), then opens `/setup` again.

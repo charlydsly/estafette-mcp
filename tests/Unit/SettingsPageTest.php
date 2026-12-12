@@ -11,6 +11,8 @@ use Estafette\Http\Response;
 use Estafette\Imap\ImapException;
 use Estafette\Settings\SettingsPage;
 use Estafette\Setup\ConfigWriter;
+use Estafette\Update\ReleaseChecker;
+use Estafette\Update\Updater;
 use PHPUnit\Framework\TestCase;
 
 final class SettingsPageTest extends TestCase
@@ -19,6 +21,8 @@ final class SettingsPageTest extends TestCase
     private string $dir;
     private string $configPath;
     private bool $imapAccepts = true;
+    /** @var list<array<string, mixed>> releases GitHub answers with */
+    private array $releases = [];
 
     protected function setUp(): void
     {
@@ -36,8 +40,12 @@ final class SettingsPageTest extends TestCase
 
     protected function tearDown(): void
     {
+        foreach (array_merge(glob($this->dir . '/storage/update/*') ?: [], glob($this->dir . '/storage/update/.htaccess') ?: []) as $file) {
+            is_dir($file) ? @rmdir($file) : unlink($file);
+        }
+        @rmdir($this->dir . '/storage/update');
         foreach (glob($this->dir . '/storage/*') ?: [] as $file) {
-            unlink($file);
+            is_dir($file) ? @rmdir($file) : unlink($file);
         }
         @rmdir($this->dir . '/storage');
         @unlink($this->configPath);
@@ -56,7 +64,10 @@ final class SettingsPageTest extends TestCase
             if (!$this->imapAccepts) {
                 throw new ImapException('NO');
             }
-        });
+        }, new ReleaseChecker(Application::VERSION, $this->dir . '/storage', fn (): array => ['status' => 200, 'body' => (string) json_encode($this->releases)]),
+            new Updater($this->dir . '/code', $this->dir . '/storage', Application::VERSION, static function (): void {
+                throw new \Estafette\Update\UpdateException('download');
+            }));
 
         return $page->handle(new Request($method, '/settings', $cookie !== null ? ['Cookie' => $cookie] : [], $query, $form, '', '198.51.100.4'));
     }
@@ -89,6 +100,29 @@ final class SettingsPageTest extends TestCase
         $settings = $this->request('GET', [], $cookie);
         self::assertStringContainsString('Connected agents', $settings->body);
         self::assertStringContainsString('https://estafette.example.com/mcp', $settings->body);
+    }
+
+    public function testAnnouncesANewerVersionAndReportsAFailedUpdate(): void
+    {
+        $cookie = $this->login();
+        $settings = $this->request('GET', [], $cookie)->body;
+        self::assertStringContainsString('Estafette is up to date.', $settings);
+        self::assertStringContainsString(Application::VERSION, $settings);
+
+        $this->releases = [['tag_name' => 'v99.0.0-alpha', 'prerelease' => true, 'draft' => false, 'html_url' => 'https://github.com/charlydsly/estafette-mcp/releases/tag/v99.0.0-alpha',
+            'assets' => [['name' => 'estafette-99.0.0-alpha.zip', 'digest' => 'sha256:' . str_repeat('b', 64),
+                'browser_download_url' => 'https://github.com/charlydsly/estafette-mcp/releases/download/v99.0.0-alpha/estafette-99.0.0-alpha.zip']]]];
+        @mkdir($this->dir . '/code', 0700);
+        $token = $this->token($cookie);
+        self::assertSame(302, $this->request('POST', ['action' => 'update_check', 'token' => $token], $cookie)->status);
+        $settings = $this->request('GET', [], $cookie)->body;
+        self::assertStringContainsString('Version 99.0.0-alpha is available.', $settings);
+        self::assertStringContainsString('Install version 99.0.0-alpha', $settings);
+
+        $failed = $this->request('POST', ['action' => 'update', 'token' => $token], $cookie);
+        self::assertSame(400, $failed->status);
+        self::assertStringContainsString('could not be downloaded. Nothing was changed.', $failed->body);
+        @rmdir($this->dir . '/code');
     }
 
     public function testSavesTheAccessLevelAndTheMailboxPassword(): void

@@ -13,6 +13,10 @@ use Estafette\Imap\ImapException;
 use Estafette\OAuth\OwnerPassword;
 use Estafette\Setup\ConfigWriter;
 use Estafette\Setup\Installer;
+use Estafette\Update\Http;
+use Estafette\Update\ReleaseChecker;
+use Estafette\Update\UpdateException;
+use Estafette\Update\Updater;
 use Estafette\Ui\Guide;
 use Estafette\Ui\Html;
 use Estafette\Ui\Lang;
@@ -20,7 +24,7 @@ use Estafette\Ui\Lang;
 /**
  * The settings page (/settings), for people without a terminal: agents
  * connected, access level, name and signature, mailbox password, Estafette
- * password, alerts.
+ * password, alerts, updates.
  *
  * Protected by the Estafette password (same rate limit as the consent
  * page). A forgotten password is reset by creating the file
@@ -44,6 +48,8 @@ final class SettingsPage
         private readonly Application $app,
         private readonly string $configPath,
         ?\Closure $imapTest = null,
+        private ?ReleaseChecker $releases = null,
+        private ?Updater $updater = null,
     ) {
         $this->imapTest = $imapTest ?? static function (string $host, int $port, string $encryption, string $user, string $password): void {
             $client = ImapClient::connect($host, $port, $encryption, true, 20);
@@ -109,6 +115,9 @@ final class SettingsPage
             'mailbox' => $this->saveMailbox($lang, $request),
             'owner' => $this->saveOwner($lang, $request),
             'revoke' => $this->revoke($request),
+            'update_check' => $this->checkUpdates(),
+            'update' => $this->update($lang, $request),
+            'update_restore' => $this->restore($lang, $request),
             default => $this->settingsPage($lang, $request),
         };
     }
@@ -229,6 +238,114 @@ final class SettingsPage
         }
 
         return Response::redirect('settings?saved=agents');
+    }
+
+    // Updates ------------------------------------------------------------------
+
+    private function checkUpdates(): Response
+    {
+        if ($this->updatesChecked()) {
+            $this->releases()->status(true);
+        }
+
+        return Response::redirect('settings#update');
+    }
+
+    private function update(Lang $lang, Request $request): Response
+    {
+        $newer = $this->updatesChecked() ? $this->releases()->newer($this->releases()->status()) : null;
+        try {
+            if ($newer === null) {
+                throw new UpdateException('up_to_date');
+            }
+            $this->updater()->install($newer);
+        } catch (UpdateException $e) {
+            return $this->settingsPage($lang, $request, ['_update' => $e->reason]);
+        }
+
+        // The next page is served by the new code.
+        return Response::redirect('settings?saved=updated#update');
+    }
+
+    private function restore(Lang $lang, Request $request): Response
+    {
+        try {
+            $this->updater()->restore();
+        } catch (UpdateException $e) {
+            return $this->settingsPage($lang, $request, ['_update' => $e->reason]);
+        }
+
+        return Response::redirect('settings?saved=restored#update');
+    }
+
+    private function updatesChecked(): bool
+    {
+        return $this->app->config()->get('updates.check', true) !== false;
+    }
+
+    private function releases(): ReleaseChecker
+    {
+        return $this->releases ??= new ReleaseChecker(Application::VERSION, $this->app->storagePath());
+    }
+
+    private function updater(): Updater
+    {
+        $health = $this->app->publicUrl() . '/.well-known/oauth-protected-resource';
+
+        return $this->updater ??= new Updater(dirname(__DIR__, 2), $this->app->storagePath(), Application::VERSION, null, null,
+            static function () use ($health): ?int {
+                try {
+                    return Http::get($health, 15, 100_000)['status'] ?: null;
+                } catch (UpdateException) {
+                    return null;
+                }
+            });
+    }
+
+    /** The updates section: installed version, newer one, how to install it. */
+    private function updateSection(Lang $lang, string $token, ?string $error, ?string $saved, ?array $newer, ?array $status): string
+    {
+        $e = Html::e(...);
+        $button = static fn (string $action, string $label, string $kind): string => '<form method="post" action="settings"><input type="hidden" name="action" value="' . $action . '">' . $token
+            . '<button type="submit" class="es-button es-button--' . $kind . '">' . Html::e($label) . '</button></form>';
+        $html = '<dl class="es-facts"><div><dt>' . $e($lang->t('settings.update_installed')) . '</dt><dd>' . $e(Application::VERSION) . '</dd></div>';
+        if ($status !== null) {
+            $html .= '<div><dt>' . $e($lang->t('settings.update_checked')) . '</dt><dd>' . $e(date('Y-m-d H:i', $status['checked_at'])) . '</dd></div>';
+        }
+        $html .= '</dl>';
+        if ($saved === 'updated' || $saved === 'restored') {
+            $html .= Html::alert('success', '<p>' . $e($lang->t('settings.update_' . $saved, ['version' => Application::VERSION])) . '</p>', null, true);
+        }
+        if ($error !== null) {
+            $html .= Html::alert('error', '<p>' . $e($lang->t('settings.update_err_' . $error)) . '</p>', null, true);
+        }
+        if ($status === null) {
+            return $html . '<p class="es-field__hint">' . $e($lang->t('settings.update_off')) . '</p>';
+        }
+        if ($status['error'] !== null && $newer === null) {
+            $html .= Html::alert('warning', '<p>' . $e($lang->t('settings.update_unreachable')) . '</p>');
+        } elseif ($newer === null) {
+            $html .= Html::alert('success', '<p>' . $e($lang->t('settings.update_none')) . '</p>');
+        } else {
+            $notes = $newer['url'] !== '' ? ' <a href="' . $e($newer['url']) . '" target="_blank" rel="noopener">' . $e($lang->t('settings.update_notes')) . '</a>' : '';
+            $html .= Html::alert('info', '<p>' . $e($lang->t('settings.update_available', ['version' => $newer['version']])) . $notes . '</p>');
+            $blocker = $this->updater()->blocker();
+            if ($blocker === null) {
+                $html .= '<p class="es-field__hint">' . $e($lang->t('settings.update_keeps')) . '</p>'
+                    . '<div class="es-actions">' . $button('update', $lang->t('settings.update_button', ['version' => $newer['version']]), 'primary') . '</div>';
+            } else {
+                $commands = ['docker' => 'git pull && cd docker && docker compose build && docker compose up -d', 'git' => 'git pull && composer install --no-dev'];
+                $html .= '<p class="es-field__hint">' . $e($lang->t('settings.update_how_' . (isset($commands[$blocker]) ? $blocker : 'manual'))) . '</p>'
+                    . (isset($commands[$blocker]) ? Html::copyable($commands[$blocker], $lang->t('ui.copy'), $lang->t('ui.copied')) : '');
+            }
+        }
+        $html .= '<div class="es-actions">' . $button('update_check', $lang->t('settings.update_check'), 'ghost');
+        $backup = $this->updater()->backupVersion();
+        if ($backup !== null && $saved !== 'restored') {
+            $html .= $button('update_restore', $lang->t('settings.update_restore', ['version' => $backup]), 'secondary');
+        }
+
+        return $html . '</div>';
     }
 
     /** @param \Closure(array<string, mixed>): array<string, mixed> $change */
@@ -402,7 +519,7 @@ final class SettingsPage
         $form = static fn (string $action, string $inner, string $button, bool $files = false): string => '<form class="es-form es-settings__form" method="post" action="settings"' . ($files ? ' enctype="multipart/form-data"' : '') . '>'
             . '<input type="hidden" name="action" value="' . $action . '">' . $token . $inner
             . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . Html::e($button) . '</button></div></form>';
-        $icons = ['agents' => 'link', 'access' => 'shield', 'sending' => 'pen', 'mailbox' => 'mail', 'owner' => 'lock', 'alerts' => 'bell'];
+        $icons = ['agents' => 'link', 'access' => 'shield', 'sending' => 'pen', 'mailbox' => 'mail', 'owner' => 'lock', 'alerts' => 'bell', 'update' => 'server'];
         $section = static function (string $id, string $title, string $intro, string $inner) use ($e, $saved, $lang, $icons): string {
             return '<section class="es-step es-settings__section" id="' . $id . '" aria-labelledby="' . $id . '-title">'
                 . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon($icons[$id]) . '</div>'
@@ -424,6 +541,12 @@ final class SettingsPage
         $body = '<div class="es-form es-settings-panel" data-settings>' . $menu . '<h1 class="es-visually-hidden">' . $e($lang->t('settings.title')) . '</h1>';
         if (isset($errors['_general'])) {
             $body .= '<div class="es-settings__notice">' . Html::alert('error', '<p>' . $e($lang->t('settings.err_' . $errors['_general'])) . '</p>', null, true) . '</div>';
+        }
+        $status = $this->updatesChecked() ? $this->releases()->status() : null;
+        $newer = $status !== null ? $this->releases()->newer($status) : null;
+        if ($newer !== null && $saved === null && $errors === []) {
+            $body .= '<div class="es-settings__notice">' . Html::alert('info', '<p>' . $e($lang->t('settings.update_available', ['version' => $newer['version']]))
+                . ' <a href="#update">' . $e($lang->t('settings.update_see')) . '</a></p>') . '</div>';
         }
         if ($saved === 'password_reset') {
             $body .= '<div class="es-settings__notice">' . Html::alert('success', '<p>' . $e($lang->t('settings.saved_' . $saved)) . '</p>', null, true) . '</div>';
@@ -482,6 +605,10 @@ final class SettingsPage
 
         // Alerts
         $body .= $section('alerts', $lang->t('settings.title_alerts'), '', Guide::cron($lang, Installer::cronCommand(), 3, true));
+
+        // Updates
+        $body .= $section('update', $lang->t('settings.title_update'), $lang->t('settings.intro_update'),
+            $this->updateSection($lang, $token, $errors['_update'] ?? null, $saved, $newer, $status));
         $body .= '</div>';
 
         return Html::page($lang, $lang->t('settings.title'), $body, 'settings', $errors === [] ? 200 : 400, true, []);
