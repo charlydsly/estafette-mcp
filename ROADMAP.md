@@ -20,7 +20,12 @@ Each phase delivers something usable and ends with a verifiable exit criterion. 
 - **v1** is validated on one shared host and one VPS, with ChatGPT and Claude.
 - **Other hosts and agents** (Le Chat, Grok, Muse…) are covered by beta testers, who report their results in the [Tested with](docs/tested-with.md) table. See [Become a beta tester](docs/beta.md).
 
+## Later
+
+- **Easy updates**: a “new version available” notice in /settings, then an “Update” button that keeps config.php and storage/. Today you update by hand, replacing every file except those two.
+- **OAuth sign-in to mailboxes** (“Sign in with Microsoft / Google”) for Outlook.com, Hotmail and Gmail Workspace.
+
 ## Out of scope
 
-- Gmail and Microsoft 365 (official connectors exist).
+- Business Microsoft 365 (needs the administrator's consent; official connectors exist).
 - Deciding what to do with incoming email: Estafette emits events, your agent reacts.

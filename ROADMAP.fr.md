@@ -20,7 +20,12 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 - **La v1** est validée sur un mutualisé et un VPS, avec ChatGPT et Claude.
 - **Les autres hébergeurs et agents** (Le Chat, Grok, Muse…) sont couverts par des bêta-testeurs, qui remontent leurs résultats dans le tableau [Testé avec](docs/tested-with.fr.md). Voir [Devenir bêta-testeur](docs/beta.fr.md).
 
+## Plus tard
+
+- **Mises à jour faciles** : un avis « nouvelle version disponible » dans /settings, puis un bouton « Mettre à jour » qui garde config.php et storage/. Aujourd'hui, on met à jour à la main en remplaçant les fichiers sauf ces deux-là.
+- **Connexion OAuth aux boîtes** (« Se connecter avec Microsoft / Google ») pour Outlook.com, Hotmail et Gmail Workspace.
+
 ## Hors périmètre
 
-- Gmail et Microsoft 365 (des connecteurs officiels existent).
+- Microsoft 365 en entreprise (accord de l'administrateur requis ; des connecteurs officiels existent).
 - Décider quoi faire des mails reçus : Estafette émet les événements, votre agent réagit.
