@@ -14,7 +14,7 @@ body:
     attributes:
       label: Version d'Estafette
       description: Le nom de l'archive ou de la version publiée.
-      placeholder: 0.5.1-alpha
+      placeholder: 0.6.0-alpha
     validations:
       required: true
   - type: input

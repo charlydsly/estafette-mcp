@@ -14,7 +14,7 @@ body:
     attributes:
       label: Estafette version
       description: The name of the archive or the published release.
-      placeholder: 0.5.1-alpha
+      placeholder: 0.6.0-alpha
     validations:
       required: true
   - type: input
