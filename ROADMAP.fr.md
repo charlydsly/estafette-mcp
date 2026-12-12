@@ -13,7 +13,7 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 | 4 · Événements | v0.3 | MCP Events (webhook, relève, flux) ; écoute IMAP IDLE relancée par cron | Aucun mail manqué sur 7 jours |
 | 5 · Grand public | v1.0 | Assistant d'installation par type d'hébergement, documentation, installation par un agent | Installé en moins de 15 minutes par des personnes qui ne codent pas |
 
-**Où on en est (v0.5.0-alpha) :** les étapes 1 à 5 sont construites et utilisables en préversion, avec la page d'installation guidée et la page des réglages. Reste avant la v1.0 : vérifier la signature dans Gmail, Outlook et Apple Mail, une revue de sécurité par un tiers, 7 jours sans mail manqué, et des installations par des personnes qui ne codent pas.
+**Où on en est (v0.5.1-alpha) :** les étapes 1 à 5 sont construites et utilisables en préversion, avec la page d'installation guidée et la page des réglages. Validé sur un mutualisé (O2Switch, cPanel) et sur un VPS (Docker, boîte Zimbra), avec ChatGPT et Claude. Reste avant la v1.0 : vérifier la signature dans Gmail, Outlook et Apple Mail, une revue de sécurité par un tiers, 7 jours sans mail manqué, et des installations par des personnes qui ne codent pas.
 
 ## Stratégie de test
 
