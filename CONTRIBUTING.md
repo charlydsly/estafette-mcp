@@ -6,7 +6,7 @@ Estafette is in pre-release. Version 1 is being built by its maintainer; **code 
 
 What already helps:
 
-- **Beta testing**: once a preview is out, install it on your hosting and with your agent, then report the result (host, mail server, agent, what worked, what didn't) in an issue. This fills the "Tested with" table.
+- **Beta testing**: install the latest pre-release on your hosting and with your agent, then fill in a [test report](https://github.com/charlydsly/estafette-mcp/issues/new?template=test-report.yml). The [beta testing guide](docs/beta.md) explains what to try. Results fill the [Tested with](docs/tested-with.md) table.
 - **Hosting presets**: IMAP/SMTP settings and quirks of your web host.
 - **Feedback** on the roadmap and the README.
 
@@ -22,7 +22,7 @@ Estafette est en préversion. La version 1 est construite par son mainteneur ; *
 
 Ce qui aide déjà :
 
-- **Bêta-test** : dès qu'une préversion sort, installez-la sur votre hébergement et avec votre agent, puis remontez le résultat (hébergeur, serveur mail, agent, ce qui a marché ou non) dans une issue. Cela remplit le tableau « Testé avec ».
+- **Bêta-test** : installez la dernière préversion sur votre hébergement et avec votre agent, puis remplissez un [rapport de test](https://github.com/charlydsly/estafette-mcp/issues/new?template=rapport-de-test.yml). Le [guide du bêta-testeur](docs/beta.fr.md) explique quoi essayer. Les résultats remplissent le tableau [Testé avec](docs/tested-with.fr.md).
 - **Préréglages d'hébergeurs** : réglages IMAP/SMTP et particularités de votre hébergeur.
 - **Retours** sur la feuille de route et le README.
 

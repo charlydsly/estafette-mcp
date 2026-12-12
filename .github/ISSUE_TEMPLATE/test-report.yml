@@ -1,0 +1,119 @@
+name: Test report (English)
+description: Tell us how your Estafette installation went.
+title: "[Test] Host · mail server · agent"
+labels: ["beta-test"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for testing Estafette! The suggested test run is described in the [beta testing guide](https://github.com/charlydsly/estafette-mcp/blob/main/docs/beta.md).
+
+        **This report is public.** Never include a password, setup code, token, real email address or email content. A security flaw is reported [privately](https://github.com/charlydsly/estafette-mcp/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: Estafette version
+      description: The name of the archive or the published release.
+      placeholder: 0.5.1-alpha
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Web host
+      placeholder: Infomaniak, OVH, my own server…
+    validations:
+      required: true
+  - type: dropdown
+    id: hosting-type
+    attributes:
+      label: Hosting type
+      options:
+        - Shared hosting with cPanel
+        - Shared hosting with Plesk
+        - Shared hosting with the host's own panel
+        - VPS or cloud server
+        - My computer (Claude Desktop, Claude Code)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Installation method
+      options:
+        - Zip archive
+        - Docker image
+        - Installed by a coding agent (AGENTS.md)
+        - From source (git and Composer)
+    validations:
+      required: true
+  - type: input
+    id: mail-server
+    attributes:
+      label: Mail server
+      description: If you know it. Otherwise, leave it empty.
+      placeholder: cPanel, Plesk, Zimbra, Postfix and Dovecot, Mailcow…
+  - type: dropdown
+    id: agents
+    attributes:
+      label: AI agent used
+      multiple: true
+      options:
+        - ChatGPT (web or desktop)
+        - ChatGPT (phone)
+        - Claude (claude.ai or app)
+        - Claude Desktop
+        - Claude Code
+        - Le Chat (Mistral)
+        - Grok
+        - Other (tell us below)
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall result
+      options:
+        - Everything works
+        - It works, with caveats
+        - Stuck during installation
+        - Installed, but the agent does not connect
+    validations:
+      required: true
+  - type: checkboxes
+    id: worked
+    attributes:
+      label: What worked
+      description: Tick what you saw working. Leave empty what you did not try.
+      options:
+        - label: The setup page found the mailbox settings by itself
+        - label: The agent connected and was approved
+        - label: Reading and searching emails
+        - label: Sorting an email or creating a folder
+        - label: Writing a draft (it shows up in the mail app)
+        - label: The HTML signature shows up in the draft
+        - label: The agent is told when an email arrives
+  - type: input
+    id: duration
+    attributes:
+      label: Installation time
+      placeholder: about 20 minutes
+  - type: textarea
+    id: problems
+    attributes:
+      label: What did not work or made you hesitate
+      description: The step, the message shown, what you expected. A screenshot helps a lot, with addresses hidden.
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else
+      description: A quirk of your host, another agent, an idea.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: My report contains no password, token, real email address or email content.
+          required: true
+        - label: I agree that my GitHub handle may appear in the "Tested with" table.

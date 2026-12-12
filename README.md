@@ -5,6 +5,7 @@
   <a href="docs/install.md"><strong>Install</strong></a> ·
   <a href="https://github.com/charlydsly/estafette-mcp/releases">Download</a> ·
   <a href="ROADMAP.md">Roadmap</a> ·
+  <a href="docs/beta.md">Beta testing</a> ·
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
@@ -73,7 +74,9 @@ Everything can be changed later in the settings page: access level, signature, c
 
 Gmail and Microsoft 365 are out of scope: official connectors already exist for them.
 
-Tried Estafette with another host or agent? [Tell us](CONTRIBUTING.md): the table is filled in from real installations.
+The details, installation by installation, are in [Tested with](docs/tested-with.md).
+
+**Your host or agent is not listed?** [Become a beta tester](docs/beta.md): half an hour, no coding needed, and your test joins the table.
 
 ## Architecture
 
