@@ -55,13 +55,25 @@ Direct sending is capped per hour, and every action that changes the mailbox is 
 
 ## Install in three moves
 
-1. **Put Estafette on your hosting**: a zip archive to extract (no command to type), a Docker image for a VPS, or let your coding agent follow [AGENTS.md](AGENTS.md).
+1. **Put Estafette on your hosting**: a zip archive to extract (no command to type), or a Docker image for a VPS.
 2. **Open the setup page** on your server. It checks the hosting, finds your mailbox settings by itself and walks you through five short steps, in English or French. Allow about 5 minutes.
 3. **Add the MCP address to your agent** (ChatGPT, Claude…) and approve it. Done.
 
 Everything can be changed later in the settings page: access level, signature, connected agents, alerts.
 
 **→ [Step by step installation guide](docs/install.md)**
+
+### Or let your agent install it
+
+If you use Claude Code, Codex or another coding agent that can reach your server, give it this text and it does the technical part ([what it needs](docs/install.md#let-your-agent-install-it)):
+
+```text
+Install Estafette (https://github.com/charlydsly/estafette-mcp) on my server.
+Follow the repository's AGENTS.md file, section "Installing Estafette for a user".
+Never ask me for my mailbox password: I will type it myself on the setup page.
+```
+
+It stops at the setup page and gives you the link and a setup code. You finish the configuration yourself, so your passwords never go through the conversation.
 
 ## Works with
 

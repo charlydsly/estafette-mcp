@@ -2,85 +2,163 @@
 
 [Version française](install.fr.md)
 
-This guide is for people who do not code. It takes about 15 minutes. You need:
+By the end of this guide, ChatGPT, Claude or another AI agent can read your mailbox, sort it and prepare drafts for you. No coding needed. Allow about 15 minutes.
 
-- your email address and its password (the one you type in your mail app);
-- access to your hosting control panel (cPanel, Plesk or your host's own panel);
-- a domain or subdomain you can use, for example `estafette.example.com`.
+There are two ways to do it:
 
-Estafette works with mailboxes hosted by a web host or on your own mail server. Orange, Free, SFR, La Poste, iCloud, Yahoo, GMX and Gmail work too: see [My mailbox](mailboxes.md) for what each one needs. Outlook.com and Microsoft 365 are not supported yet: use their official connectors. No hosting? See [Hosting Estafette for free](free-hosting.md).
+- **[Let your agent install it](#let-your-agent-install-it)**, if you already use Claude Code, Codex or a similar agent. It does the technical part, you keep your passwords to yourself.
+- **[Install it yourself](#install-it-yourself)**, from your hosting control panel. Every step is explained.
 
-## Which path?
+Either way, you finish on Estafette's setup page, with your email address and its password.
 
-| Your hosting | Follow |
+## Before you start
+
+Gather three things:
+
+1. **Your email address and its password**, the one you type in your email app or webmail.
+2. **Access to your hosting**: the login for your control panel (cPanel, Plesk or your host's own), or access to your server.
+3. **A name for Estafette's address**, for example `estafette.my-domain.com`. It is a subdomain of your site: it does not change the site itself.
+
+Also check that your mailbox is supported. Mailboxes from your web host or your own mail server work. Orange, Free, SFR, La Poste, iCloud, Yahoo, GMX and Gmail work too, with a few settings: see [My mailbox](mailboxes.md). Outlook.com and Microsoft 365 do not work yet: use their official connectors.
+
+## Let your agent install it
+
+A coding agent such as Claude Code or Codex can read the repository's instructions and do the install for you. The repository has an [AGENTS.md](../AGENTS.md) file written for it.
+
+### What you need
+
+An agent that can act on your server. The simplest:
+
+- **Claude Code** or **Codex** on your computer, with SSH access to your hosting. Most shared hosts offer it (o2switch, PlanetHoster, Infomaniak, OVH…), often under *SSH access* or *Terminal*. A VPS always has it.
+- Without SSH, the agent can drive your host's control panel in your browser, if it is able to (Claude with the Chrome extension, for example). It is slower, but it works.
+
+If your agent cannot do anything on the server, it will guide you step by step and you do the clicks yourself.
+
+### The text to give your agent
+
+Copy this text, replace what is in brackets and paste it into your agent:
+
+```text
+Install Estafette (https://github.com/charlydsly/estafette-mcp) on my server.
+Follow the repository's AGENTS.md file, section "Installing Estafette for a user".
+My hosting: [o2switch, OVH, a VPS…]. My site: [my-domain.com].
+I want to use the address [estafette.my-domain.com].
+Explain each step to me in simple words, and ask me before changing anything outside Estafette.
+Never ask me for my mailbox password: I will type it myself on the setup page.
+```
+
+With Claude Code: open your terminal, type `claude`, then paste the text.
+
+### What the agent does, what you do
+
+The agent handles the technical part: it checks your hosting, puts the files in place, creates the subdomain and turns on https. Then it stops and gives you two things: the link to your setup page and a setup code.
+
+You open that link, paste the code, then fill in the page yourself: see [Fill in the setup page](#fill-in-the-setup-page). The agent never sees your mailbox password or your Estafette password. If it asks for them, say no: it does not need them.
+
+When you are done, tell the agent. It sets up the new email alerts, checks that everything answers and explains how to plug Estafette into ChatGPT or Claude.
+
+## Install it yourself
+
+### Where is your site?
+
+| Your situation | Follow |
 |---|---|
-| Shared hosting with **cPanel** (o2switch, PlanetHoster, LWS…) | [Shared hosting](#shared-hosting-cpanel-plesk-or-similar) |
-| Shared hosting with **Plesk** or your host's own panel (OVH, Infomaniak…) | [Shared hosting](#shared-hosting-cpanel-plesk-or-similar), with the menu names of your panel |
-| A **VPS** or a cloud server | [VPS with Docker](#vps-or-cloud-with-docker) |
-| Your **own computer**, for Claude Desktop or Claude Code only | [docs/try-it.md](try-it.md) |
+| You have web hosting with a control panel (cPanel, Plesk…). This is the most common case: o2switch, OVH, Infomaniak, PlanetHoster, Hostinger… | [On web hosting](#on-web-hosting) |
+| You have a server of your own (a VPS) | [On a VPS](#on-a-vps) |
+| You have no hosting | [Host Estafette for free](free-hosting.md) |
+| You only want to try it on your computer, with Claude Desktop or Claude Code | [Try it on your computer](try-it.md) |
 
-## Shared hosting (cPanel, Plesk or similar)
+Not sure? Log in to your host's customer area: if it offers a *cPanel*, *Plesk* or *Manage hosting* button, you are in the first case.
 
-Menu names vary between panels: look for the closest one.
+### On web hosting
 
-1. **Create a subdomain** (about 2 minutes). Panel: *Domains* or *Subdomains*. Name: `estafette.example.com`. Document root (folder): `estafette/public`, outside `public_html`.
-2. **Turn on https** (about 2 minutes). Panel: *SSL/TLS Status*, *Let's Encrypt* or *SSL certificates*. Issue a free certificate for the subdomain. ChatGPT and Claude only connect over https.
-3. **Choose PHP 8.2 or newer** (1 minute). Panel: *Select PHP Version*, *MultiPHP Manager* or *PHP settings*. Check that the `pdo_sqlite` extension is enabled (it usually is).
-4. **Upload Estafette** (about 3 minutes). Download `estafette-x.y.z.zip` from the [releases](https://github.com/charlydsly/estafette-mcp/releases). In the panel's *File Manager*, upload it to your home folder (the folder that contains `public_html`) and extract it. You get a folder named `estafette`.
-5. **Open the setup page right away** (about 5 minutes): `https://estafette.example.com/setup`.
-   - The first page checks your hosting. Fix what is marked ✗ before going on, then click **Start**. The setup then goes step by step, with the list of steps on the left.
-   - **Installation code**: in the *File Manager*, open the file `estafette/storage/setup-code.txt` (it appears when you open the page) and copy the code into the first field. This proves the hosting is yours: nobody else can install Estafette in your place.
-   - Enter your email address and its password. The mail servers are found automatically; if not, open *I want to set the servers myself* and enter what your host calls the "IMAP server" or "incoming server". The sending (SMTP) server is looked for next to it; if it lives elsewhere, enter it too.
-   - Choose what agents may do with the slider (4 levels, each one adds to the previous). The recommended level, *read, sort and write drafts*, never sends anything on its own.
-   - Choose an **Estafette password**: at least 12 characters, different from the mailbox one. You will type it to approve ChatGPT or Claude.
-   - Optional: drop your signature's `.html` file, or paste its HTML code. Choose the language and time zone of your emails.
-   - Click **Install Estafette**. The connection to your mailbox is tested before anything is saved. The last page gives the address to paste into your agent, with steps for ChatGPT, Claude and other agents. The setup page then locks for good; everything stays available in the settings (`/settings`).
+Menu names vary a little between hosts. Look for the closest one.
 
-   No file manager? If your host gives you a terminal, `php bin/estafette setup-code` shows the same code.
-6. **Optional: new email alerts** (2 minutes). The last page (card *Get told about new email*) shows a command. Panel: *Cron Jobs*, "Once Per Minute", paste the command. See [events.md](events.md).
-7. **Connect your agent**: see [Connect your agent](#connect-your-agent).
+**1. Create the subdomain.** In the control panel, open *Domains* or *Subdomains*. Type the chosen name, for example `estafette.my-domain.com`. In the *Document root* or *Folder* field, write `estafette/public`. This folder is separate from your site, which stays untouched.
 
-## VPS or cloud with Docker
+**2. Turn on https.** Open *SSL/TLS Status*, *Let's Encrypt* or *SSL Certificates*, then issue the free certificate for the subdomain. Without the https padlock, ChatGPT and Claude refuse to connect. The certificate can take a few minutes to arrive.
 
-You need Docker and a domain whose DNS points to the server.
+**3. Check the PHP version.** Open *Select PHP Version*, *MultiPHP Manager* or *PHP Settings*, and pick 8.2 or newer for the subdomain. PHP is the language Estafette is written in; your host already provides it.
+
+**4. Upload Estafette.** Download `estafette-x.y.z.zip` from the [latest release](https://github.com/charlydsly/estafette-mcp/releases). In the control panel, open the *File Manager* and go to your home folder, the one that contains `public_html`. Upload the zip there, then right-click and *Extract*. An `estafette` folder appears.
+
+**5. Open the setup page.** In your browser, go to `https://estafette.my-domain.com/setup` and follow [Fill in the setup page](#fill-in-the-setup-page).
+
+**6. Optional: get notified of new email.** The last setup page shows a command. In the control panel, open *Cron Jobs*, choose "Once per minute" and paste the command. Your agent is then told as soon as an email arrives. More details: [events.md](events.md).
+
+### On a VPS
+
+You need Docker and a subdomain that points to the server.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
 cd estafette-mcp/docker
-cp compose.example.yml compose.yml      # replace estafette.example.com with your domain
+cp compose.example.yml compose.yml      # replace estafette.example.com with your address
 docker compose up -d --build
 ```
 
-Caddy gets the https certificate on its own. Then open `https://estafette.example.com/setup` and fill in the page as in step 5 above. The installation code: `docker compose exec estafette php bin/estafette setup-code`. For new email alerts, run `php bin/estafette watch --quiet` in the container every minute (cron on the host: `docker compose exec -T --user www-data estafette php bin/estafette watch --quiet`).
+https is set up on its own. If another site already runs on the server (Nginx, Caddy, Apache…), ports 80 and 443 are taken: put Estafette behind it rather than stopping it.
+
+Then open `https://estafette.my-domain.com/setup` and follow [Fill in the setup page](#fill-in-the-setup-page). For new email alerts, add to the server's cron, once per minute: `docker compose exec -T --user www-data estafette php bin/estafette watch --quiet`.
+
+## Fill in the setup page
+
+The page guides you through five short steps, listed on the left.
+
+1. **Hosting check.** Everything should be ticked. If there is a cross, the page says what to fix. Then click **Start**.
+2. **Setup code.** It proves the hosting is yours. If an agent did the install, it gave it to you. Otherwise, open `estafette/storage/setup-code.txt` in the file manager and copy its content.
+3. **Your mailbox.** Type the address and its password. Estafette finds the mailbox settings on its own. If it cannot, open *I want to set the servers myself* and copy what your host calls "incoming server" (IMAP) and "outgoing server" (SMTP). The connection is tested before anything is saved.
+4. **What your agents may do.** The recommended level, *read, sort and prepare drafts*, never sends anything on its own: drafts wait for you in your email app.
+5. **Your Estafette password.** Choose a new one, at least 12 characters, different from the mailbox one. You type it once to authorize each agent. You can also add your email signature (an `.html` file or pasted HTML), the language and the time zone.
+
+Click **Install Estafette**. The last page gives the address to paste into your agent. The setup page then locks itself; everything stays editable in the settings.
 
 ## Connect your agent
 
-Use the address shown at the end of the setup, ending in `/mcp`.
+Use the address shown at the end of the setup. It ends with `/mcp`.
 
 - **ChatGPT**: *Plugins*, **+**, **Add custom MCP server**, paste the address, choose **OAuth**.
-- **Claude** (claude.ai, Desktop, mobile): *Customize > Connectors*, **Add custom connector**, paste the address.
-- **Claude Code**: `claude mcp add --transport http estafette https://estafette.example.com/mcp`, then `/mcp`.
+- **Claude** (web, desktop, mobile): *Customize*, *Connectors*, **Add custom connector**, paste the address.
+- **Claude Code**: `claude mcp add --transport http estafette https://estafette.my-domain.com/mcp`, then `/mcp`.
 
-The first time, the agent opens an Estafette page: type your Estafette password and approve. More details: [remote.md](remote.md).
+The first time, an Estafette page opens: type your Estafette password and click **Allow**. You are set. Try for example: "What arrived in my mailbox since yesterday?"
 
-## If something goes wrong
+More technical details: [remote.md](remote.md).
+
+## Troubleshooting
 
 | What you see | What to do |
 |---|---|
-| The setup page shows an error 500 or a blank page | PHP is older than 8.2, or the files are incomplete. Check step 3, then extract the archive again. |
-| "The mail server could not be found automatically" | Your host's help pages give the IMAP server (often `mail.your-domain`). Enter it in *Server settings*. |
-| "The mailbox refused the connection" | Check the password in your mail app or webmail first. After 10 failures, the page waits an hour. |
-| ChatGPT or Claude says it cannot connect | Open `https://estafette.example.com/.well-known/oauth-protected-resource/mcp`: it must show a short JSON text without a certificate warning. |
-| No alert when an email arrives | Check the cron job, then run `php bin/estafette events` in a terminal if your host has one. |
+| A blank page or "error 500" | PHP is too old, or the zip was not fully extracted. Go over steps 3 and 4 again. |
+| A security warning in the browser | The https certificate is not ready yet. Wait a few minutes, or issue it again (step 2). |
+| "The mail server was not found automatically" | Search for "IMAP" in your host's help pages. It is often `mail.my-domain.com`. |
+| "The mailbox refused the connection" | Check the password by logging in to your webmail. After 10 failed tries, the page waits one hour. |
+| ChatGPT or Claude cannot connect | Open `https://estafette.my-domain.com/.well-known/oauth-protected-resource/mcp`: a short text should appear, with no security warning. |
+| No alert when an email arrives | Check the cron job from step 6. |
+
+Still stuck? Open a [test report](https://github.com/charlydsly/estafette-mcp/issues/new/choose): it helps others too.
 
 ## Update
 
-Download the new archive and extract it over the `estafette` folder, keeping `config.php` and the `storage` folder. Your settings, signature and agent connections stay in place.
+Download the new zip and extract it over the `estafette` folder, keeping the `config.php` file and the `storage` folder. Your settings and connected agents stay in place. An agent can also do it for you: ask it to "update Estafette following AGENTS.md".
 
 ## Change your settings
 
-Open `https://estafette.example.com/settings` and type your Estafette password. There you can see and disconnect your agents and change the access level, your name, your signature, the mailbox password and the Estafette password.
+Open `https://estafette.my-domain.com/settings` and type your Estafette password. You find the connected agents (and can disconnect them), the access level, your name, your signature and the passwords.
 
-Forgot the Estafette password: in the file manager, create an empty file `reset-password.txt` in `estafette/storage`, then reload `/settings` within the hour.
+Forgot your Estafette password? In the file manager, create an empty file named `reset-password.txt` in `estafette/storage`, then reload `/settings` within the hour.
 
-To start again from scratch, delete `config.php` and the `storage` folder in the `estafette` folder, then open `/setup` again.
+To start over: delete `config.php` and the `storage` folder in `estafette`, then open `/setup` again.
+
+## Glossary
+
+- **AI agent**: an assistant such as ChatGPT or Claude. A *coding agent* (Claude Code, Codex) can also type commands on a computer or a server.
+- **Cron (cron job)**: a command your hosting runs on its own at regular intervals. Estafette uses it to watch for new email.
+- **File Manager**: the control panel tool that shows your hosting's files, like Finder or File Explorer.
+- **https**: the secure version of a web address, the one with the padlock.
+- **IMAP and SMTP**: the two standard ways to read (IMAP) and send (SMTP) email. Your email app already uses them.
+- **MCP**: the common language that lets AI agents plug into tools. The address ending with `/mcp` is Estafette's socket.
+- **PHP**: the language Estafette is written in. Almost every web host offers it.
+- **SSH**: command-line access to your server. This is how a coding agent works.
+- **Subdomain**: an address attached to your domain, such as `estafette.my-domain.com` for `my-domain.com`.
+- **VPS**: a server rented just for you, which you manage yourself.

@@ -43,6 +43,8 @@ Rien ne marche ? C'est aussi un résultat utile. Notez le message affiché et l'
 
 Remplissez le formulaire **[Rapport de test](https://github.com/charlydsly/estafette-mcp/issues/new?template=rapport-de-test.yml)** sur GitHub (un compte gratuit suffit). Il vous demande votre hébergeur, votre serveur mail, votre agent et ce qui a marché, en quelques clics.
 
+Si un agent a installé Estafette pour vous, il peut aussi rédiger le rapport, ou proposer une correction de ce qui a coincé (un préréglage d'hébergeur, une précision dans la doc) sous forme de pull request. Il ne le fait qu'avec votre accord, vous montre le texte avant et laisse de côté tout ce qui est listé ci-dessous.
+
 
 ## Ce qui ne doit jamais apparaître dans un rapport
 
