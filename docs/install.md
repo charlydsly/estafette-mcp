@@ -30,7 +30,7 @@ Menu names vary between panels: look for the closest one.
 5. **Open the setup page right away** (about 5 minutes): `https://estafette.example.com/setup`.
    - The first page checks your hosting. Fix what is marked ✗ before going on, then click **Start**. The setup then goes step by step, with the list of steps on the left.
    - **Installation code**: in the *File Manager*, open the file `estafette/storage/setup-code.txt` (it appears when you open the page) and copy the code into the first field. This proves the hosting is yours: nobody else can install Estafette in your place.
-   - Enter your email address and its password. The mail servers are found automatically; if not, open *I want to set the servers myself* and enter what your host calls the "IMAP server" or "incoming server".
+   - Enter your email address and its password. The mail servers are found automatically; if not, open *I want to set the servers myself* and enter what your host calls the "IMAP server" or "incoming server". The sending (SMTP) server is looked for next to it; if it lives elsewhere, enter it too.
    - Choose what agents may do with the slider (4 levels, each one adds to the previous). The recommended level, *read, sort and write drafts*, never sends anything on its own.
    - Choose an **Estafette password**: at least 12 characters, different from the mailbox one. You will type it to approve ChatGPT or Claude.
    - Optional: drop your signature's `.html` file, or paste its HTML code. Choose the language and time zone of your emails.
