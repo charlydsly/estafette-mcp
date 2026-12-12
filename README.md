@@ -34,11 +34,13 @@ The agent goes through Estafette, which reads, sorts or writes in your mailbox. 
 | | |
 |---|---|
 | **Full mailbox control** | Read, search, follow a thread, sort, move, flag, create folders, write, reply, forward. |
-| **New email alerts** | Your agent is told about every incoming email, following the official [MCP Events](https://modelcontextprotocol.io/extensions/events/overview) extension. What it does next is up to you. |
+| **New email alerts** | Your agent is told about every incoming email, following the official [MCP Events](https://modelcontextprotocol.io/extensions/events/overview) extension. What it does next is up to you. Claude gets them through a Claude Code routine or channel ([how](docs/claude.md)). |
+| **Attachments** | The agent reads attached files (PDF, Word, text, images) and can attach files to the emails it writes. |
 | **Automatic HTML signature** | Your signature is added to every email the agent writes. Just drop in your `.html` file. |
 | **Drafts by default** | The agent prepares, you send. Give it more rights at any time, or fewer. |
 | **Protected password** | Your mailbox password is never given to a chat. It is typed once, on the setup page of your own server. |
 | **Nothing is ever erased** | At the highest access level, an email goes to the Trash. Never a permanent deletion. |
+| **One-click updates** | The settings page tells you when a new version is out and installs it while keeping your settings, with a way back. |
 
 ## Four access levels
 

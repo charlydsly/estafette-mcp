@@ -123,6 +123,8 @@ Utilisez l'adresse affichée à la fin de l'installation. Elle se termine par `/
 
 La première fois, une page d'Estafette s'ouvre : tapez votre mot de passe Estafette et cliquez sur **Autoriser**. C'est prêt. Essayez par exemple : « Qu'est-ce qui est arrivé dans ma boîte depuis hier ? »
 
+Alertes « nouveau mail » : ChatGPT s'abonne tout seul ([events.fr.md](events.fr.md)) ; pour Claude, voir [claude.fr.md](claude.fr.md).
+
 Plus de détails techniques : [remote.fr.md](remote.fr.md).
 
 ## En cas de problème

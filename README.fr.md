@@ -34,11 +34,13 @@ L'agent passe par Estafette, qui lit, trie ou rédige dans votre boîte. Rien ne
 | | |
 |---|---|
 | **Contrôle complet de la boîte** | Lire, chercher, suivre une conversation, trier, déplacer, marquer, créer des dossiers, rédiger, répondre, transférer. |
-| **Alertes « nouveau mail »** | Votre agent est prévenu à chaque mail reçu, selon l'extension officielle [MCP Events](https://modelcontextprotocol.io/extensions/events/overview). Ce qu'il en fait vous appartient. |
+| **Alertes « nouveau mail »** | Votre agent est prévenu à chaque mail reçu, selon l'extension officielle [MCP Events](https://modelcontextprotocol.io/extensions/events/overview). Ce qu'il en fait vous appartient. Claude les reçoit par une routine ou un channel Claude Code ([comment](docs/claude.fr.md)). |
+| **Pièces jointes** | L'agent lit les fichiers joints (PDF, Word, texte, images) et peut joindre des fichiers aux mails qu'il rédige. |
 | **Signature HTML automatique** | Votre signature est ajoutée à chaque mail rédigé par l'agent. Il suffit de glisser votre fichier `.html`. |
 | **Brouillon par défaut** | L'agent prépare, vous envoyez. Vous pouvez lui donner plus de droits à tout moment, ou moins. |
 | **Mot de passe protégé** | Le mot de passe de votre boîte n'est jamais donné à une conversation. Il est saisi une seule fois, sur la page d'installation de votre propre serveur. |
 | **Rien n'est jamais effacé** | Au plus haut niveau d'accès, un mail part à la corbeille. Jamais de suppression définitive. |
+| **Mises à jour en un clic** | La page des réglages signale une nouvelle version et l'installe en gardant vos réglages, avec retour possible. |
 
 ## Quatre niveaux d'accès
 
