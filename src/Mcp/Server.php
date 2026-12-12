@@ -17,6 +17,8 @@ final class Server
     public const MODERN_VERSIONS = ['2026-07-28'];
     public const LEGACY_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
     public const META_PROTOCOL_VERSION = 'io.modelcontextprotocol/protocolVersion';
+    /** Tool result key for extra content blocks (images, files): sent after the text, never in structuredContent. */
+    public const EXTRA_CONTENT = '_content';
 
     private const META_VERSION = 'io.modelcontextprotocol/protocolVersion';
     private const META_SERVER_INFO = 'io.modelcontextprotocol/serverInfo';
@@ -234,11 +236,14 @@ final class Server
             return $this->toolFailure('The tool failed unexpectedly. Details are in the server log.');
         }
 
+        $extra = is_array($result[self::EXTRA_CONTENT] ?? null) ? array_values($result[self::EXTRA_CONTENT]) : [];
+        unset($result[self::EXTRA_CONTENT]);
+
         return [
             'content' => [[
                 'type' => 'text',
                 'text' => json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE),
-            ]],
+            ], ...$extra],
             'structuredContent' => $result,
             'isError' => false,
         ];

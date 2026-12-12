@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Estafette\Tools;
 
 use Estafette\AuditLog;
+use Estafette\Mail\AttachmentReader;
 use Estafette\Mail\Mailbox;
 use Estafette\Mail\Outbox;
 use Estafette\Mail\Outgoing;
@@ -119,6 +120,115 @@ abstract class WritingTool extends MailTool
         }
 
         return array_values(array_unique($out));
+    }
+
+    /** @return array<string, mixed> */
+    protected static function attachmentsProperty(): array
+    {
+        return [
+            'type' => 'array',
+            'maxItems' => Outbox::MAX_ATTACHMENTS,
+            'description' => 'Files to attach. Each item gives either from_message (a file attached to an email in this mailbox, by the "part" value from get_message: preferred, nothing to download) or filename with content_base64 (a file you produced). 15 MB in total at most.',
+            'items' => [
+                'type' => 'object',
+                'properties' => [
+                    'from_message' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'folder' => self::folderProperty(),
+                            'uid' => ['type' => 'integer', 'minimum' => 1],
+                            'part' => ['type' => 'string', 'description' => 'The attachment\'s "part" value from get_message.'],
+                        ],
+                        'required' => ['uid', 'part'],
+                        'additionalProperties' => false,
+                    ],
+                    'filename' => ['type' => 'string', 'description' => 'File name shown to the recipient, with its extension. Optional with from_message (the original name is kept).'],
+                    'content_base64' => ['type' => 'string', 'description' => 'The file content, base64-encoded.'],
+                    'content_type' => ['type' => 'string', 'description' => 'MIME type, e.g. application/pdf. Guessed from the file name when left out.'],
+                ],
+                'additionalProperties' => false,
+            ],
+        ];
+    }
+
+    /**
+     * The files to attach, decoded and checked.
+     *
+     * @param array<string, mixed> $args
+     * @return list<array{filename: string, content_type: string, data: string}>
+     */
+    protected function attachments(array $args): array
+    {
+        $items = $args['attachments'] ?? [];
+        if (!is_array($items) || !array_is_list($items)) {
+            throw new ToolError('"attachments" must be a list.');
+        }
+        if (count($items) > Outbox::MAX_ATTACHMENTS) {
+            throw new ToolError(sprintf('Too many attachments (at most %d).', Outbox::MAX_ATTACHMENTS));
+        }
+        $out = [];
+        $total = 0;
+        foreach ($items as $i => $item) {
+            $n = $i + 1;
+            if (!is_array($item)) {
+                throw new ToolError(sprintf('Attachment %d must be an object.', $n));
+            }
+            $filename = is_string($item['filename'] ?? null) ? self::safeFilename($item['filename']) : '';
+            $type = is_string($item['content_type'] ?? null) ? strtolower(trim($item['content_type'])) : '';
+            if (isset($item['from_message'])) {
+                $source = $item['from_message'];
+                if (!is_array($source)) {
+                    throw new ToolError(sprintf('Attachment %d: "from_message" must be an object with uid and part.', $n));
+                }
+                $uid = $this->requiredInt($source, 'uid');
+                $part = $this->string($source, 'part');
+                if ($part === null) {
+                    throw new ToolError(sprintf('Attachment %d: "from_message" needs "part", from get_message.', $n));
+                }
+                $file = $this->mailbox->attachment((string) $this->string($source, 'folder', 'INBOX'), $uid, $part, Outbox::MAX_ATTACHMENT_BYTES - $total);
+                $data = $file['data'];
+                $filename = $filename !== '' ? $filename : self::safeFilename($file['filename']);
+                $type = $type !== '' ? $type : $file['content_type'];
+            } else {
+                $encoded = $item['content_base64'] ?? null;
+                if (!is_string($encoded) || $encoded === '') {
+                    throw new ToolError(sprintf('Attachment %d needs either "from_message" or "content_base64".', $n));
+                }
+                if ($filename === '') {
+                    throw new ToolError(sprintf('Attachment %d needs a "filename".', $n));
+                }
+                if (strlen($encoded) > (Outbox::MAX_ATTACHMENT_BYTES - $total) * 4 / 3 + 4) {
+                    throw new ToolError(sprintf('The attachments are too large together (%d MB at most).', intdiv(Outbox::MAX_ATTACHMENT_BYTES, 1_000_000)));
+                }
+                $data = base64_decode(preg_replace('/\s+/', '', $encoded) ?? '', true);
+                if ($data === false || $data === '') {
+                    throw new ToolError(sprintf('Attachment %d: "content_base64" is not valid base64.', $n));
+                }
+            }
+            if ($filename === '') {
+                $filename = 'attachment-' . $n;
+            }
+            if (!preg_match('#^[a-z0-9][a-z0-9!\#$&^_.+-]*/[a-z0-9][a-z0-9!\#$&^_.+-]*$#', $type)) {
+                $type = AttachmentReader::typeFromExtension(pathinfo($filename, PATHINFO_EXTENSION)) ?? 'application/octet-stream';
+            }
+            $total += strlen($data);
+            if ($total > Outbox::MAX_ATTACHMENT_BYTES) {
+                throw new ToolError(sprintf('The attachments are too large together (%d MB at most).', intdiv(Outbox::MAX_ATTACHMENT_BYTES, 1_000_000)));
+            }
+            $out[] = ['filename' => $filename, 'content_type' => $type, 'data' => $data];
+        }
+
+        return $out;
+    }
+
+    /** A file name without folders or control characters, 150 characters at most. */
+    private static function safeFilename(string $name): string
+    {
+        $name = str_replace('\\', '/', $name);
+        $name = basename($name);
+        $name = trim((string) preg_replace('/[\x00-\x1F\x7F"<>:|?*]+/u', '', $name), " .\t");
+
+        return mb_substr($name, 0, 150);
     }
 
     /** @param array<string, mixed> $args */

@@ -35,6 +35,7 @@ use Estafette\Tools\ForwardMessage;
 use Estafette\Tools\ReplyMessage;
 use Estafette\Tools\SaveDraft;
 use Estafette\Tools\SendMessage;
+use Estafette\Tools\GetAttachment;
 use Estafette\Tools\GetMessage;
 use Estafette\Tools\GetThread;
 use Estafette\Tools\ListFolders;
@@ -207,6 +208,7 @@ final class Application
             new SearchMessages($mailbox),
             new GetMessage($mailbox),
             new GetThread($mailbox),
+            new GetAttachment($mailbox),
         ];
         if ($level >= 1) {
             $audit = $this->auditLog();

@@ -34,6 +34,7 @@ final class SaveDraft extends WritingTool
                 'bcc' => self::addressesProperty('Hidden copy recipients.'),
                 'subject' => ['type' => 'string'],
                 'body' => self::bodyProperty(),
+                'attachments' => self::attachmentsProperty(),
             ],
             'required' => ['to', 'subject', 'body'],
             'additionalProperties' => false,
@@ -63,6 +64,7 @@ final class SaveDraft extends WritingTool
             markdown: $this->body($arguments),
             cc: $this->addresses($arguments, 'cc'),
             bcc: $this->addresses($arguments, 'bcc'),
+            attachments: $this->attachments($arguments),
         );
     }
 }

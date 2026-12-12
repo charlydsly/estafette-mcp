@@ -10,6 +10,7 @@
         "ext-mbstring": "*",
         "ext-openssl": "*",
         "league/commonmark": "^2.6",
+        "smalot/pdfparser": "^2.11",
         "symfony/mailer": "^7.2",
         "zbateson/mail-mime-parser": "^3.0"
     },

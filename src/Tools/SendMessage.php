@@ -34,6 +34,7 @@ final class SendMessage extends WritingTool
                 'bcc' => self::addressesProperty('Hidden copy recipients.'),
                 'subject' => ['type' => 'string'],
                 'body' => self::bodyProperty(),
+                'attachments' => self::attachmentsProperty(),
             ] + $this->modeProperties(),
             'required' => ['to', 'subject', 'body'],
             'additionalProperties' => false,
@@ -52,6 +53,7 @@ final class SendMessage extends WritingTool
             markdown: $this->body($arguments),
             cc: $this->addresses($arguments, 'cc'),
             bcc: $this->addresses($arguments, 'bcc'),
+            attachments: $this->attachments($arguments),
         );
 
         return $this->deliver($message, $arguments, 'send_message');
