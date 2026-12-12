@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI coding agents working on this repository, and later for agents installing Estafette for a user.
+Instructions for AI coding agents working on this repository, and for agents installing Estafette for a user ([jump there](#installing-estafette-for-a-user)).
 
 ## Project status
 
@@ -40,16 +40,57 @@ Pre-release, phases 1 to 5 plus the settings page (IMAP reading and sorting, dra
 
 ## Installing Estafette for a user
 
-Follow these steps when a user asks you to install Estafette on their hosting. Explain each step in plain words: the user may not code.
+Follow this section when a user asks you to install (or update) Estafette on their hosting. The user may not code: explain each step in one or two plain sentences before doing it, and say what you found after. User guide: [docs/install.md](docs/install.md) ([French](docs/install.fr.md)); answer in the user's language.
 
-1. **Never handle the mailbox password.** Do not ask for it, do not read it from a file, do not type it. The user types it on the setup page (`/setup`) of their own server. The same goes for the Estafette password and hosting passwords.
-2. **Check the target**: a (sub)domain with valid https (ChatGPT and Claude refuse anything else), PHP 8.2+ with `pdo_sqlite`, `openssl`, `mbstring`, `iconv`. Outlook.com, Hotmail and Microsoft 365 mailboxes cannot be opened (no password login): point the user to the official connectors. For other providers (Orange, Free, iCloud, Gmail with an app password…) see [docs/mailboxes.md](docs/mailboxes.md); with no hosting, [docs/free-hosting.md](docs/free-hosting.md).
-3. **Put the files in place**, outside the public web folder:
-   - shared hosting: the release zip (`estafette-x.y.z.zip`, contains `vendor/`) extracted to `~/estafette`. If no release is published yet, `git clone` this repository and run `composer install --no-dev --optimize-autoloader` with the PHP 8.2+ CLI;
-   - VPS: `docker/compose.example.yml` (Caddy handles https), see [docs/install.md](docs/install.md).
-4. **Point the (sub)domain's document root to `estafette/public`** and enable https (Let's Encrypt or AutoSSL). A dedicated subdomain is simplest: OAuth discovery then sits at the root.
-5. **Send the user to `https://<subdomain>/setup`.** The page first asks for the installation code: give it to the user from `php bin/estafette setup-code` if you have a shell, otherwise tell them to open `estafette/storage/setup-code.txt` in their file manager. The code is not a secret worth hiding from the user, but never post it anywhere public. The page then checks the hosting, finds the mail servers, tests the login and writes `config.php` (mode 0600). Never create `config.php` yourself with a password in it.
-6. **New email alerts (optional)**: add a cron job every minute with the command shown at the end of the setup (`<php-cli> <root>/bin/estafette watch --quiet`). On cPanel hosts `php` in cron is often a CGI binary: use the CLI one (for example `/opt/cpanel/ea-php83/root/usr/bin/php`). Leave the user's other cron jobs untouched.
-7. **Verify**: `https://<subdomain>/.well-known/oauth-protected-resource/mcp` returns JSON; if you have a shell, `php bin/estafette check` reports the mailbox and, with the cron, the watcher. Then give the user the MCP URL (`https://<subdomain>/mcp`) and the steps to add it to their agent ([docs/install.md#connect-your-agent](docs/install.md#connect-your-agent)).
+Your job ends at the setup page. You do all the technical work; the user fills in `/setup` themselves.
 
-To start over: delete `config.php` and `storage/`, then open `/setup` again. Updating keeps both: replace the other files only.
+### Rules
+
+1. **Never handle the mailbox password, the Estafette password or hosting passwords.** Do not ask for them, read them from a file, type them or put them in a command. If the user pastes one into the conversation, tell them to change it later and do not reuse it. Prefer SSH keys, an SSH session the user opened, or the user's own logged-in browser.
+2. **Never create `config.php` yourself.** Only the setup page (or the user running `bin/estafette init`) writes it.
+3. **Touch nothing outside Estafette** without asking first: not the main site, `public_html`, other subdomains, existing cron jobs, other containers, web server or reverse proxy configs. Never delete anything you did not create. On a VPS, assume other services are in production.
+4. **Stop and ask** when a step would need a paid option, a DNS change at another provider, or a choice the user did not make (which subdomain, which mailbox).
+
+### 1. Learn the situation
+
+Ask only what you cannot find yourself: the host or server type, the domain, the subdomain to use (suggest `estafette.<domain>`), and how you can reach the server (SSH, a terminal in the panel, the panel in a browser you control, or nothing). Check the mailbox will work: Outlook.com, Hotmail and Microsoft 365 cannot (no password login), point to the official connectors; for Orange, Free, iCloud, Gmail (app password) and others see [docs/mailboxes.md](docs/mailboxes.md). No hosting: [docs/free-hosting.md](docs/free-hosting.md).
+
+If you cannot reach the server at all, guide the user through [docs/install.md](docs/install.md) one step at a time instead.
+
+### 2. Detect the hosting (with a shell)
+
+- PHP CLI 8.2+ with `pdo_sqlite`, `openssl`, `mbstring`, `iconv`: `php -v`, `php -m`. On cPanel, `php` may be old or a CGI binary: look for `/opt/cpanel/ea-php8*/root/usr/bin/php` or `/usr/local/bin/php8*` and keep the full path of the CLI binary you will use.
+- cPanel: `uapi` exists or `~/public_html` is present. Plesk: `/var/www/vhosts`. Docker VPS: `docker compose version`, root or sudo.
+- On a VPS, see what already listens on 80 and 443 (`ss -ltnp`) before choosing how to serve https.
+
+### 3. Put the files in place (outside the public web folder)
+
+- **Shared hosting**: download the latest release zip into the home folder and extract it to `~/estafette`:
+  `curl -fsSL https://api.github.com/repos/charlydsly/estafette-mcp/releases` lists versions (pre-releases included); take the `estafette-x.y.z.zip` asset of the newest, then `unzip`. The zip already contains `vendor/`. With no release, `git clone` and `composer install --no-dev --optimize-autoloader` with the PHP 8.2+ CLI.
+- **VPS**: clone the repository and use `docker/compose.example.yml`. Caddy in it handles https, but only if ports 80 and 443 are free. If another web server or proxy already uses them, keep it and add a site that forwards the subdomain to the container instead (ask before editing its config, then reload, never restart blindly).
+
+### 4. Subdomain and https
+
+The document root must be `estafette/public`; a dedicated subdomain keeps OAuth discovery at the root.
+
+- **cPanel with a shell**: `uapi SubDomain addsubdomain domain=estafette rootdomain=<domain> dir=estafette/public`, then `uapi SSL start_autossl_check`. Wait for the certificate (it can take a few minutes) and set PHP 8.2+ for the subdomain (*MultiPHP Manager* or *Select PHP Version*; ask the user if no command is available).
+- **Other panels**: give the user the exact menu path and the values to type, or do it in their browser if you can.
+- If the domain's DNS is managed elsewhere, tell the user which record to add (an `A` record to the server's address) and wait.
+
+Check: `curl -sI https://<subdomain>/setup` answers 200 over a valid certificate.
+
+### 5. Hand over to the user, and stop
+
+Get the setup code with `<php-cli> ~/estafette/bin/estafette setup-code` (it creates `storage/setup-code.txt`). Without a shell, the user opens `estafette/storage/setup-code.txt` in the file manager after loading `/setup` once. Give the code only to the user, never anywhere public.
+
+Then tell the user, in plain words: open `https://<subdomain>/setup`, paste the code, type your email address and its password, pick the access level and an Estafette password, and tell me when the last page appears. Wait for them.
+
+### 6. After the user finished
+
+- **New email alerts**: add a cron job every minute with the command shown on the last setup page (`<php-cli> <root>/bin/estafette watch --quiet`). With `crontab`, append to the existing list (`crontab -l` first, keep every other line). On a Docker VPS, use the host cron: `docker compose exec -T --user www-data estafette php bin/estafette watch --quiet`. Without a shell, show the user where to paste it (*Cron Jobs*, once per minute).
+- **Verify**: `https://<subdomain>/.well-known/oauth-protected-resource/mcp` returns JSON; `php bin/estafette check` reports the mailbox and, after a minute, the watcher.
+- **Connect**: give the MCP URL (`https://<subdomain>/mcp`) and the steps for the user's agent from [docs/install.md#connect-your-agent](docs/install.md#connect-your-agent). The user types the Estafette password on the consent page themselves.
+
+### Updating, starting over
+
+To update, download the new release and replace every file except `config.php` and `storage/`, then run `php bin/estafette check`. To start over, the user deletes `config.php` and `storage/` (ask before doing it yourself), then opens `/setup` again.

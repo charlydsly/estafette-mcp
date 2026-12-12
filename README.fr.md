@@ -55,13 +55,25 @@ L'envoi direct est plafonné par heure, et chaque action qui modifie la boîte e
 
 ## Installer en trois temps
 
-1. **Déposez Estafette sur votre hébergement** : une archive zip à décompresser (aucune commande à taper), une image Docker pour un VPS, ou laissez votre agent de code suivre [AGENTS.md](AGENTS.md).
+1. **Déposez Estafette sur votre hébergement** : une archive zip à décompresser (aucune commande à taper), ou une image Docker pour un VPS.
 2. **Ouvrez la page d'installation** de votre serveur. Elle vérifie l'hébergement, trouve toute seule les réglages de votre boîte et vous guide en cinq courtes étapes, en français ou en anglais. Comptez environ 5 minutes.
 3. **Ajoutez l'adresse MCP à votre agent** (ChatGPT, Claude…) et autorisez-le. C'est prêt.
 
 Tout se modifie ensuite dans la page des réglages : niveau d'accès, signature, agents connectés, alertes.
 
 **→ [Guide d'installation pas à pas](docs/install.fr.md)**
+
+### Ou laissez votre agent l'installer
+
+Si vous utilisez Claude Code, Codex ou un autre agent de code qui peut accéder à votre serveur, donnez-lui ce texte et il s'occupe de la partie technique ([ce qu'il lui faut](docs/install.fr.md#laisser-votre-agent-linstaller)) :
+
+```text
+Installe Estafette (https://github.com/charlydsly/estafette-mcp) sur mon serveur.
+Suis le fichier AGENTS.md du dépôt, section « Installing Estafette for a user ».
+Ne me demande jamais le mot de passe de ma boîte mail : je le taperai moi-même sur la page d'installation.
+```
+
+Il s'arrête à la page d'installation et vous donne le lien et un code d'installation. Vous terminez le paramétrage vous-même : vos mots de passe ne passent jamais par la conversation.
 
 ## Compatibilité
 
