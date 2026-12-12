@@ -22,7 +22,7 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 
 ## Plus tard
 
-- **Mises à jour faciles** : un avis « nouvelle version disponible » dans /settings, puis un bouton « Mettre à jour » qui garde config.php et storage/. Aujourd'hui, on met à jour à la main en remplaçant les fichiers sauf ces deux-là.
+- **L'agent annonce les mises à jour** (à partir de la première version officielle) : l'agent connecté prévient lui-même son utilisateur qu'une nouvelle version d'Estafette est disponible. Aujourd'hui, l'avis et le bouton « Installer la version… » sont dans /settings.
 - **Connexion OAuth aux boîtes** (« Se connecter avec Microsoft / Google ») pour Outlook.com, Hotmail et Gmail Workspace.
 
 ## Hors périmètre

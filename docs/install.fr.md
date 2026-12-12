@@ -140,7 +140,9 @@ Toujours bloqué ? Ouvrez un [rapport de test](https://github.com/charlydsly/est
 
 ## Mettre à jour
 
-Téléchargez le nouveau zip et extrayez-le par-dessus le dossier `estafette`, en gardant le fichier `config.php` et le dossier `storage`. Vos réglages et vos agents connectés restent en place. Un agent peut aussi le faire pour vous : demandez-lui de « mettre à jour Estafette en suivant AGENTS.md ».
+Ouvrez `/settings`, rubrique **Mises à jour**. Quand une nouvelle version existe, un avis l'annonce ; le bouton **Installer la version…** la télécharge depuis GitHub, vérifie son empreinte (SHA-256), garde une copie de la version actuelle et la remet en place si la nouvelle ne démarre pas. Vos réglages (`config.php`) et le dossier `storage` ne sont jamais touchés. Le bouton **Revenir à la version…** remet la précédente.
+
+Sur Docker ou une copie git, la page donne la commande à lancer sur le serveur. Sans le bouton (dossier en lecture seule, PHP sans zip), à la main : téléchargez le nouveau zip et extrayez-le par-dessus le dossier `estafette`, en gardant le fichier `config.php` et le dossier `storage`. Vos réglages et vos agents connectés restent en place. Un agent peut aussi le faire pour vous : demandez-lui de « mettre à jour Estafette en suivant AGENTS.md ».
 
 ## Changer vos réglages
 

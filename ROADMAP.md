@@ -22,7 +22,7 @@ Each phase delivers something usable and ends with a verifiable exit criterion. 
 
 ## Later
 
-- **Easy updates**: a “new version available” notice in /settings, then an “Update” button that keeps config.php and storage/. Today you update by hand, replacing every file except those two.
+- **The agent announces updates** (from the first official release): the connected agent itself tells its user that a new Estafette version is available. Today the notice and the “Install version…” button live in /settings.
 - **OAuth sign-in to mailboxes** (“Sign in with Microsoft / Google”) for Outlook.com, Hotmail and Gmail Workspace.
 
 ## Out of scope

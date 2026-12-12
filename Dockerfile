@@ -22,6 +22,7 @@ COPY resources ./resources
 COPY config.example.php composer.json LICENSE ./
 RUN mkdir -p /data/storage && chown -R www-data:www-data /data
 ENV ESTAFETTE_CONFIG=/data/config.php \
-    ESTAFETTE_STORAGE=/data/storage
+    ESTAFETTE_STORAGE=/data/storage \
+    ESTAFETTE_DOCKER=1
 VOLUME ["/data"]
 EXPOSE 80
