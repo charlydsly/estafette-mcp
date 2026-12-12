@@ -18,7 +18,7 @@ ChatGPT and Claude can already manage a Gmail or Outlook inbox. But if your addr
 
 ## How it works
 
-<p align="center"><img src="docs/images/diagram.png" alt="Your AI agent talks to Estafette over MCP and OAuth. Estafette, installed on your hosting, talks to your mailbox over IMAP and SMTP." width="100%"></p>
+<p align="center"><img src="docs/images/diagram.png" alt="How it works: 1. you ask your agent to draft a reply; 2. Estafette acts on your hosting (signature added, nothing leaves without you, password stays with you); 3. the draft waits in your mailbox. On every new email, your agent is told." width="100%"></p>
 
 You talk to your agent as usual:
 

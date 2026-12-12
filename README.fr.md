@@ -18,7 +18,7 @@ ChatGPT et Claude savent déjà gérer une boîte Gmail ou Outlook. Mais si votr
 
 ## Comment ça marche
 
-<p align="center"><img src="docs/images/diagram.fr.png" alt="Votre agent IA parle à Estafette par MCP et OAuth. Estafette, installé sur votre hébergement, parle à votre boîte mail par IMAP et SMTP." width="100%"></p>
+<p align="center"><img src="docs/images/diagram.fr.png" alt="Comment ça marche : 1. vous demandez à votre agent de préparer une réponse ; 2. Estafette agit sur votre hébergement (signature ajoutée, rien ne part sans vous, mot de passe gardé chez vous) ; 3. le brouillon vous attend dans votre boîte. À chaque nouveau mail, votre agent est prévenu." width="100%"></p>
 
 Vous parlez à votre agent comme d'habitude :
 
