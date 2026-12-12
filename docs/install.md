@@ -140,7 +140,9 @@ Still stuck? Open a [test report](https://github.com/charlydsly/estafette-mcp/is
 
 ## Update
 
-Download the new zip and extract it over the `estafette` folder, keeping the `config.php` file and the `storage` folder. Your settings and connected agents stay in place. An agent can also do it for you: ask it to "update Estafette following AGENTS.md".
+Open `/settings`, section **Updates**. When a newer version exists, a notice says so; the **Install version…** button downloads it from GitHub, checks its fingerprint (SHA-256), keeps a copy of the current version and puts it back if the new one does not start. Your settings (`config.php`) and the `storage` folder are never touched. **Go back to version…** restores the previous one.
+
+On Docker or a git copy, the page gives the command to run on the server. Without the button (read-only folder, PHP without zip), by hand: download the new zip and extract it over the `estafette` folder, keeping the `config.php` file and the `storage` folder. Your settings and connected agents stay in place. An agent can also do it for you: ask it to "update Estafette following AGENTS.md".
 
 ## Change your settings
 

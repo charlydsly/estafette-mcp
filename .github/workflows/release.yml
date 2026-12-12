@@ -19,7 +19,11 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --no-progress
       - run: scripts/build-archive.sh "${GITHUB_REF_NAME#v}"
+      # Fingerprint checked by the "Update" button of /settings (GitHub also publishes one per file).
+      - run: cd dist && for f in estafette-*.zip; do sha256sum "$f" > "$f.sha256"; done
       - uses: softprops/action-gh-release@v3
         with:
-          files: dist/estafette-*.zip
+          files: |
+            dist/estafette-*.zip
+            dist/estafette-*.zip.sha256
           draft: true

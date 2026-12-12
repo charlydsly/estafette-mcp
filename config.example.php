@@ -45,6 +45,9 @@ return [
     // 'signature' => __DIR__ . '/storage/signature.html',
     // New email events / alertes « nouveau mail » (docs/events.md), watcher run by cron:
     // 'events' => ['enabled' => true, 'folders' => ['INBOX'], 'watch_seconds' => 840],
+    // Updates: /settings checks GitHub Releases twice a day; false turns it off.
+    // Mises à jour : /settings regarde GitHub deux fois par jour ; false pour désactiver.
+    // 'updates' => ['check' => true],
     'limits' => [
         'max_sends_per_hour' => 20,   // direct sending cap / plafond d'envois
         'max_fetch_bytes' => 400000,  // bytes read at most per message
