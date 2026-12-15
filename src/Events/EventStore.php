@@ -114,6 +114,34 @@ final class EventStore
         );
     }
 
+    public function lastCheck(string $watch): ?int
+    {
+        $row = $this->one('SELECT updated_at FROM watch_state WHERE watch = ? AND uidvalidity IS NOT NULL', [$watch]);
+
+        return self::int($row['updated_at'] ?? null);
+    }
+
+    /** @return array{active: int, pending: int, overdue: int, failed: int} */
+    public function queueHealth(int $now, int $grace): array
+    {
+        $row = $this->one(
+            "SELECT COUNT(DISTINCT s.id) AS active,
+                    SUM(d.status = 'pending') AS pending,
+                    SUM(d.status = 'pending' AND d.next_attempt_at < ?) AS overdue,
+                    SUM(d.status IN ('failed', 'dropped')) AS failed
+             FROM event_subscriptions s LEFT JOIN event_deliveries d ON d.subscription_id = s.id
+             WHERE s.expires_at > ?",
+            [$now - $grace, $now],
+        );
+
+        return [
+            'active' => (int) $row['active'],
+            'pending' => (int) $row['pending'],
+            'overdue' => (int) $row['overdue'],
+            'failed' => (int) $row['failed'],
+        ];
+    }
+
     public function watcherSeen(string $mode, bool $starting = false, ?string $error = null): void
     {
         $now = time();
