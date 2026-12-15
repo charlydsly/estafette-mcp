@@ -38,6 +38,7 @@ Pre-release, phases 1 to 5 plus the settings page (IMAP reading and sorting, dra
 2. **Never ask a user for their mailbox password in a conversation.** It is typed only on the self-hosted setup page (`/setup`), which is protected by an installation code read from the server (`storage/setup-code.txt`).
 3. Keep every dependency compatible with shared hosting (no long-lived daemon required, no PHP extension beyond the common ones).
 4. Write user-facing docs in both English and French.
+5. Before committing, verify the author and committer use the connected account’s GitHub noreply address. Run `python3 .github/privacy/check.py --staged`. Keep private session links and personal addresses out of commit messages and trailers.
 
 ## Installing Estafette for a user
 
