@@ -7,6 +7,7 @@ namespace Estafette\Tests\Unit;
 use Estafette\Events\EventStore;
 use Estafette\Events\MailEvents;
 use Estafette\Mcp\JsonRpcError;
+use Estafette\OAuth\Store;
 use Estafette\Tests\Support\FakeWebhooks;
 use PHPUnit\Framework\TestCase;
 
@@ -24,6 +25,10 @@ final class MailEventsTest extends TestCase
     {
         $this->dir = sys_get_temp_dir() . '/estafette-events-' . bin2hex(random_bytes(4));
         $this->store = new EventStore($this->dir . '/estafette.sqlite');
+        $auth = new Store($this->dir . '/estafette.sqlite');
+        foreach (['client-a', 'client-b'] as $client) {
+            $auth->saveToken(bin2hex(random_bytes(32)), 'access', $client, 'https://example.org/mcp', 'mail', $client, 3600);
+        }
         $this->webhooks = new FakeWebhooks();
         $this->events = new MailEvents($this->store, ['INBOX', 'Clients'], $this->webhooks);
         $this->secret = 'whsec_' . base64_encode(random_bytes(32));

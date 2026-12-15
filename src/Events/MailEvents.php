@@ -228,6 +228,9 @@ final class MailEvents
         $delivered = 0;
         foreach ($this->store->dueDeliveries($limit) as $due) {
             $subscription = $this->store->subscription($due['subscription_id']);
+            if ($subscription !== null && (!$this->store->connected((string) $subscription['principal']) || $subscription['expires_at'] <= time())) {
+                continue;
+            }
             $event = $this->store->event($due['seq']);
             if ($subscription === null || $event === null) {
                 $this->store->deliveryDone($due['subscription_id'], $due['seq'], 'dropped', $due['attempts']);

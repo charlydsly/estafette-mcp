@@ -75,6 +75,8 @@ php bin/estafette revoke all         # tout déconnecter
 php bin/estafette unlock             # après trop de mots de passe incorrects
 ```
 
+Quand la dernière connexion d’un client OAuth est révoquée, Estafette supprime ses abonnements webhook, les livraisons en attente et les vérifications d’adresse. Cela vaut aussi pour `/revoke` et pour la déconnexion automatique en cas de réutilisation d’un jeton. Une requête déjà envoyée ne peut plus être rappelée. La commande `revoke all` invalide aussi les codes d’autorisation en attente.
+
 Ce qu'un agent a le droit de faire se règle avec `access` dans `config.php` (read, draft, send, delete), pour tous les agents.
 
 ## Sécurité
@@ -82,7 +84,7 @@ Ce qu'un agent a le droit de faire se règle avec `access` dans `config.php` (re
 - Deux mots de passe distincts : le **mot de passe de la boîte** reste dans `config.php` sur votre serveur ; le **mot de passe Estafette** sert seulement à autoriser de nouveaux agents. Seule son empreinte est gardée.
 - OAuth 2.1 avec PKCE, jetons liés à votre adresse Estafette, valables une heure et renouvelés automatiquement. Un jeton de renouvellement utilisé deux fois déconnecte l'agent (signe d'une copie).
 - Cinq mots de passe incorrects depuis la même adresse bloquent la page 15 minutes ; vingt en une heure la bloquent pour tout le monde jusqu'à `php bin/estafette unlock`.
-- Jetons et codes sont gardés sous forme d'empreintes dans `storage/estafette.sqlite` : une copie de ce fichier n'ouvre rien.
+- Les codes et les jetons OAuth sont hachés. Protégez le répertoire `storage/` et ses sauvegardes. La base SQLite contient aussi des résumés de mails et des secrets de signature des webhooks.
 - La page d'autorisation n'a pas de JavaScript et ne peut pas être affichée dans un autre site.
 
 ## Détails techniques

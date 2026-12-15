@@ -75,6 +75,8 @@ php bin/estafette revoke all         # disconnect everything
 php bin/estafette unlock             # after too many wrong passwords
 ```
 
+Revoking an OAuth client's last connection removes its webhook subscriptions, queued deliveries and endpoint verifications. This includes revocation through `/revoke` and automatic disconnection on token reuse. Requests already sent cannot be recalled. The `revoke all` command also invalidates pending authorization codes.
+
 What an agent may do is set by `access` in `config.php` (read, draft, send, delete), for every agent.
 
 ## Security
@@ -82,7 +84,7 @@ What an agent may do is set by `access` in `config.php` (read, draft, send, dele
 - Two different passwords: the **mailbox password** stays in `config.php` on your server; the **Estafette password** only approves new agents. Only its hash is stored.
 - OAuth 2.1 with PKCE, tokens bound to your Estafette address, valid one hour and renewed automatically. A renewal token that is used twice disconnects the agent (sign of a copy).
 - Five wrong passwords from the same address block the page for 15 minutes; twenty in an hour block it for everyone until `php bin/estafette unlock`.
-- Tokens and codes are stored hashed in `storage/estafette.sqlite`: a copy of this file opens nothing.
+- OAuth codes and tokens are hashed. Protect `storage/` and its backups. The SQLite database also holds email summaries and webhook signing secrets.
 - The consent page has no JavaScript and cannot be shown inside another site.
 
 ## Technical details

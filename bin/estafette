@@ -239,10 +239,8 @@ try {
             $app = new Application(Config::load());
             $store = $app->oauthStore();
             $target = $argv[2] ?? '';
-            $events = $app->mailEvents();
             if ($target === 'all') {
                 $store->revokeAll();
-                $events !== null && $app->eventStore()->deleteSubscriptionsOf(null);
                 echo "All agents are disconnected. They will have to be approved again.\n";
                 exit(0);
             }
@@ -252,10 +250,6 @@ try {
                 exit(2);
             }
             $store->revokeFamily($matches[0]['family']);
-            $stillConnected = array_filter($store->connections(), static fn (array $c): bool => $c['client_id'] === $matches[0]['client_id']);
-            if ($events !== null && $stillConnected === []) {
-                $app->eventStore()->deleteSubscriptionsOf($matches[0]['client_id']);
-            }
             echo "Disconnected: {$matches[0]['name']}.\n";
             exit(0);
 
