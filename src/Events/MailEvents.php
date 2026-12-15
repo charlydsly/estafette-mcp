@@ -101,10 +101,12 @@ final class MailEvents
         if ($from === null) {
             return ['events' => [], 'cursor' => self::cursor($this->store->latestSeq()), 'truncated' => false, 'hasMore' => false, 'nextPollMs' => self::POLL_INTERVAL_MS];
         }
+        // A message arriving after an empty SELECT must remain visible on the next poll.
+        $highWater = $this->store->latestSeq();
         $rows = $this->store->eventsAfter($from, self::NAME, $watch, $this->notBefore($params), $limit + 1);
         $hasMore = count($rows) > $limit;
         $rows = array_slice($rows, 0, $limit);
-        $last = $rows === [] ? max($from, $this->store->latestSeq()) : end($rows)['seq'];
+        $last = $rows === [] ? max($from, $highWater) : end($rows)['seq'];
 
         return [
             'events' => array_map(fn (array $row): array => $this->occurrence($row, false), $rows),
@@ -139,10 +141,7 @@ final class MailEvents
         unset($key);
 
         $id = self::subscriptionId($principal, $url, $watch);
-        $existing = $this->store->subscription($id);
-        if ($existing === null && $this->store->countSubscriptions() >= self::MAX_SUBSCRIPTIONS) {
-            throw new JsonRpcError(-32025, 'Too many event subscriptions.', ['limit' => 'subscriptions', 'max' => self::MAX_SUBSCRIPTIONS]);
-        }
+        $this->start($params); // Reject invalid cursors before contacting the receiver.
         if (!$this->store->isVerified($principal, $url)) {
             $this->verify($id, $url, $secret);
             $this->store->markVerified($principal, $url);
@@ -151,22 +150,25 @@ final class MailEvents
         $ttl = array_key_exists('ttlMs', $params) && $params['ttlMs'] === null ? self::DEFAULT_TTL_MS : (int) ($params['ttlMs'] ?? self::DEFAULT_TTL_MS);
         $ttl = max(self::MIN_TTL_MS, min(self::DEFAULT_TTL_MS, $ttl));
         $expiresAt = time() + intdiv($ttl, 1000);
-        $this->store->saveSubscription($id, $principal, $url, self::NAME, self::canonicalArguments($watch), $watch, $secret, $expiresAt);
 
-        // Replay what the client missed since its cursor (none on a fresh start).
-        [$from, $truncated] = $this->start($params);
-        if ($from !== null) {
-            foreach ($this->store->eventsAfter($from, self::NAME, $watch, $this->notBefore($params), self::MAX_EVENTS) as $row) {
-                $this->store->enqueue($id, $row['seq']);
+        return $this->store->write(function () use ($id, $principal, $url, $watch, $secret, $expiresAt, $params): array {
+            $existing = $this->store->subscription($id);
+            if (($existing === null || $existing['expires_at'] <= time()) && $this->store->countSubscriptions() >= self::MAX_SUBSCRIPTIONS) {
+                throw new JsonRpcError(-32025, 'Too many event subscriptions.', ['limit' => 'subscriptions', 'max' => self::MAX_SUBSCRIPTIONS]);
             }
-        }
+            [$from, $truncated] = $this->start($params);
+            $this->store->saveSubscription($id, $principal, $url, self::NAME, self::canonicalArguments($watch), $watch, $secret, $expiresAt);
+            if ($from !== null) {
+                $this->store->replay($id, self::NAME, $watch, $from, $this->notBefore($params));
+            }
 
-        return [
-            'id' => $id,
-            'refreshBefore' => gmdate('Y-m-d\TH:i:s\Z', $expiresAt),
-            'cursor' => self::cursor($this->watermark($id)),
-            'truncated' => $truncated,
-        ];
+            return [
+                'id' => $id,
+                'refreshBefore' => gmdate('Y-m-d\TH:i:s\Z', $expiresAt),
+                'cursor' => self::cursor($this->watermark($id)),
+                'truncated' => $truncated,
+            ];
+        });
     }
 
     /**
@@ -210,14 +212,17 @@ final class MailEvents
             'has_attachments' => (bool) ($summary['has_attachments'] ?? false),
             'size' => (int) ($summary['size'] ?? 0),
         ];
-        $seq = $this->store->addEvent($eventId, self::NAME, $watch, time(), $data);
-        if ($seq !== null) {
-            foreach ($this->store->activeSubscriptions(self::NAME, $watch) as $subscription) {
-                $this->store->enqueue((string) $subscription['id'], $seq);
-            }
-        }
 
-        return $seq;
+        return $this->store->write(function () use ($eventId, $watch, $data): ?int {
+            $seq = $this->store->addEvent($eventId, self::NAME, $watch, time(), $data);
+            if ($seq !== null) {
+                foreach ($this->store->activeSubscriptions(self::NAME, $watch) as $subscription) {
+                    $this->store->enqueue((string) $subscription['id'], $seq);
+                }
+            }
+
+            return $seq;
+        });
     }
 
     /**
@@ -234,7 +239,12 @@ final class MailEvents
                 continue;
             }
             $attempts = $due['attempts'] + 1;
-            $body = (string) json_encode($this->occurrence($event, true), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            $occurrence = $this->occurrence($event, true);
+            $pending = $this->store->oldestPending($due['subscription_id']);
+            if ($pending !== null && $pending < $due['seq']) {
+                $occurrence['cursor'] = self::cursor($pending - 1);
+            }
+            $body = (string) json_encode($occurrence, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
             $error = null;
             $final = false;
             try {

@@ -98,6 +98,37 @@ final class WatcherIntegrationTest extends TestCase
         self::assertSame(1, $this->app->watcher()->run(1));
     }
 
+    public function testUnavailableFolderDoesNotBlockOtherFoldersOrHideError(): void
+    {
+        $config = $this->app->config()->all();
+        $config['events']['folders'] = ['MissingFolder', 'Veille'];
+        $app = new Application(Config::fromArray($config));
+        $this->app->watcher()->check();
+        $this->deliver('Healthy folder');
+        self::assertSame(1, $app->watcher()->run(1));
+        $state = $app->eventStore()->watcher();
+        self::assertSame('error', $state['mode']);
+        self::assertStringContainsString('MissingFolder', $state['last_error']);
+        self::assertSame(0, $this->app->watcher()->run(1));
+        self::assertNull($app->eventStore()->watcher()['last_error']);
+    }
+
+    public function testNewRoutineReceivesFirstBatchAfterActivation(): void
+    {
+        $this->app->watcher()->check();
+        $config = $this->app->config()->all();
+        $config['events']['claude_routine'] = [
+            'url' => 'https://api.anthropic.com/v1/claude_code/routines/trig_example/fire',
+            'token' => 'sk-ant-oat01-example-token',
+        ];
+        $app = new Application(Config::fromArray($config));
+        $receiver = new FakeWebhooks();
+        $this->deliver('First batch');
+        self::assertSame(1, $app->watcher(null, $receiver)->run(1));
+        self::assertCount(1, $receiver->requests);
+        self::assertStringContainsString('First batch', $receiver->requests[0]['body']);
+    }
+
     public function testTheLockKeepsASingleWatcher(): void
     {
         if (!is_dir($this->storage)) {

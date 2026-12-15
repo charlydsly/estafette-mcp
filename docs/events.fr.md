@@ -10,7 +10,7 @@ Il suit l'extension officielle MCP Events (`io.modelcontextprotocol/events`), av
 
 1. Un **veilleur** (`php bin/estafette watch`) garde une connexion IMAP ouverte en IDLE : un nouveau mail est vu en quelques secondes. Si le serveur n'a pas IDLE, il vérifie toutes les 30 secondes.
 2. Le cron le lance **chaque minute**. Un verrou n'en laisse tourner qu'un seul, et chaque passage dure environ 14 minutes : les hébergements mutualisés le supportent bien.
-3. Chaque nouveau mail devient un événement, conservé **7 jours**. Le dernier UID vu de chaque dossier est enregistré : un mail arrivé entre deux passages est repris au suivant, aucun n'est manqué.
+3. Chaque nouveau mail devient un événement, conservé **7 jours**. Le veilleur reprend chaque dossier au dernier UID enregistré. Si un dossier est indisponible, les autres restent surveillés.
 4. Les événements arrivent à l'agent de deux façons :
    - **webhook** : Estafette envoie une requête HTTPS signée à l'agent (Standard Webhooks, HMAC-SHA256). C'est ce qu'utilise ChatGPT.
    - **relève** : l'agent demande de temps en temps les nouveaux événements (`events/poll`).
@@ -65,3 +65,9 @@ Dans `config.php` (tous facultatifs) :
 - Événement `mail.received`, argument `folder` (un des dossiers surveillés). Modes : `poll` et `webhook`. Le mode push (`events/stream`) n'est pas proposé : il demande une requête de longue durée qu'un mutualisé ne peut pas tenir.
 - Webhooks : vérification de l'adresse par défi avant le premier envoi, `webhook-id` égal à l'identifiant de l'événement, `X-MCP-Subscription-Id`, jusqu'à 5 tentatives sur environ 17 minutes, pas de nouvel essai après `410` ou `413`, HTTPS vers des adresses publiques uniquement, sans redirection.
 - Les curseurs sont opaques (`c` suivi d'un nombre). Le curseur d'un webhook ne saute jamais un événement encore en attente d'envoi.
+
+## Reprise après une interruption
+
+Vérifiez le dernier passage et les erreurs avec `php bin/estafette events`. Après une panne IMAP, le veilleur reprend les messages encore présents dans chaque dossier. La première relève et un changement de UIDVALIDITY établissent un nouveau point de départ. Un mail déplacé ou supprimé avant la relève peut échapper au veilleur.
+
+Conservez le curseur après traitement et dédupliquez par `eventId`. Après une interruption, renouvelez l’abonnement avec ce curseur pour reprendre les événements conservés, même au-delà de 100 messages. Si `truncated` vaut `true`, vérifiez les messages plus anciens avec `search_messages`. Une livraison peut être répétée si la confirmation se perd.
