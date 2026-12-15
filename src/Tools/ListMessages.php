@@ -39,7 +39,8 @@ final class ListMessages extends MailTool
             $this->string($arguments, 'folder', 'INBOX'),
             $this->int($arguments, 'limit', 20, 1, 100),
             $this->bool($arguments, 'unread_only'),
-            $this->int($arguments, 'before_uid', null),
+            $this->int($arguments, 'before_uid', null, 1, 4294967295),
+            $this->bool($arguments, 'include_attachments'),
         );
     }
 }

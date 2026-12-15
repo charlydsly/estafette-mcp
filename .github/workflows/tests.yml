@@ -32,7 +32,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          extensions: mbstring, openssl, iconv, pdo_sqlite, curl
+          extensions: mbstring, openssl, iconv, pdo_sqlite, curl, zip
           coverage: none
       - run: composer install --no-interaction --no-progress
       - name: Wait for the IMAP server
@@ -47,6 +47,13 @@ jobs:
           ESTAFETTE_TEST_IMAP_HOST: 127.0.0.1
           ESTAFETTE_TEST_IMAP_PORT: '3143'
           ESTAFETTE_TEST_SMTP_PORT: '3025'
+
+      - name: Verify the shared hosting archive
+        if: matrix.php == '8.2'
+        run: |
+          version="$(php bin/estafette version | cut -d' ' -f2)"
+          scripts/build-archive.sh "$version"
+          scripts/verify-archive.sh "$version"
 
   channel:
     runs-on: ubuntu-latest

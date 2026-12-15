@@ -89,34 +89,41 @@ final class Mailbox
      *
      * @return array{folder: string, total: int, messages: list<array<string, mixed>>, next_before_uid: ?int, uidvalidity: ?int}
      */
-    public function listMessages(string $folder = 'INBOX', int $limit = 20, bool $unreadOnly = false, ?int $beforeUid = null): array
+    public function listMessages(string $folder = 'INBOX', int $limit = 20, bool $unreadOnly = false, ?int $beforeUid = null, bool $withAttachments = false): array
     {
         $query = new SearchQuery();
         if ($unreadOnly) {
             $query->unseen();
         }
 
-        return $this->search($folder, $query, $limit, $beforeUid);
+        return $this->search($folder, $query, $limit, $beforeUid, $withAttachments);
     }
 
     /**
      * @return array{folder: string, total: int, messages: list<array<string, mixed>>, next_before_uid: ?int, uidvalidity: ?int}
      */
-    public function search(string $folder, SearchQuery $query, int $limit = 20, ?int $beforeUid = null): array
+    public function search(string $folder, SearchQuery $query, int $limit = 20, ?int $beforeUid = null, bool $withAttachments = false): array
     {
         $limit = max(1, min($limit, $this->settings->maxListLimit));
 
-        return $this->run(function (ImapClient $imap) use ($folder, $query, $limit, $beforeUid): array {
+        return $this->run(function (ImapClient $imap) use ($folder, $query, $limit, $beforeUid, $withAttachments): array {
             $name = $this->resolve($imap, $folder);
             $info = $imap->select($name);
-            $paged = clone $query;
-            if ($beforeUid !== null) {
-                $paged->uidBelow($beforeUid);
+            if ($beforeUid === null && $query->isEmpty()) {
+                $total = $info['exists'];
+                $data = $imap->fetchRecent($total, $limit, self::summaryItems($withAttachments));
+                $page = array_keys($data);
+                $messages = $this->formatSummaries($name, $page, $data, $withAttachments);
+            } else {
+                $paged = clone $query;
+                if ($beforeUid !== null) {
+                    $paged->uidBelow($beforeUid);
+                }
+                $uids = $info['exists'] === 0 || $beforeUid === 1 ? [] : $imap->search($paged->keys(), $paged->needsUtf8());
+                $total = count($uids);
+                $page = array_reverse(array_slice($uids, -$limit));
+                $messages = $this->summaries($imap, $name, $page, $withAttachments);
             }
-            $uids = $info['exists'] === 0 ? [] : $imap->search($paged->keys(), $paged->needsUtf8());
-            $total = count($uids);
-            $page = array_slice(array_reverse($uids), 0, $limit);
-            $messages = $this->summaries($imap, $name, $page);
 
             return [
                 'folder' => $name,
@@ -125,6 +132,18 @@ final class Mailbox
                 'next_before_uid' => $total > $limit && $page !== [] ? min($page) : null,
                 'uidvalidity' => $info['uidvalidity'],
             ];
+        });
+    }
+
+    /** @return array{folder: string, total: int, uidvalidity: ?int} */
+    public function countMessages(string $folder, SearchQuery $query): array
+    {
+        return $this->run(function (ImapClient $imap) use ($folder, $query): array {
+            $name = $this->resolve($imap, $folder);
+            $info = $imap->select($name);
+            $total = $info['exists'] === 0 || $query->isEmpty() ? $info['exists'] : $imap->countMatches($query);
+
+            return ['folder' => $name, 'total' => $total, 'uidvalidity' => $info['uidvalidity']];
         });
     }
 
@@ -637,7 +656,18 @@ final class Mailbox
         if ($uids === []) {
             return [];
         }
-        $data = $imap->fetch($uids, '(UID FLAGS INTERNALDATE RFC822.SIZE ' . ($withAttachments ? 'BODYSTRUCTURE ' : '') . 'BODY.PEEK[HEADER.FIELDS (' . self::SUMMARY_HEADERS . ')])');
+        $data = $imap->fetch($uids, self::summaryItems($withAttachments));
+
+        return $this->formatSummaries($folder, $uids, $data, $withAttachments);
+    }
+
+    private static function summaryItems(bool $withAttachments): string
+    {
+        return '(UID FLAGS INTERNALDATE RFC822.SIZE ' . ($withAttachments ? 'BODYSTRUCTURE ' : '') . 'BODY.PEEK[HEADER.FIELDS (' . self::SUMMARY_HEADERS . ')])';
+    }
+
+    private function formatSummaries(string $folder, array $uids, array $data, bool $withAttachments): array
+    {
         $out = [];
         foreach ($uids as $uid) {
             if (!isset($data[$uid])) {

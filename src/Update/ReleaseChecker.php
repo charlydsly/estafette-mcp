@@ -57,6 +57,19 @@ final class ReleaseChecker
         return $status;
     }
 
+    /** Never contact GitHub on the MCP handshake path. */
+    public function cachedUpdateVersion(): ?string
+    {
+        $cache = $this->cache();
+        $now = $this->now();
+        if ($cache === null || $cache['error'] !== null || $cache['checked_at'] <= $now - self::TTL
+            || $cache['checked_at'] > $now) {
+            return null;
+        }
+
+        return $this->newer($cache)['version'] ?? null;
+    }
+
     /** The newer release, or null when the installed version is the latest. */
     public function newer(array $status): ?array
     {
@@ -80,7 +93,7 @@ final class ReleaseChecker
                 continue;
             }
             $version = ltrim((string) ($release['tag_name'] ?? ''), 'v');
-            if (!preg_match('/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/', $version)) {
+            if (!$this->acceptsVersion($version)) {
                 continue;
             }
             $zip = null;
@@ -109,10 +122,20 @@ final class ReleaseChecker
         return $best;
     }
 
+    private function acceptsVersion(mixed $version): bool
+    {
+        return is_string($version) && preg_match('/^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/D', $version) === 1
+            && (str_contains($this->currentVersion, '-') || !str_contains($version, '-'));
+    }
+
     private function cache(): ?array
     {
         $raw = @file_get_contents($this->storagePath . '/' . self::CACHE_FILE);
         $data = is_string($raw) ? json_decode($raw, true) : null;
+
+        if (isset($data['latest']) && !$this->acceptsVersion($data['latest']['version'] ?? null)) {
+            return null;
+        }
 
         return is_array($data) && is_int($data['checked_at'] ?? null) && array_key_exists('latest', $data)
             ? ['checked_at' => $data['checked_at'], 'error' => is_string($data['error'] ?? null) ? $data['error'] : null, 'latest' => is_array($data['latest']) ? $data['latest'] : null]

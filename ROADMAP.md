@@ -20,9 +20,13 @@ Each phase delivers something usable and ends with a verifiable exit criterion. 
 - **v1** is validated on one shared host and one VPS, with ChatGPT and Claude.
 - **Other hosts and agents** (Le Chat, Grok, Muse…) are covered by beta testers, who report their results in the [Tested with](docs/tested-with.md) table. See [Become a beta tester](docs/beta.md).
 
+## In development
+
+- Advanced search, counts and attachment previews. The unfiltered first page no longer loads every UID in the folder.
+- Agents can [check for updates](docs/try-it.md#check-for-updates) and mention a known update when connecting.
+
 ## Later
 
-- **The agent announces updates** (from the first official release): the connected agent itself tells its user that a new Estafette version is available. Today the notice and the “Install version…” button live in /settings.
 - **OAuth sign-in to mailboxes** (“Sign in with Microsoft / Google”) for Outlook.com, Hotmail and Gmail Workspace.
 
 ## Out of scope

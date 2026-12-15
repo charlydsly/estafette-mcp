@@ -54,10 +54,23 @@ Essayer un outil directement :
 ```bash
 php bin/estafette tools
 php bin/estafette call list_messages '{"limit": 5}'
-php bin/estafette call search_messages '{"from": "example.com", "since": "2026-12-01"}'
+php bin/estafette call search_messages '{"from": "alice@example.com", "since": "2026-12-01"}'
+php bin/estafette call search_messages '{"unread_only": true, "answered": false, "count_only": true}'
+php bin/estafette call search_messages '{"larger_than": 1048576, "include_attachments": true}'
+php bin/estafette call check_updates
 php bin/estafette call get_message '{"folder": "INBOX", "uid": 1234}'
 php bin/estafette call get_thread '{"folder": "INBOX", "uid": 1234}'
 ```
+
+### Affiner une recherche
+
+Les filtres se cumulent. Utilisez une adresse complète pour `from`, `to` ou `cc` si votre serveur exige une correspondance exacte. `body` cherche dans le corps et `message_id` dans l’en-tête Message-ID. `answered` dépend du drapeau IMAP de réponse, que certains logiciels ne renseignent pas. Les bornes `larger_than` et `smaller_than` excluent la taille indiquée en octets, pièces jointes comprises. Les dates suivent le format AAAA-MM-JJ, avec `since` inclus et `before` exclu.
+
+Avec `count_only`, la recherche renvoie le total sans les messages. Sans filtre, elle compte tout le dossier. Omettez la pagination et `include_attachments` pour ce comptage. En mode liste ou recherche normale, `include_attachments` demande les noms et numéros de parties disponibles sans télécharger les fichiers.
+
+### Vérifier les mises à jour
+
+`check_updates` partage le cache de `/settings` (12 h, 1 h en cas d’échec). Une vérification impossible renvoie `update_available: null`. À la connexion, Estafette invite l’agent à signaler une nouvelle version déjà connue en cache, sans contacter GitHub. L’installation reste manuelle. Le réglage `'updates' => ['check' => false]` désactive l’outil et l’avis.
 
 ## 4. Brancher un agent
 
@@ -87,6 +100,7 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | Outil | Rôle |
 |---|---|
 | `list_folders` | Dossiers, rôle détecté (inbox, sent, drafts, trash, junk, archive), nombre de messages et de non lus |
+| `check_updates` | Vérifier les versions disponibles |
 | `list_messages` | Messages les plus récents d'un dossier, avec pagination (`before_uid`) et filtre non lus |
 | `search_messages` | Recherche côté serveur : expéditeur, destinataire, objet, texte, dates, non lus, suivis |
 | `get_message` | En-têtes, texte lisible (le HTML est converti), liste des pièces jointes (chacune avec son numéro `part`) |

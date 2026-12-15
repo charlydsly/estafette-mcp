@@ -20,9 +20,13 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 - **La v1** est validée sur un mutualisé et un VPS, avec ChatGPT et Claude.
 - **Les autres hébergeurs et agents** (Le Chat, Grok, Muse…) sont couverts par des bêta-testeurs, qui remontent leurs résultats dans le tableau [Testé avec](docs/tested-with.fr.md). Voir [Devenir bêta-testeur](docs/beta.fr.md).
 
+## En développement
+
+- Recherche avancée, comptage et aperçu des pièces jointes. La première page sans filtre ne charge plus tous les identifiants du dossier.
+- L’agent peut [vérifier les mises à jour](docs/try-it.fr.md#vérifier-les-mises-à-jour) et signaler une version récente connue au moment de la connexion.
+
 ## Plus tard
 
-- **L'agent annonce les mises à jour** (à partir de la première version officielle) : l'agent connecté prévient lui-même son utilisateur qu'une nouvelle version d'Estafette est disponible. Aujourd'hui, l'avis et le bouton « Installer la version… » sont dans /settings.
 - **Connexion OAuth aux boîtes** (« Se connecter avec Microsoft / Google ») pour Outlook.com, Hotmail et Gmail Workspace.
 
 ## Hors périmètre

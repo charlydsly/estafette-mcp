@@ -30,6 +30,7 @@ use Estafette\Mail\Signature;
 use Estafette\Mail\SmtpSender;
 use Estafette\Mcp\Server;
 use Estafette\Mcp\Tool;
+use Estafette\Tools\CheckUpdates;
 use Estafette\Tools\CreateFolder;
 use Estafette\Tools\ForwardMessage;
 use Estafette\Tools\ReplyMessage;
@@ -44,6 +45,7 @@ use Estafette\Tools\MarkMessages;
 use Estafette\Tools\MoveMessages;
 use Estafette\Tools\SearchMessages;
 use Estafette\Tools\TrashMessages;
+use Estafette\Update\ReleaseChecker;
 
 /**
  * Wires configuration, mailbox, tools and MCP server together.
@@ -210,6 +212,9 @@ final class Application
             new GetThread($mailbox),
             new GetAttachment($mailbox),
         ];
+        if (($checker = $this->releaseChecker()) !== null) {
+            $tools[] = new CheckUpdates($checker);
+        }
         if ($level >= 1) {
             $audit = $this->auditLog();
             $outbox = $this->outbox();
@@ -229,6 +234,12 @@ final class Application
         return $tools;
     }
 
+    private function releaseChecker(): ?ReleaseChecker
+    {
+        return $this->config->get('updates.check', true) === false
+            ? null : new ReleaseChecker(self::VERSION, $this->storagePath());
+    }
+
     public function instructions(): string
     {
         $intro = match ($this->access()) {
@@ -236,6 +247,11 @@ final class Application
             'draft' => self::INSTRUCTIONS_DRAFT,
             default => self::INSTRUCTIONS_SEND,
         };
+
+        $version = $this->releaseChecker()?->cachedUpdateVersion();
+        if ($version !== null) {
+            $intro .= "\nMention once that Estafette $version is available. The owner can review it in /settings.";
+        }
 
         return $intro . "\n\n" . self::INSTRUCTIONS_COMMON;
     }
