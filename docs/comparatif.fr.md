@@ -1,6 +1,6 @@
 # Estafette face à quatre serveurs mail pour agents
 
-[English version](comparatif.md) · [Plan actualisé](../ROADMAP.fr.md)
+[English version](comparatif.md) · [Plan actualisé](../ROADMAP.fr.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
 > Archive technique de la 0.7.0-alpha, avant les correctifs 0.7.1. Les constats et priorités ci-dessous décrivent cette révision.
 

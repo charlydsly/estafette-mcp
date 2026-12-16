@@ -1,10 +1,12 @@
 # Validating 1.0.0-rc.1
 
-[Français](validation.fr.md) · [Matrix](tested-with.md) · [Roadmap](../ROADMAP.md)
+[Français](validation.fr.md) · [Matrix](tested-with.md) · [Roadmap](../ROADMAP.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Stable release approval remains open. Use dedicated test accounts. Keep EML files and logs outside the web root and Git. Share only aggregate results and redacted findings.
+Stable release approval remains open. Use dedicated test accounts. Keep EML files and logs outside the web root and Git. Share only aggregate results and redacted findings. Record `php bin/estafette version` and the commit or archive checksum for every run.
 
 ## Installation and rollback
+
+**Preparing the candidate.** On a trusted machine with Git, PHP 8.2+, Composer, Bash, tar and zip, check out the intended revision. Run `scripts/build-archive.sh` from the repository root. The script packages the committed `HEAD`. Check the version and save the checksum of `dist/estafette-1.0.0-rc.1.zip`. Label it as a local build. Use a fresh directory for each installation.
 
 On shared hosting (ZIP) and a VPS (Docker), have a non-programmer follow the [beta steps](beta.md). Time the process from opening the guide to reading the first message and confirming a draft in the mail app. Record elapsed time, assistance and blockers. The target is under 15 minutes without assistance. Record separate results for ChatGPT and Claude in the matrix.
 

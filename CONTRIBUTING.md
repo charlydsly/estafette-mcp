@@ -2,6 +2,8 @@
 
 ## English
 
+Keep the [documentation](docs/README.md), diagrams and changelog in sync in English and French. Distinguish published versions from source builds. Use a disposable mailbox for integration tests. They empty test folders and can send mail.
+
 Estafette is in pre-release. Version 1 is being built by its maintainer; **code contributions will open once v1 works end to end.**
 
 What already helps:
@@ -24,6 +26,8 @@ Copy your GitHub noreply address from [email settings](https://github.com/settin
 The Privacy workflow checks new author and committer addresses, commit messages, added text and file names on branch pushes and pull requests. It flags personal addresses, home directories, session links and sensitive file names. The maintainer’s approved work address is allowed only in Git author and committer fields. The check compares a SHA-256 digest and still flags the address in messages and added text. Use example domains in fixtures. Email addresses in `composer.lock` are exempt because dependency metadata credits upstream authors. Gitleaks handles secrets separately. Review binaries and screenshots manually. CI runs after publication, so check locally before pushing.
 
 ## Français
+
+Maintenez la [documentation](docs/README.fr.md), les schémas et l’historique à jour en français et en anglais. Distinguez les versions publiées des sources. Réservez une boîte jetable aux tests d’intégration. Ils vident les dossiers de test et peuvent envoyer des mails.
 
 Estafette est en préversion. La version 1 est construite par son mainteneur ; **les contributions de code ouvriront une fois la v1 fonctionnelle de bout en bout.**
 

@@ -1,6 +1,6 @@
 # Essayer Estafette (préversion)
 
-[English version](try-it.md)
+[English version](try-it.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
 Estafette sait **lire** une boîte mail IMAP (dossiers, liste, recherche, lecture, conversations), la **trier** (marquer, déplacer, créer un dossier, corbeille) et **écrire** (nouveau mail, réponse, transfert, brouillon), avec votre signature HTML ajoutée d'office. Par défaut, rien ne part : l'agent prépare des brouillons, que vous envoyez depuis votre logiciel de mail. Lire ne marque pas un message comme lu, et rien n'est jamais supprimé définitivement.
 
@@ -8,18 +8,21 @@ Cette page fait tourner le serveur MCP en local (stdio) : il se branche sur Clau
 
 ## Ce qu'il faut
 
-- PHP 8.2 ou plus récent en ligne de commande, avec les extensions `mbstring`, `openssl` et `iconv` (présentes presque partout).
+- PHP 8.2 ou plus récent en ligne de commande, avec les extensions `mbstring`, `openssl` et `iconv` (présentes presque partout). Activez `pdo_sqlite` pour l’accès distant et les accords d’envoi.
 - Composer (ou l'archive prête à l'emploi décrite dans [Accès à distance](remote.fr.md)).
-- L'adresse du serveur IMAP de votre boîte (souvent `mail.votre-domaine.fr`, port 993) et son mot de passe.
+- L'adresse du serveur IMAP de votre boîte (souvent `mail.example.com`, port 993) et son mot de passe.
 
 Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accès SSH (O2Switch, par exemple), PHP et Composer sont déjà installés.
 
 ## 1. Installer
 
+Ces commandes installent la 1.0.0-rc.1 depuis `main`. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
+
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
 cd estafette-mcp
-composer install
+composer install --no-dev
+php bin/estafette version
 ```
 
 ## 2. Configurer la boîte
@@ -44,8 +47,11 @@ Affiche les extensions du serveur, les dossiers avec leur rôle (réception, env
 
 ```bash
 php bin/estafette signature ma-signature.html
-php bin/estafette send-test
+umask 077
+php bin/estafette signature-preview > signature.eml
 ```
+
+Ouvrez le fichier EML privé en local. `php bin/estafette send-test` **envoie immédiatement**. Utilisez uniquement une boîte de test.
 
 La signature est un fichier HTML (un modèle est fourni dans `examples/signatures/simple.html`). Sa version texte est déduite automatiquement, ou fournie en second argument (`signature.txt`). `send-test` vous envoie un mail d'essai : ouvrez-le dans chaque logiciel que vous utilisez (Gmail, Outlook, Apple Mail…) pour vérifier le rendu. L'agent ne peut ni modifier ni oublier la signature.
 
@@ -123,7 +129,7 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | `get_thread` | Toute la conversation, retrouvée dans le dossier, la Réception et les Envoyés, avec les pièces jointes de chaque message |
 | `get_attachment` | Lire une pièce jointe : texte, CSV, HTML, PDF, Word (.docx) et .odt en texte, images montrées à l'agent, fichier brut sur demande (2 Mo max) |
 | `mark_messages` | Marquer lu, non lu, suivi ou non suivi (jusqu'à 100 messages à la fois) |
-| `move_messages` | Déplacer vers un autre dossier (UID MOVE, sans jamais toucher aux autres messages) |
+| `move_messages` | Déplacer avec UID MOVE ou le mécanisme de repli UIDPLUS |
 | `create_folder` | Créer un dossier, en respectant l'organisation du serveur (`INBOX.Prospects` chez cPanel) |
 | `trash_messages` | Mettre à la corbeille, jamais de suppression définitive |
 | `save_draft` | Rédiger un nouveau mail et le ranger dans les Brouillons |
@@ -145,7 +151,7 @@ Le réglage `access` de `config.php` fixe ce que l'agent a le droit de faire. Un
 | Niveau | Outils |
 |---|---|
 | `read` | Les outils de lecture |
-| `draft` (par défaut) | Lecture, tri, et écriture en brouillons uniquement : rien ne part sans vous |
+| `draft` (par défaut) | Lire, trier et enregistrer des brouillons. L’agent voit les données consultées. Envoi direct désactivé. |
 | `send` | Idem, plus l'envoi direct (l'agent peut encore choisir un brouillon), plafonné à 20 mails par heure |
 | `delete` | Tout, plus la mise à la corbeille |
 

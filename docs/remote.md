@@ -1,8 +1,10 @@
 # Remote access: ChatGPT, Claude and other agents (preview)
 
-[Version française](remote.fr.md)
+[Version française](remote.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
 > Looking for the simple, step by step installation? Read [install.md](install.md). This page gives the technical details.
+
+**Choose a version first.** The hosted ZIP (0.7.0-alpha) includes dependencies. Select the `estafette-…zip` asset. GitHub’s “Source code” downloads omit them. Building Docker from `main` gives you 1.0.0-rc.1, including later reliability fixes and delivery controls. Use a test mailbox.
 
 Installed on a server, Estafette gives your mailbox an MCP address such as `https://estafette.example.com/mcp`. You paste it into ChatGPT, claude.ai or any agent that supports remote MCP servers. The first time, the agent opens an Estafette page where you approve it with **your Estafette password** (not your mailbox password). The agent then receives a token that only works on your Estafette.
 
@@ -10,7 +12,7 @@ Installed on a server, Estafette gives your mailbox an MCP address such as `http
 
 - A subdomain with https, for example `estafette.example.com`. A dedicated subdomain is the simplest: everything then sits at the root, where agents look for it.
 - PHP 8.2 or newer with the `mbstring`, `openssl`, `iconv` and `pdo_sqlite` extensions (standard on most hosts).
-- Your mailbox's IMAP server and its password, typed once in a terminal on the server.
+- IMAP and SMTP settings. Enter the mailbox password yourself on your HTTPS setup page.
 
 ## Option A: shared hosting (cPanel, for example o2switch)
 
@@ -18,7 +20,7 @@ Installed on a server, Estafette gives your mailbox an MCP address such as `http
 2. **https**: make sure the subdomain has a certificate (cPanel *SSL/TLS Status*, AutoSSL or Let's Encrypt). Wait until `https://estafette.example.com` opens without a warning.
 3. **PHP version**: in *Select PHP Version* or *MultiPHP Manager*, choose 8.2 or newer for the subdomain and check that `pdo_sqlite` is enabled.
 4. **Files**: download `estafette-x.y.z.zip` from the [releases](https://github.com/charlydsly/estafette-mcp/releases), upload it to your home folder with the *File Manager* and extract it. You get an `estafette/` folder whose `public/` matches step 1.
-5. **Configuration without a terminal**: right after extracting, open `https://estafette.example.com/setup`. Fill in the mailbox settings, the public address and an Estafette password (the one you will type to approve an agent). The mailbox connection is tested before anything is saved, then the page disappears for good and shows the address to give your agent. The page first asks for the installation code written in `storage/setup-code.txt` (file manager, FTP, or `php bin/estafette setup-code`), so nobody else can install Estafette in your place.
+5. **Configuration without a terminal**: right after extracting, open `https://estafette.example.com/setup`. Fill in the mailbox settings, the public address and an Estafette password (the one you will type to approve an agent). The mailbox connection is tested before anything is saved, then the page disappears for good and shows the address to give your agent. The page first asks for the installation code written in `storage/setup-code.txt` (file manager, SFTP, or `php bin/estafette setup-code`), so nobody else can install Estafette in your place.
 
    **Or with a terminal**: open cPanel's *Terminal* (or connect over SSH) and run:
 
@@ -41,7 +43,9 @@ On a server with Docker and a domain pointing to it:
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
 cd estafette-mcp/docker
-cp compose.example.yml compose.yml      # replace estafette.example.com with your domain
+cp compose.example.yml compose.yml
+# Edit compose.yml and replace estafette.example.com with your domain
+${EDITOR:-vi} compose.yml
 docker compose build
 docker compose run --rm --user www-data estafette php bin/estafette init
 docker compose run --rm --user www-data estafette php bin/estafette password
@@ -54,7 +58,7 @@ Caddy gets the https certificate on its own. The configuration and the data live
 
 The address is the one shown by `php bin/estafette url`, ending in `/mcp`.
 
-**ChatGPT** (developer mode, depending on your plan): open *Plugins*, select **+**, then **Add custom MCP server**. Enter a name (Estafette), the address, and choose **OAuth** authentication. Confirm, create the plugin, install it, then use it in a conversation. ChatGPT asks for confirmation before each tool that changes the mailbox.
+**ChatGPT** (developer mode, depending on your plan): open *Plugins*, select **+**, then **Add custom MCP server**. Enter a name (Estafette), the address, and choose **OAuth** authentication. Confirm, create the plugin, install it, then use it in a conversation. Client confirmation prompts vary. Set limits in Estafette.
 
 **Claude** (claude.ai, Desktop and mobile): open *Customize > Connectors*, select **Add custom connector**, enter the address and add it. If the dialog offers a choice of OAuth client, keep **Use Claude's published identity**. On Team and Enterprise plans, an Owner adds it in *Organization settings > Connectors*.
 
@@ -77,15 +81,15 @@ php bin/estafette unlock             # after too many wrong passwords
 
 Revoking an OAuth client's last connection removes its webhook subscriptions, queued deliveries and endpoint verifications. This includes revocation through `/revoke` and automatic disconnection on token reuse. Requests already sent cannot be recalled. The `revoke all` command also invalidates pending authorization codes.
 
-What an agent may do is set by `access` in `config.php` (read, draft, send, delete), for every agent.
+In the RC, global access caps every connection. Lower an individual limit in **Settings → Agents**. After revocation, a new authorization inherits global access. Check it again. Event subscriptions belong to the OAuth client. [Delivery rules](try-it.md#control-outgoing-mail).
 
 ## Security
 
-- Two different passwords: the **mailbox password** stays in `config.php` on your server; the **Estafette password** only approves new agents. Only its hash is stored.
+- The installer stores the mailbox password in clear text in `config.php`. A separate hashed password protects settings and agent consent.
 - OAuth 2.1 with PKCE, tokens bound to your Estafette address, valid one hour and renewed automatically. A renewal token that is used twice disconnects the agent (sign of a copy).
 - Five wrong passwords from the same address block the page for 15 minutes; twenty in an hour block it for everyone until `php bin/estafette unlock`.
 - OAuth codes and tokens are hashed. Protect `storage/` and its backups. The SQLite database also holds email summaries and webhook signing secrets.
-- The consent page has no JavaScript and cannot be shown inside another site.
+- Check the domain and client before consenting. [Security policy](../SECURITY.md#english).
 
 ## Technical details
 

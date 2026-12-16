@@ -13,8 +13,8 @@ body:
     id: version
     attributes:
       label: Estafette version
-      description: The name of the archive or the published release.
-      placeholder: 0.7.0-alpha
+      description: Exact version and source (ZIP, Docker or Git revision).
+      placeholder: 1.0.0-rc.1
     validations:
       required: true
   - type: input
@@ -95,6 +95,11 @@ body:
         - label: The HTML signature shows up in the draft
         - label: The agent is told when an email arrives
   - type: input
+    id: alerts
+    attributes:
+      label: Alert method and observed delay
+      placeholder: MCP Events, Claude Code…
+  - type: input
     id: duration
     attributes:
       label: Installation time
@@ -103,7 +108,7 @@ body:
     id: problems
     attributes:
       label: What did not work or made you hesitate
-      description: The step, the message shown, what you expected. A screenshot helps a lot, with addresses hidden.
+      description: Step, expected result and redacted message. Omit raw logs and EML files.
   - type: textarea
     id: other
     attributes:

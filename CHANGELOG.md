@@ -1,0 +1,38 @@
+# Changelog
+
+[Français](CHANGELOG.fr.md) · [Documentation](docs/README.md) · [Roadmap](ROADMAP.md)
+
+## On main · no release ZIP yet
+
+These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
+
+### [1.0.0-rc.1](https://github.com/charlydsly/estafette-mcp/pull/30)
+
+Adds a [validation protocol](docs/validation.md) and commands to deposit control messages, record events and report gaps. Signature rendering, seven days of delivery, independent security review and timed installation still need field evidence.
+
+### [0.9.0-alpha](https://github.com/charlydsly/estafette-mcp/pull/29)
+
+- Limit each connection, restrict recipients and forwards, or require approval of the exact outgoing message. Review the [delivery rules](docs/try-it.md#control-outgoing-mail) before enabling direct sends.
+- Rotate audit logs and control Claude routine folders, hours, frequency and level of detail.
+
+### [0.8.0-alpha](https://github.com/charlydsly/estafette-mcp/pull/29)
+
+- Read compact threads across folders, revise drafts with conflict detection and keep previous versions.
+- Reduce IMAP traffic with targeted MIME reads, LIST-STATUS and PARTIAL where available. Structured errors and a report you can review before sharing help diagnose problems.
+
+### [0.7.1-alpha](https://github.com/charlydsly/estafette-mcp/pull/28)
+
+- Check the actual Trash folder and mailbox generation (UIDVALIDITY). Reserve quota across concurrent requests and use retry keys for sends and drafts.
+- Commit events and pending deliveries together, improve cursor recovery, split searches into windows and reduce logged data.
+
+## [Published archives](https://github.com/charlydsly/estafette-mcp/releases)
+
+The latest ZIP predates the fixes above. Use an isolated test mailbox and keep draft mode enabled.
+
+| Version | Date | Highlights |
+|---|---|---|
+| [0.7.0-alpha](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) | 2026-12-12 | Attachments, updates from settings, Claude routine and channel |
+| 0.6.0-alpha | 2026-12-12 | Automatic mail server discovery and provider guidance |
+| 0.5.1-alpha | 2026-12-12 | Preserved line breaks, separate message body and HTML signature |
+| 0.5.0-alpha | 2026-12-10 | Guided setup and web interface |
+| 0.4.0-alpha | 2026-12-10 | Hosted IMAP/SMTP, OAuth, mail tools, drafts and alerts |

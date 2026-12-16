@@ -1,6 +1,6 @@
 # Try Estafette (preview)
 
-[Version française](try-it.fr.md)
+[Version française](try-it.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
 Estafette can **read** an IMAP mailbox (folders, list, search, read, conversations), **sort** it (mark, move, create folders, Trash) and **write** (new email, reply, forward, draft), with your HTML signature added automatically. By default nothing is sent: the agent prepares drafts, which you send from your mail app. Reading does not mark a message as read, and nothing is ever deleted permanently.
 
@@ -8,18 +8,21 @@ This page runs the MCP server locally (stdio): it plugs into Claude Code, Claude
 
 ## Requirements
 
-- PHP 8.2 or newer on the command line, with the `mbstring`, `openssl` and `iconv` extensions (available almost everywhere).
+- PHP 8.2 or newer on the command line, with the `mbstring`, `openssl` and `iconv` extensions (available almost everywhere). Enable `pdo_sqlite` for remote access and delivery approvals.
 - Composer (or the ready-to-use archive described in [Remote access](remote.md)).
-- Your mailbox's IMAP server (often `mail.your-domain.com`, port 993) and its password.
+- Your mailbox's IMAP server (often `mail.example.com`, port 993) and its password.
 
 On a Mac: `brew install php composer`. On shared hosting with SSH access, PHP and Composer are usually already installed.
 
 ## 1. Install
 
+These commands install 1.0.0-rc.1 from `main`. The hosting ZIP includes dependencies and predates these changes.
+
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
 cd estafette-mcp
-composer install
+composer install --no-dev
+php bin/estafette version
 ```
 
 ## 2. Configure the mailbox
@@ -44,8 +47,11 @@ Shows the server extensions, the folders with their role (inbox, sent, drafts…
 
 ```bash
 php bin/estafette signature my-signature.html
-php bin/estafette send-test
+umask 077
+php bin/estafette signature-preview > signature.eml
 ```
+
+Open the private EML locally. `php bin/estafette send-test` **sends immediately**. Use only a test mailbox.
 
 The signature is an HTML file (a template is in `examples/signatures/simple.html`). Its text version is derived automatically, or given as a second argument (`signature.txt`). `send-test` sends you a test email: open it in each mail app you use (Gmail, Outlook, Apple Mail…) to check the rendering. The agent can neither change nor forget the signature.
 
@@ -123,7 +129,7 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | `get_thread` | The whole conversation, found in the folder, the Inbox and Sent, with each message's attachments |
 | `get_attachment` | Read one attachment: text, CSV, HTML, PDF, Word (.docx) and .odt as text, images shown to the agent, the raw file on request (2 MB max) |
 | `mark_messages` | Mark read, unread, flagged or unflagged (up to 100 messages at once) |
-| `move_messages` | Move to another folder (UID MOVE, never touching other messages) |
+| `move_messages` | Move via UID MOVE or UIDPLUS fallback |
 | `create_folder` | Create a folder, following the server layout (`INBOX.Prospects` on cPanel) |
 | `trash_messages` | Move to Trash, never a permanent deletion |
 | `save_draft` | Write a new email and keep it in Drafts |
@@ -145,7 +151,7 @@ The `access` setting in `config.php` sets what the agent may do. Tools above the
 | Level | Tools |
 |---|---|
 | `read` | Reading tools |
-| `draft` (default) | Reading, sorting, and writing as drafts only: nothing leaves without you |
+| `draft` (default) | Read, sort and save drafts. Agents see requested data. No direct send. |
 | `send` | Same, plus direct sending (the agent can still choose a draft), capped at 20 emails per hour |
 | `delete` | Everything, plus moving to Trash |
 

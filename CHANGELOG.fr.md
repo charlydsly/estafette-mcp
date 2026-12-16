@@ -1,0 +1,38 @@
+# Historique des versions
+
+[English](CHANGELOG.md) · [Documentation](docs/README.fr.md) · [Feuille de route](ROADMAP.fr.md)
+
+## Sur main · pas encore de ZIP publié
+
+Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
+
+### [1.0.0-rc.1](https://github.com/charlydsly/estafette-mcp/pull/30)
+
+Ajoute un [protocole de validation](docs/validation.fr.md) et des commandes pour déposer des messages témoins, relever les événements et repérer les écarts. Le rendu des signatures, sept jours de livraison, l’audit indépendant et les installations chronométrées restent à valider sur le terrain.
+
+### [0.9.0-alpha](https://github.com/charlydsly/estafette-mcp/pull/29)
+
+- Limitez chaque connexion, les destinataires et les transferts ou exigez un accord sur le message exact. Consultez les [règles d’envoi](docs/try-it.fr.md#contrôler-les-envois) avant d’activer l’envoi direct.
+- Rotation du journal d’audit et réglage des dossiers, horaires, fréquence et niveau de détail des routines Claude.
+
+### [0.8.0-alpha](https://github.com/charlydsly/estafette-mcp/pull/29)
+
+- Lisez un fil compact sur plusieurs dossiers et modifiez un brouillon avec détection des conflits et conservation des versions précédentes.
+- Réduction du trafic IMAP grâce aux lectures MIME ciblées et, si disponibles, à LIST-STATUS et PARTIAL. Des erreurs structurées et un rapport à relire avant partage facilitent le diagnostic.
+
+### [0.7.1-alpha](https://github.com/charlydsly/estafette-mcp/pull/28)
+
+- Vérification du dossier Corbeille réel et de la génération IMAP (UIDVALIDITY). Réservation du quota entre requêtes simultanées et clés de reprise pour les envois et brouillons.
+- Enregistrement conjoint des événements et des livraisons en attente, meilleure reprise des curseurs, recherches par tranches et réduction des données journalisées.
+
+## [Archives publiées](https://github.com/charlydsly/estafette-mcp/releases)
+
+Le dernier ZIP précède les correctifs ci-dessus. Utilisez une boîte de test isolée et gardez le mode brouillon.
+
+| Version | Date | Principaux changements |
+|---|---|---|
+| [0.7.0-alpha](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) | 2026-12-12 | Pièces jointes, mises à jour depuis les réglages, routine et channel Claude |
+| 0.6.0-alpha | 2026-12-12 | Détection des serveurs et conseils par fournisseur |
+| 0.5.1-alpha | 2026-12-12 | Retours à la ligne conservés, séparation du corps et de la signature HTML |
+| 0.5.0-alpha | 2026-12-10 | Installation guidée et interface web |
+| 0.4.0-alpha | 2026-12-10 | Hébergement IMAP/SMTP, OAuth, outils de messagerie, brouillons et alertes |

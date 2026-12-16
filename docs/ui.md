@@ -1,6 +1,10 @@
 # Pages: structure and look
 
+[Français](ui.fr.md) · [Documentation](README.md)
+
 Estafette shows three kinds of pages to people: the installation (`/setup`), the settings (`/settings`) and the agent approval (`/authorize`). They share one layout and one set of classes, so the look can be designed in one place.
+
+OAuth consent authorizes a connection. In `/settings`, owners manage agents, alerts, diagnostics and updates. [Approval in `/settings#access`](try-it.md#control-outgoing-mail) allows one delivery attempt for the reviewed message.
 
 ## Files
 
@@ -25,3 +29,7 @@ Both files are inlined in each page (no extra request). The page's security poli
 - States set by the script: `html.es-js` (script running) or `html.es-nojs`; `[data-js-only]` and `[data-nojs-only]` parts; `is-welcome` on `.es-setup`; `is-slider`, `is-dragging`, `is-hinting` on `.es-levels`; `is-ready` on the settings panel. All motion stops when the system asks for reduced motion.
 
 Status is never shown by colour alone: every alert, check and ability carries an icon and words for screen readers.
+
+## Documentation visuals
+
+Follow the [banner](images/banner.png) with faint envelopes on a light background, softly shaded white cards, black headings and green markers. Review [data flow](images/flow.svg) and [delivery](images/delivery.svg) at small widths in both languages. Capture screenshots after the redesign.

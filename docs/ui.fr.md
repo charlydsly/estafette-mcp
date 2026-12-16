@@ -1,0 +1,31 @@
+# Structure et apparence des pages
+
+[English](ui.md) · [Documentation](README.fr.md)
+
+`/setup` guide l’installation. `/authorize` permet au propriétaire d’autoriser une connexion OAuth. Dans `/settings`, il gère les agents, les alertes, le diagnostic et les mises à jour. Donner son accord dans `/settings#access` permet une tentative d’envoi du message examiné. [Déroulement de l’accord](try-it.fr.md#contrôler-les-envois).
+
+## Fichiers
+
+| Fichier | Responsabilité |
+|---|---|
+| `resources/ui/estafette.css` | Gris neutres, vert pour les actions et validations, transitions `--es-ease`. Les règles se complètent dans l’ordre du fichier. |
+| `resources/ui/estafette.js` | Étapes et transitions, curseur des accès, navigation, sections repliables, dépôt et aperçu de signature, affichage des mots de passe et copie. Tester aussi sans script. |
+| `resources/lang/<code>.php` | Libellés traduits. Partir de `en.php`, qui sert aussi de repli. |
+| `src/Ui/Html.php` | Structure commune, champs, choix, niveaux d’accès, alertes, copie et icônes. |
+| `src/Ui/Guide.php` | Adresse et onglets des agents, carte des alertes partagée entre fin d’installation et réglages. |
+| `src/Ui/Lang.php` | Priorité à `?lang=`, puis au cookie et au navigateur. |
+
+Les pages intègrent les styles et le script. Respecter la politique de sécurité et le nonce du script. Héberger les polices localement.
+
+## Repères CSS
+
+- **Page** — `es-page`, variantes `es-page--setup`, `es-page--settings` et `es-page--consent`, puis `es-header`, `es-brand`, `es-lang` et `es-main`.
+- **Étapes** — `es-step`, `data-step`, `is-current`, `es-step__head`, `es-hero`, `es-step__title`, `es-step__intro`, `es-step__foot`. Dans `es-form`, `es-sidebar` contient `es-progress` (avec `aria-current="step"` et `is-done`) ou `es-nav`. Voir aussi `es-solo`, `es-recap` et `es-callout`.
+- **Champs** — `es-field`, `es-field__label`, `es-field__hint`, `es-field__error`, `es-input`, `es-password`, `es-levels` et ses droits cumulés `es-perms`, `es-choices`, `es-choice`, `es-badge`, `es-tabs`.
+- **Retours** — `es-alert--error|warning|success|info`, `es-step__status`, `is-ok`, `es-checks`, `es-check--ok|ko`, `es-tag`, `es-abilities` et `es-ability--yes|no`. Associer icône et texte accessible à chaque état.
+- **Actions** — `es-button--primary|secondary|ghost|danger`, `es-copy` et `is-copied`, `es-drop` et `is-over`, `es-preview`, `es-details` et `is-closing`.
+- **États** — `html.es-js` ou `html.es-nojs`, `[data-js-only]`, `[data-nojs-only]`, `is-welcome`, `is-slider`, `is-dragging`, `is-hinting` et `is-ready`. Respecter la réduction des animations.
+
+## Visuels de la documentation
+
+Conserver le fond clair à enveloppes discrètes, les cartes blanches avec ombre douce, les titres noirs et les repères verts de la [bannière](images/banner.fr.png). Vérifier [les flux](images/flow.fr.svg) et [l’envoi](images/delivery.fr.svg) dans les deux langues à largeur réduite. Les captures attendront la refonte.

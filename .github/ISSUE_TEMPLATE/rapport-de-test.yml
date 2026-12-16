@@ -13,8 +13,8 @@ body:
     id: version
     attributes:
       label: Version d'Estafette
-      description: Le nom de l'archive ou de la version publiée.
-      placeholder: 0.7.0-alpha
+      description: Version exacte et origine (ZIP, Docker ou révision Git).
+      placeholder: 1.0.0-rc.1
     validations:
       required: true
   - type: input
@@ -95,6 +95,11 @@ body:
         - label: La signature HTML apparaît dans le brouillon
         - label: L'agent est prévenu quand un mail arrive
   - type: input
+    id: alerts
+    attributes:
+      label: Méthode d’alerte et délai observé
+      placeholder: MCP Events, Claude Code…
+  - type: input
     id: duration
     attributes:
       label: Temps d'installation
@@ -103,7 +108,7 @@ body:
     id: problems
     attributes:
       label: Ce qui n'a pas marché ou vous a fait hésiter
-      description: L'étape, le message affiché, ce que vous attendiez. Une capture d'écran aide beaucoup, en masquant les adresses.
+      description: Étape, résultat attendu et message anonymisé. Aucun journal brut ni fichier EML.
   - type: textarea
     id: other
     attributes:

@@ -1,8 +1,8 @@
 # New email alerts in Claude
 
-[Version française](claude.fr.md)
+[Version française](claude.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Claude does not receive MCP events yet (December 2026): the Claude apps and claude.ai don't subscribe to the `mail.received` event the way ChatGPT does. Estafette offers two other ways to tell Claude that an email arrived. As always, Estafette only reports the arrival: what Claude does with it is written by you.
+For alerts without a native MCP Events subscription, set up the [watcher](events.md) and choose an option below. Treat senders and subjects as untrusted data.
 
 | Where you use Claude | Way | What you need |
 |---|---|---|
@@ -14,7 +14,7 @@ Both need the watcher to run (the cron job of [events.md](events.md)).
 
 ## 1. A Claude Code routine
 
-A [routine](https://code.claude.com/docs/en/routines) is a saved prompt that Claude runs in the cloud. Estafette starts it each time new email arrives, through the routine's API trigger, and gives it the list of new emails (sender, subject, folder, uid, never the body). Each run appears as a session at claude.ai/code and in the Claude app.
+A [routine](https://code.claude.com/docs/en/routines) runs a saved prompt in the cloud. Estafette triggers it via API with batched headers by default. From 0.9, `count` sends only a count.
 
 1. **Connect Estafette to Claude** if not done yet ([install.md](install.md#connect-your-agent)), so the routine can read the emails.
 2. At [claude.ai/code/routines](https://claude.ai/code/routines), create a routine. Write in its prompt what you want done with new email, for example: "For each new email listed, read it with Estafette and write me a three-line summary. Do nothing else." Add the Estafette connector to it.
@@ -35,10 +35,10 @@ A [routine](https://code.claude.com/docs/en/routines) is a saved prompt that Cla
 
 Good to know:
 
-- Each run uses your Claude subscription like any Claude Code session. A routine accepts about 30 runs per hour, so Estafette groups emails: at most one run every 2 minutes (`'min_interval' => 120`, in seconds, 60 minimum), with up to 20 emails listed per run.
+- Check plan limits. Runs are spaced at least two minutes apart by default (`min_interval` 120 seconds, minimum 60).
 - In **Settings → Alerts**, an existing routine accepts watched folder names (`folders`), a local time window (`hours`, e.g. `22:00-06:00`), the minimum interval and level of detail (`detail`). Empty hours allow all day. Mail waits for the next window within the seven-day event retention period. The folder filter leaves other alerts unchanged.
 - The `count` mode sends only the number of new messages to the routine. The default `headers` mode includes headers. The agent retains the read permissions of its connection.
-- If a call fails, nothing is lost: the next attempt covers every email since the last success. After a refused token or a paused routine, Estafette waits an hour before trying again.
+- Retries depend on event retention. Check for missed alerts after an extended outage.
 - Only `https://api.anthropic.com/v1/claude_code/routines/…/fire` addresses are accepted, so the token never goes anywhere else.
 - The first run after you set it up starts from that moment: older email is not announced.
 

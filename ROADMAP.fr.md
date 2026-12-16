@@ -1,8 +1,8 @@
 # Feuille de route
 
-[English version](ROADMAP.md)
+[English version](ROADMAP.md) · [Documentation](docs/README.fr.md) · [Versions](CHANGELOG.fr.md)
 
-Chaque étape livre quelque chose d'utilisable et se ferme sur un critère vérifiable. Les durées ne sont pas fixées.
+Les jalons initiaux définissent les objectifs. Consultez l’historique pour les changements intégrés.
 
 | Étape | Version | Ce qui est construit | Critère pour passer à la suite |
 |---|---|---|---|
@@ -10,10 +10,10 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 | 1 · Lecture | v0.1-alpha | Cœur IMAP léger en PHP, sans framework ; outils de lecture et de rangement | Fonctionne sur une vraie boîte en mutualisé |
 | 2 · Envoi et signature | v0.1 | Envoi, réponse, brouillons, Markdown ; signature HTML ; mode brouillon par défaut | Signature correcte dans Gmail, Outlook et Apple Mail |
 | 3 · Distant et sécurisé | v0.2 | Transport HTTP, OAuth 2.1, archive pour mutualisé et image Docker ; ChatGPT et Claude | Revue de sécurité par un tiers |
-| 4 · Événements | v0.3 | MCP Events (webhook, relève, flux) ; écoute IMAP IDLE relancée par cron | Aucun mail manqué sur 7 jours |
+| 4 · Événements | v0.3 | MCP Events (webhook, relève) ; écoute IMAP IDLE relancée par cron | Aucun mail manqué sur 7 jours |
 | 5 · Grand public | v1.0 | Assistant d'installation par type d'hébergement, documentation, installation par un agent | Installé en moins de 15 minutes par des personnes qui ne codent pas |
 
-**Où on en est (v1.0.0-rc.1) :** les étapes 1 à 5 sont construites et utilisables en préversion, avec la page d'installation guidée et la page des réglages. Nouveau en 0.7 : les pièces jointes (lire et joindre), la mise à jour en un clic depuis la page des réglages, et les alertes « nouveau mail » dans Claude par une routine ou un channel Claude Code. La page d'installation reconnaît maintenant les boîtes des fournisseurs d'accès (Orange, Free, SFR…), iCloud, Yahoo et GMX, et distingue un hébergement qui bloque les ports d'un mauvais mot de passe. Validé sur un mutualisé (O2Switch, cPanel) et sur un VPS (Docker, boîte Zimbra), avec ChatGPT et Claude. Reste avant la v1.0 : vérifier la signature dans Gmail, Outlook et Apple Mail, une revue de sécurité par un tiers, 7 jours sans mail manqué, et des installations par des personnes qui ne codent pas.
+**État actuel.** Les cinq étapes sont disponibles à l’essai sur `main`. Le dernier ZIP publié est la 0.7.0-alpha. Les résultats sur le terrain concernent les versions testées.
 
 **1.0.0-rc.1 · validation en cours.** Le [protocole](docs/validation.fr.md) couvre les signatures, les témoins sur sept jours, la revue indépendante et les installations chronométrées. Les résultats locaux figurent dans la [matrice](docs/tested-with.fr.md). Les simulations ne valident pas la semaine de suivi réel. Les critères de publication stable restent ouverts.
 
@@ -23,9 +23,9 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 
 Les simulations vérifient 100 dossiers en une commande LIST-STATUS, deux répartitions de résultats dans 250 000 messages avec PARTIAL, le repli sans ces extensions et la lecture du texte après une pièce jointe volumineuse. Les tests de brouillons couvrent une version périmée et la perte de connexion pendant le déplacement. **À valider sur le terrain** avec des comptes de test dédiés sur hébergements mutualisés et VPS, notamment les extensions annoncées, la latence et la modification simultanée depuis un téléphone. Les essais d’hébergement des versions précédentes ne valident pas ces nouveautés.
 
-## Versions à venir et décisions
+## Jalons et vérifications restantes
 
-L’[analyse comparative de la 0.7.0](docs/comparatif.fr.md) conserve les observations, les mesures initiales et les liens vers les quatre révisions étudiées. Ce tableau donne l’ordre de travail proposé. Les critères de la v1 restent prioritaires.
+Le [comparatif](docs/comparatif.fr.md) conserve les mesures de départ et les quatre révisions étudiées. Les changements jusqu’à la 0.9 sont intégrés. Les critères de sortie de la v1 restent ouverts.
 
 | Version | Travaux | Validation |
 |---|---|---|
@@ -47,10 +47,10 @@ L’[analyse comparative de la 0.7.0](docs/comparatif.fr.md) conserve les observ
 - **La v1** doit être validée sur un mutualisé et un VPS, avec ChatGPT et Claude.
 - **Les autres hébergeurs et agents** (Le Chat, Grok, Muse…) sont couverts par des bêta-testeurs, qui remontent leurs résultats dans le tableau [Testé avec](docs/tested-with.fr.md). Voir [Devenir bêta-testeur](docs/beta.fr.md).
 
-## En développement
+## Prochain chantier · ergonomie
 
-- Recherche avancée, comptage et aperçu des pièces jointes. La première page sans filtre ne charge plus tous les identifiants du dossier.
-- L’agent peut [vérifier les mises à jour](docs/try-it.fr.md#vérifier-les-mises-à-jour) et signaler une version récente connue au moment de la connexion.
+Revoir l’installation, les droits des agents, les décisions d’envoi et la résolution des erreurs dans les deux langues. Préparer les captures après la refonte.
+
 
 ## Plus tard
 

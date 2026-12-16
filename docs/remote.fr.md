@@ -1,8 +1,10 @@
 # Accès à distance : ChatGPT, Claude et autres agents (préversion)
 
-[English version](remote.md)
+[English version](remote.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
 > Vous cherchez l'installation simple, pas à pas ? Lisez [install.fr.md](install.fr.md). Cette page donne les détails techniques.
+
+**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis `main` installe la 1.0.0-rc.1 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
 
 Installé sur un serveur, Estafette donne à votre boîte mail une adresse MCP comme `https://estafette.example.com/mcp`. Vous la collez dans ChatGPT, claude.ai ou tout agent qui accepte les serveurs MCP distants. La première fois, l'agent ouvre une page d'Estafette où vous l'autorisez avec **votre mot de passe Estafette** (pas celui de la boîte mail). L'agent reçoit alors un jeton qui ne fonctionne que sur votre Estafette.
 
@@ -10,7 +12,7 @@ Installé sur un serveur, Estafette donne à votre boîte mail une adresse MCP c
 
 - Un sous-domaine en https, par exemple `estafette.example.com`. Un sous-domaine dédié est le plus simple : tout se trouve alors à la racine, là où les agents le cherchent.
 - PHP 8.2 ou plus récent avec les extensions `mbstring`, `openssl`, `iconv` et `pdo_sqlite` (présentes chez la plupart des hébergeurs).
-- Le serveur IMAP de votre boîte et son mot de passe, tapé une seule fois dans un terminal sur le serveur.
+- Les réglages IMAP et SMTP. Saisissez vous-même le mot de passe de la boîte sur votre page d’installation HTTPS.
 
 ## Option A : hébergement mutualisé (cPanel, par exemple o2switch)
 
@@ -18,7 +20,7 @@ Installé sur un serveur, Estafette donne à votre boîte mail une adresse MCP c
 2. **https** : vérifiez que le sous-domaine a un certificat (cPanel *État SSL/TLS*, AutoSSL ou Let's Encrypt). Attendez que `https://estafette.example.com` s'ouvre sans avertissement.
 3. **Version de PHP** : dans *Sélectionner une version de PHP* ou *MultiPHP Manager*, choisissez 8.2 ou plus pour le sous-domaine et vérifiez que `pdo_sqlite` est activé.
 4. **Fichiers** : téléchargez `estafette-x.y.z.zip` depuis les [versions publiées](https://github.com/charlydsly/estafette-mcp/releases), déposez-le dans votre dossier personnel avec le *Gestionnaire de fichiers* et décompressez-le. Vous obtenez un dossier `estafette/` dont le `public/` correspond à l'étape 1.
-5. **Configuration sans terminal** : juste après la décompression, ouvrez `https://estafette.example.com/setup`. Renseignez les réglages de la boîte, l'adresse publique et un mot de passe Estafette (celui que vous taperez pour autoriser un agent). La connexion à la boîte est testée avant tout enregistrement, puis la page disparaît définitivement et affiche l'adresse à donner à votre agent. La page demande d'abord le code d'installation écrit dans `storage/setup-code.txt` (gestionnaire de fichiers, FTP, ou `php bin/estafette setup-code`), pour que personne d'autre ne puisse installer Estafette à votre place.
+5. **Configuration sans terminal** : juste après la décompression, ouvrez `https://estafette.example.com/setup`. Renseignez les réglages de la boîte, l'adresse publique et un mot de passe Estafette (celui que vous taperez pour autoriser un agent). La connexion à la boîte est testée avant tout enregistrement, puis la page disparaît définitivement et affiche l'adresse à donner à votre agent. La page demande d'abord le code d'installation écrit dans `storage/setup-code.txt` (gestionnaire de fichiers, SFTP, ou `php bin/estafette setup-code`), pour que personne d'autre ne puisse installer Estafette à votre place.
 
    **Ou avec un terminal** : ouvrez le *Terminal* de cPanel (ou connectez-vous en SSH) et lancez :
 
@@ -41,7 +43,9 @@ Sur un serveur avec Docker et un domaine qui pointe vers lui :
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
 cd estafette-mcp/docker
-cp compose.example.yml compose.yml      # remplacez estafette.example.com par votre domaine
+cp compose.example.yml compose.yml
+# Dans compose.yml, remplacez estafette.example.com par votre domaine
+${EDITOR:-vi} compose.yml
 docker compose build
 docker compose run --rm --user www-data estafette php bin/estafette init
 docker compose run --rm --user www-data estafette php bin/estafette password
@@ -54,7 +58,7 @@ Caddy obtient seul le certificat https. La configuration et les données vivent 
 
 L'adresse est celle qu'affiche `php bin/estafette url`, terminée par `/mcp`.
 
-**ChatGPT** (mode développeur, selon votre abonnement) : ouvrez *Plugins*, choisissez **+**, puis **Add custom MCP server**. Saisissez un nom (Estafette), l'adresse, et choisissez l'authentification **OAuth**. Confirmez, créez le plugin, installez-le, puis utilisez-le dans une conversation. ChatGPT demande confirmation avant chaque outil qui modifie la boîte.
+**ChatGPT** (mode développeur, selon votre abonnement) : ouvrez *Plugins*, choisissez **+**, puis **Add custom MCP server**. Saisissez un nom (Estafette), l'adresse, et choisissez l'authentification **OAuth**. Confirmez, créez le plugin, installez-le, puis utilisez-le dans une conversation. Les confirmations varient selon le client. Fixez les limites dans Estafette.
 
 **Claude** (claude.ai, Desktop et mobile) : ouvrez *Personnaliser > Connecteurs*, choisissez **Ajouter un connecteur personnalisé**, saisissez l'adresse et validez. Si la fenêtre propose un choix de client OAuth, gardez **l'identité publiée de Claude**. Avec les offres Team et Enterprise, c'est un propriétaire qui l'ajoute dans *Paramètres de l'organisation > Connecteurs*.
 
@@ -77,15 +81,15 @@ php bin/estafette unlock             # après trop de mots de passe incorrects
 
 Quand la dernière connexion d’un client OAuth est révoquée, Estafette supprime ses abonnements webhook, les livraisons en attente et les vérifications d’adresse. Cela vaut aussi pour `/revoke` et pour la déconnexion automatique en cas de réutilisation d’un jeton. Une requête déjà envoyée ne peut plus être rappelée. La commande `revoke all` invalide aussi les codes d’autorisation en attente.
 
-Ce qu'un agent a le droit de faire se règle avec `access` dans `config.php` (read, draft, send, delete), pour tous les agents.
+Dans la RC, le niveau global plafonne chaque connexion. Réduisez les droits individuels dans **Réglages → Agents**. Après révocation, une nouvelle autorisation hérite du niveau global. Vérifiez-la à nouveau. Les abonnements aux événements appartiennent au client OAuth. [Règles d’envoi](try-it.fr.md#contrôler-les-envois).
 
 ## Sécurité
 
-- Deux mots de passe distincts : le **mot de passe de la boîte** reste dans `config.php` sur votre serveur ; le **mot de passe Estafette** sert seulement à autoriser de nouveaux agents. Seule son empreinte est gardée.
+- L’installateur stocke le mot de passe de la boîte en clair dans `config.php`. Un mot de passe distinct, conservé sous forme de hachage, protège les réglages et le consentement OAuth.
 - OAuth 2.1 avec PKCE, jetons liés à votre adresse Estafette, valables une heure et renouvelés automatiquement. Un jeton de renouvellement utilisé deux fois déconnecte l'agent (signe d'une copie).
 - Cinq mots de passe incorrects depuis la même adresse bloquent la page 15 minutes ; vingt en une heure la bloquent pour tout le monde jusqu'à `php bin/estafette unlock`.
 - Les codes et les jetons OAuth sont hachés. Protégez le répertoire `storage/` et ses sauvegardes. La base SQLite contient aussi des résumés de mails et des secrets de signature des webhooks.
-- La page d'autorisation n'a pas de JavaScript et ne peut pas être affichée dans un autre site.
+- Vérifiez le domaine et le client avant de donner votre accord. [Politique de sécurité](../SECURITY.md#français).
 
 ## Détails techniques
 

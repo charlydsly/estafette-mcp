@@ -1,6 +1,8 @@
 # Estafette and four email projects for agents
 
-[Full French research notes with source links](comparatif.fr.md) · [Current release plan](../ROADMAP.md)
+[Full French research notes with source links](comparatif.fr.md) · [Current release plan](../ROADMAP.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
+
+> Historical baseline. See the [changelog](../CHANGELOG.md) for changes through 1.0.0-rc.1.
 
 This is the baseline for [Estafette 0.7.0-alpha](https://github.com/charlydsly/estafette-mcp/tree/b0f4c74f6862577728ae12912c5ca3d91001d6a8), before the 0.7.1 changes. The other four repositories were reviewed statically. Only Estafette was run. Its original 139 PHP tests, 719 assertions and two channel tests passed. These checks complement the independent review planned for v1.
 

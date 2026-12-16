@@ -1,116 +1,62 @@
-<p align="center"><img src="docs/images/banner.png" alt="Estafette: your hosted mailbox, run by your AI agents. Self-hosted and open source." width="100%"></p>
+<p align="center"><img src="docs/images/banner.png" alt="Estafette" width="100%"></p>
 
-<p align="center">
-  <a href="README.fr.md">Français</a> ·
-  <a href="docs/install.md"><strong>Install</strong></a> ·
-  <a href="https://github.com/charlydsly/estafette-mcp/releases">Download</a> ·
-  <a href="ROADMAP.md">Roadmap</a> ·
-  <a href="docs/beta.md">Beta testing</a> ·
-  <a href="CONTRIBUTING.md">Contribute</a>
-</p>
+[Français](README.fr.md) · [Install](docs/install.md) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
-# Your mailbox, finally open to your AI agents
+# Use your mailbox with ChatGPT, Claude and other MCP agents
 
-ChatGPT and Claude can already manage a Gmail or Outlook inbox. But if your address is hosted by a web host (OVH, Infomaniak, Hostinger, O2Switch, any cPanel or Plesk…) or on your own server, there was no complete connector until now.
+Estafette connects **one IMAP/SMTP mailbox** to your assistants. Install it on your own hosting and keep using your usual email app. By default, the agent writes drafts for you to review and send.
 
-**Estafette fills that gap.** It is a small server you install on your hosting, next to your mailbox. It connects your mailbox to your AI agents through a single address, with no third-party service between them and your email.
+> **Which version will you install?** [`main`](https://github.com/charlydsly/estafette-mcp/tree/main) contains **1.0.0-rc.1**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
 
-> **Pre-release.** Estafette works in real conditions (O2Switch shared hosting and a VPS, with ChatGPT and Claude), but is not yet recommended for everyday use. [Latest version](https://github.com/charlydsly/estafette-mcp/releases)
+## Try a conversation
 
-**1.0.0-rc.1** is the first release candidate. [Validation procedure and remaining checks](docs/validation.md)
+> Find the conversation about the quote, including archived messages. Summarize the open questions and draft a reply suggesting Thursday. Keep it in Drafts.
 
-**0.9.0-alpha** adds connection limits, optional pre-send review and Claude routine filters. [Configure delivery controls](docs/try-it.md#control-outgoing-mail)
+Open Drafts in your mail app. Ask the agent to change the date and keep the attachments. With `update_draft`, Estafette checks the draft version and moves the previous one to **Estafette Versions**. If you also edited it on your phone and a conflict occurs, have the agent read the latest version again.
 
-**0.8.0-alpha** adds compact threads, draft revisions with history and local diagnostics. [Examples and limitations](docs/try-it.md#read-a-thread-and-revise-a-draft)
+![From a composed message to draft or delivery under your rules](docs/images/delivery.svg)
 
-## How it works
+## Choose an installation
 
-<p align="center"><img src="docs/images/diagram.png" alt="How it works: 1. you ask your AI agent to draft a reply; 2. Estafette finds the email, writes the reply and adds your signature; 3. the draft waits in your mail app, nothing leaves without you. When an email arrives, your agent is told right away." width="100%"></p>
-
-You talk to your agent as usual:
-
-- "Sort this week's replies into a Prospects folder."
-- "Draft an answer to Claire proposing Thursday."
-- "What arrived since last night?"
-
-The agent goes through Estafette, which reads, sorts or writes in your mailbox. Nothing changes for you: your email stays with your host and you keep using your usual mail app.
-
-## What you get
-
-| | |
+| Your environment | Start here |
 |---|---|
-| **Full mailbox control** | Read, search, follow a thread, sort, move, flag, create folders, write, reply, forward. |
-| **New email alerts** | Your agent is told about every incoming email, following the official [MCP Events](https://modelcontextprotocol.io/extensions/events/overview) extension. What it does next is up to you. Claude gets them through a Claude Code routine or channel ([how](docs/claude.md)). |
-| **Attachments** | The agent reads attached files (PDF, Word, text, images) and can attach files to the emails it writes. |
-| **Automatic HTML signature** | Your signature is added to every email the agent writes. Just drop in your `.html` file. |
-| **Drafts by default** | The agent prepares, you send. Give it more rights at any time, or fewer. |
-| **Protected password** | Your mailbox password is never given to a chat. It is typed once, on the setup page of your own server. |
-| **Nothing is ever erased** | At the highest access level, an email goes to the Trash. Never a permanent deletion. |
-| **One-click updates** | The settings page tells you when a new version is out and installs it while keeping your settings, with a way back. |
+| Shared hosting with PHP 8.2+ | [Install the published ZIP](docs/install.md#on-web-hosting) without Composer. Expose only `public/` to the web. |
+| VPS with Docker | [Build from the repository](docs/install.md#on-a-vps) and persist the `/data` volume. |
+| Local Claude Desktop, Claude Code or IDE | [Use stdio](docs/try-it.md) without a public server. |
+| Assisted setup with Codex or Claude Code | [Copy the instructions](docs/install.md#let-your-agent-install-it) and enter your passwords yourself. |
 
-## Four access levels
+Check [mailbox requirements](docs/mailboxes.md) and [hosting options](docs/free-hosting.md). For remote access, open `/setup` over HTTPS, then give your agent the address ending in `/mcp`. Authorize the connection with your **Estafette** password. Never give an agent your mailbox password.
 
-You choose what your agents are allowed to do. Levels add up.
+## Set permissions
 
-| Level | Read and search | Sort and write drafts | Send | Move to Trash |
-|---|:-:|:-:|:-:|:-:|
-| Read only | ✓ | | | |
-| **Drafts** (recommended) | ✓ | ✓ | | |
-| Send | ✓ | ✓ | ✓ | |
-| Send and trash | ✓ | ✓ | ✓ | ✓ |
+| Level | Read and search | Sort and draft | Send | Trash |
+|---|:---:|:---:|:---:|:---:|
+| `read` | ✓ | | | |
+| **`draft`** (default) | ✓ | ✓ | | |
+| `send` | ✓ | ✓ | ✓ | |
+| `delete` | ✓ | ✓ | ✓ | ✓ |
 
-Direct sending is capped per hour, and every action that changes the mailbox is written to a log (without email content).
+In `/settings`, cap each OAuth connection within the global limit. You can force drafts for forwards or recipients outside an allowlist, including Bcc. No tool offers permanent deletion.
 
-## Install in three moves
+**Optional approval before sending.** Review the message at `/settings#access`. Approval permits one attempt within ten minutes of the request. The agent must repeat the same operation. Approval alone sends nothing. [Understand the rules and retries](docs/try-it.md#control-outgoing-mail).
 
-1. **Put Estafette on your hosting**: a zip archive to extract (no command to type), or a Docker image for a VPS.
-2. **Open the setup page** on your server. It checks the hosting, finds your mailbox settings by itself and walks you through five short steps, in English or French. Allow about 5 minutes.
-3. **Add the MCP address to your agent** (ChatGPT, Claude…) and approve it. Done.
+## What to ask for
 
-Everything can be changed later in the settings page: access level, signature, connected agents, alerts.
+- **Read and organize** without marking messages as read. Search, count, move or follow a [compact thread](docs/try-it.md#read-a-thread-and-revise-a-draft).
+- **Prepare mail** with your HTML signature. Inspect PDF, DOCX, ODT, text or image attachments and reuse a file already attached to an email.
+- **Track arrivals** in watched folders. Enable the [watcher and MCP events](docs/events.md). For Claude, choose a [routine or channel](docs/claude.md).
+- **Diagnose problems** in settings. Review the report before sharing. Compatible ZIP installations can also install a published update and restore the previous code.
 
-**→ [Step by step installation guide](docs/install.md)**
+## Where does your data go?
 
-### Or let your agent install it
+![Remote and local access, private storage and optional alerts](docs/images/flow.svg)
 
-If you use Claude Code, Codex or another coding agent that can reach your server, give it this text and it does the technical part ([what it needs](docs/install.md#let-your-agent-install-it)):
+Your provider keeps the mailbox. Your agent receives the data its tools retrieve. Alerts may send headers to an external service. Protect `config.php`, `storage/` and backups. [Stored data and private reporting](SECURITY.md#english).
 
-```text
-Install Estafette (https://github.com/charlydsly/estafette-mcp) on my server.
-Follow the repository's AGENTS.md file, section "Installing Estafette for a user".
-Never ask me for my mailbox password: I will type it myself on the setup page.
-```
+## Help validate the candidate
 
-It stops at the setup page and gives you the link and a setup code. You finish the configuration yourself, so your passwords never go through the conversation.
-
-## Works with
-
-| | Status |
-|---|---|
-| **Hosting**: shared hosting (cPanel, Plesk), VPS, cloud, local machine | Shared hosting and VPS validated, others through beta testers |
-| **Mail servers**: any standard IMAP/SMTP server over TLS | Tested on cPanel (O2Switch) and Zimbra, others through beta testers |
-| **Agents**: ChatGPT, Claude | Tested |
-| **Agents**: Le Chat, Grok and other MCP clients | Open to beta testers |
-
-Internet provider mailboxes (Orange, Free, SFR, La Poste…), iCloud, Yahoo and GMX work too: see [My mailbox](docs/mailboxes.md). Outlook.com and Microsoft 365 are out of scope for now: official connectors exist for them. No hosting? See [Hosting Estafette for free](docs/free-hosting.md).
-
-The details, installation by installation, are in [Tested with](docs/tested-with.md).
-
-**Your host or agent is not listed?** [Become a beta tester](docs/beta.md): half an hour, no coding needed, and your test joins the table.
-
-## Architecture
-
-<p align="center"><img src="docs/images/architecture.png" alt="Architecture diagram: your AI agents connect to Estafette (OAuth 2.1), then send it requests (MCP). Estafette, on your hosting, reads and sorts your mailbox (IMAP) and saves drafts there (IMAP, SMTP) with your signature. Its watcher spots every new email (IMAP IDLE) and tells the agent (mail.received webhook). Passwords and settings stay in an encrypted vault. No third-party service sees your email." width="100%"></p>
-
-- **Light PHP 8.2, no framework**: runs on virtually every shared host, shipped as a ready-to-use archive with its dependencies.
-- **MCP over HTTP** (specification 2026-07-28) and built-in single-user **OAuth 2.1**, compatible with ChatGPT and claude.ai.
-- **IMAP IDLE watcher** restarted every minute by cron, adapted to each host's limits. Signed events (Standard Webhooks).
-- **SQLite**, secrets encrypted at rest.
-
-Going further: [run it locally](docs/try-it.md), [server details](docs/remote.md), [alerts](docs/events.md) ([in Claude](docs/claude.md)), [security](SECURITY.md).
+Check [results by version](docs/tested-with.md), the [RC protocol](docs/validation.md) and the [beta guide](docs/beta.md). See [Contributing](CONTRIBUTING.md#english) for feedback and corrections.
 
 ## License
 
-[GNU AGPL-3.0](LICENSE). You are free to use, study, modify and share Estafette. If you distribute a modified version, or offer it to others as an online service, you must publish your changes under the same license.
-
-The name "Estafette" and its logo are not covered by the license.
+[GNU AGPL-3.0](LICENSE). If you offer a modified version over a network, give its users access to the corresponding source under the license terms. The Estafette name and logo are excluded from this license.
