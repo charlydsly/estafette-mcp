@@ -17,6 +17,19 @@ final class SendLimiter
     ) {
     }
 
+    /** A consumed approval may recover a receipt, but must never reserve a new send. */
+    public function sentReceipt(Outgoing $message, string $key): ?array
+    {
+        if (!is_file($this->path)) {
+            return null;
+        }
+        $stmt = $this->open()->prepare('SELECT receipt FROM operations WHERE id = ? AND fingerprint = ? AND sending = 1 AND created > ?');
+        $stmt->execute([hash('sha256', serialize([$this->principal, $key])), hash('sha256', serialize([true, $message])), time() - 86400]);
+        $receipt = $stmt->fetchColumn();
+
+        return is_string($receipt) ? json_decode($receipt, true, flags: JSON_THROW_ON_ERROR) + ['replayed' => true] : null;
+    }
+
     /** @param \Closure(): array $deliver */
     public function run(bool $send, Outgoing $message, ?string $key, \Closure $deliver): array
     {

@@ -150,6 +150,62 @@ final class SettingsPageTest extends TestCase
         self::assertSame('<p>Sig</p>', file_get_contents($this->dir . '/storage/signature.html'));
     }
 
+    public function testOwnerReviewsInertPreviewAndCanDenyOnlyOnce(): void
+    {
+        $store = $this->app()->oauthStore();
+        $preview = '</textarea><script>unexpected()</script>';
+        self::assertSame('pending', $store->claimApproval(null, 'test', 'digest', $preview));
+        $id = $store->pendingApprovals()[0]['id'];
+        $cookie = $this->login();
+        $token = $this->token($cookie);
+        self::assertStringNotContainsString('unexpected()', $this->request('GET')->body);
+        $page = $this->request('GET', [], $cookie)->body;
+        self::assertStringNotContainsString($preview, $page);
+        self::assertStringContainsString('&lt;script&gt;unexpected()', $page);
+        $form = ['action' => 'decision', 'decision' => 'deny', 'id' => $id, 'token' => $token];
+        self::assertSame(400, $this->request('POST', ['token' => 'wrong'] + $form, $cookie)->status);
+        self::assertSame(302, $this->request('POST', $form, $cookie)->status);
+        self::assertFalse($store->decide($id, true));
+        self::assertSame('denied', $store->claimApproval(null, 'test', 'digest', $preview));
+        self::assertSame([], $store->pendingApprovals());
+    }
+
+    public function testRoutineOptionsPreserveConnectionAndValidateHours(): void
+    {
+        $config = $this->app()->config()->all();
+        $config['events']['claude_routine'] = ['url' => 'https://example.org/demo', 'token' => 'placeholder'];
+        ConfigWriter::write($this->configPath, $config);
+        $cookie = $this->login();
+        $form = ['token' => $this->token($cookie), 'action' => 'routine', 'folders' => 'INBOX', 'hours' => '07:30-19:00',
+            'detail' => 'count', 'min_interval' => '600'];
+        foreach ([['hours' => '24:00-03:00'], ['min_interval' => '30'], ['detail' => 'body'], ['folders' => 'unknown']] as $invalid) {
+            self::assertSame(400, $this->request('POST', $invalid + $form, $cookie)->status);
+        }
+        self::assertSame(302, $this->request('POST', $form, $cookie)->status);
+        $saved = $this->app()->config()->get('events.claude_routine');
+        self::assertSame('placeholder', $saved['token']);
+        self::assertSame(['INBOX'], $saved['folders']);
+        self::assertSame('count', $saved['detail']);
+        self::assertSame(600, $saved['min_interval']);
+    }
+
+    public function testSettingsSaveConnectionAndRules(): void
+    {
+        $store = $this->app()->oauthStore();
+        $store->saveToken('demo', 'access', 'agent', 'resource', 'mail', 'session', 300);
+        $cookie = $this->login();
+        $token = $this->token($cookie);
+        $this->request('POST', ['action' => 'limit', 'family' => 'session', 'level' => 'read', 'token' => $token], $cookie);
+        self::assertSame('read', $store->connectionAccess('session'));
+        $form = ['action' => 'delivery', 'recipients' => '@example.org, a@example.com', 'approval' => '1', 'block_forward' => '1', 'token' => $token];
+        self::assertSame(400, $this->request('POST', ['recipients' => 'invalid'] + $form, $cookie)->status);
+        $this->request('POST', $form, $cookie);
+        $config = $this->app()->config();
+        self::assertSame(['@example.org', 'a@example.com'], $config->get('delivery.allowed_recipients'));
+        self::assertTrue($config->get('delivery.require_approval'));
+        self::assertFalse($config->get('delivery.allow_forward'));
+    }
+
     public function testResetsAForgottenPasswordWithAFileOnTheHosting(): void
     {
         touch($this->dir . '/storage/' . SettingsPage::RESET_FILE, time() - 7200);

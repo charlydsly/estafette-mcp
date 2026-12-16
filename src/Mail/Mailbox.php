@@ -14,9 +14,8 @@ use Estafette\Imap\SearchQuery;
  * Access to one mailbox, independent of MCP.
  *
  * Reading never changes anything: folders are opened with EXAMINE and bodies
- * fetched with BODY.PEEK, so not even the "seen" flag moves. Only the sorting
- * methods (mark, move, trash, createFolder) open a folder read-write, and
- * nothing is ever deleted permanently.
+ * fetched with BODY.PEEK, so not even the "seen" flag moves. Only mutations
+ * open a folder read-write. Nothing is ever deleted permanently.
  */
 final class Mailbox
 {
@@ -42,7 +41,7 @@ final class Mailbox
     {
         return $this->run(function (ImapClient $imap) use ($withCounts): array {
             $out = [];
-            foreach ($this->folderList($imap, true) as $folder) {
+            foreach ($this->folderList($imap, true, $withCounts) as $folder) {
                 $selectable = !in_array('\\NOSELECT', array_map('strtoupper', $folder['attributes']), true)
                     && !in_array('\\NONEXISTENT', array_map('strtoupper', $folder['attributes']), true);
                 $item = [
@@ -53,7 +52,7 @@ final class Mailbox
                 ];
                 if ($withCounts && $selectable) {
                     try {
-                        $status = $imap->status($folder['name']);
+                        $status = $folder['counts'] ?? $imap->status($folder['name']);
                         $item['messages'] = $status['messages'];
                         $item['unread'] = $status['unseen'];
                     } catch (ConnectionException $e) {
@@ -157,6 +156,12 @@ final class Mailbox
      */
     private function searchPage(ImapClient $imap, int $exists, SearchQuery $query, int $limit): array
     {
+        if ($exists > 0 && !$query->isEmpty()) {
+            $result = $imap->partial($query, $limit);
+            if ($result !== null) {
+                return $result;
+            }
+        }
         $page = [];
         $total = 0;
         $ceiling = null;
@@ -211,6 +216,26 @@ final class Mailbox
             $message = MessageParser::parse($raw);
             $headers = MessageParser::headers($message);
             $body = MessageParser::body($message);
+            $target = $partial && is_array($item['BODYSTRUCTURE'] ?? null)
+                ? BodyStructure::readable($item['BODYSTRUCTURE']) : null;
+            if ($target !== null && ($body['text'] === '' || $target['part'] !== '1')) {
+                $part = $target['part'];
+                try {
+                    $sections = $imap->fetch([$uid], "(UID BODY.PEEK[$part.MIME]<0.8192> BODY.PEEK[$part]<0.$limit>)")[$uid] ?? [];
+                    $mime = $this->section($sections, "BODY[$part.MIME]");
+                    $payload = $this->section($sections, "BODY[$part]");
+                    if (is_string($mime) && is_string($payload) && $payload !== '') {
+                        $decoded = MessageParser::body(MessageParser::parse(rtrim($mime) . "\r\n\r\n" . $payload));
+                        if ($decoded['text'] !== '') {
+                            $body = $decoded;
+                        }
+                    }
+                } catch (ConnectionException $e) {
+                    throw $e;
+                } catch (ImapException) {
+                    // Keep the readable prefix when section fetch is rejected.
+                }
+            }
             [$text, $cut] = Text::limit($body['text'], $maxChars ?? $this->settings->defaultBodyChars);
             // The structure lists every attachment with its part number, even
             // beyond the fetch limit; the parsed message is the fallback.
@@ -248,11 +273,11 @@ final class Mailbox
      * The conversation a message belongs to, oldest first, found in its folder
      * and in the Sent folder through Message-ID, In-Reply-To and References.
      *
-     * @return array{thread_size: int, messages: list<array<string, mixed>>}
+     * @return array{thread_size: int, messages: list<array<string, mixed>>, truncated: bool, searched_folders: list<string>}
      */
-    public function thread(string $folder, int $uid, int $limit = 50, ?int $uidvalidity = null): array
+    public function thread(string $folder, int $uid, int $limit = 50, ?int $uidvalidity = null, bool $includeArchive = false): array
     {
-        return $this->run(function (ImapClient $imap) use ($folder, $uid, $limit, $uidvalidity): array {
+        return $this->run(function (ImapClient $imap) use ($folder, $uid, $limit, $uidvalidity, $includeArchive): array {
             $name = $this->resolve($imap, $folder);
             $info = $imap->select($name);
             self::checkGeneration($info, $uidvalidity);
@@ -266,7 +291,7 @@ final class Mailbox
                 [$start[0]['in_reply_to'], $start[0]['message_id']],
             ))));
             if ($ids === []) {
-                return ['thread_size' => 1, 'messages' => $start];
+                return ['thread_size' => 1, 'messages' => $start, 'truncated' => false, 'searched_folders' => [$name]];
             }
             $ids = array_slice($ids, -20);
             $root = $ids[0];
@@ -289,13 +314,22 @@ final class Mailbox
                 $folders[] = $inbox;
             }
 
+            if ($includeArchive) {
+                $archive = $this->roleFolder($imap, 'archive');
+                if ($archive !== null && !in_array($archive, $folders, true)) {
+                    $folders[] = $archive;
+                }
+            }
+
+            $truncated = false;
             $byId = [];
             foreach ($folders as $searchFolder) {
                 $selected = $imap->select($searchFolder);
                 if ($searchFolder === $name) {
                     self::checkGeneration($selected, $info['uidvalidity']);
                 }
-                [, $page] = $this->searchPage($imap, $selected['exists'], $query, $limit);
+                [$total, $page] = $this->searchPage($imap, $selected['exists'], $query, $limit);
+                $truncated = $truncated || $total > count($page);
                 foreach ($this->summaries($imap, $searchFolder, $page, true) as $summary) {
                     $summary['uidvalidity'] = $selected['uidvalidity'];
                     $key = $summary['message_id'] ?? ($searchFolder . '#' . $summary['uid']);
@@ -305,7 +339,128 @@ final class Mailbox
             $messages = array_values($byId);
             usort($messages, static fn (array $a, array $b): int => strcmp((string) $a['date'], (string) $b['date']));
 
-            return ['thread_size' => count($messages), 'messages' => array_slice($messages, -$limit)];
+            return [
+                'thread_size' => count($messages),
+                'messages' => array_slice($messages, -$limit),
+                'truncated' => $truncated || count($messages) > $limit,
+                'searched_folders' => $folders,
+            ];
+        });
+    }
+
+    /** Bound both FETCH literals per batch and the aggregate text returned to MCP. */
+    public function threadBodies(array $messages, int $budget, bool $compact): array
+    {
+        return $this->run(function (ImapClient $imap) use ($messages, $budget, $compact): array {
+            $groups = [];
+            foreach ($messages as $index => $message) {
+                $groups[$message['folder']][$index] = $message['uid'];
+            }
+            $share = max(1, intdiv($budget, max(1, count($messages))));
+            $bytes = min($this->settings->maxFetchBytes, 8192 + 4 * $share);
+            foreach ($groups as $folder => $uids) {
+                $info = $imap->select((string) $folder);
+                foreach ($uids as $index => $uid) {
+                    self::checkGeneration($info, $messages[$index]['uidvalidity']);
+                }
+                foreach (array_chunk($uids, 10, true) as $batch) {
+                    $data = $imap->fetch(array_values($batch), "(UID RFC822.SIZE BODY.PEEK[]<0.$bytes>)");
+                    foreach ($batch as $index => $uid) {
+                        $item = $data[$uid] ?? [];
+                        $raw = $this->section($item, 'BODY[]');
+                        if (!is_string($raw)) {
+                            $messages[$index]['body'] = ['unavailable' => true];
+                            continue;
+                        }
+                        $text = MessageParser::body(MessageParser::parse($raw))['text'];
+                        $original = $text;
+                        $partial = strlen($raw) < ($item['RFC822.SIZE'] ?? $bytes);
+                        if ($compact && !$partial) {
+                            $lines = explode("\n", $text);
+                            while ($lines && preg_match('/^\s*(?:>|$)/', end($lines))) {
+                                array_pop($lines);
+                            }
+                            $text = implode("\n", $lines) ?: $original;
+                        }
+                        [$snippet, $cut] = Text::limit($text, $share);
+                        $messages[$index]['body'] = [
+                            'text' => $snippet,
+                            'quotes_removed' => $text !== $original,
+                            'truncated' => $cut || $partial,
+                        ];
+                    }
+                }
+            }
+
+            return $messages;
+        });
+    }
+
+    /** IMAP messages are immutable within a folder and UIDVALIDITY generation. */
+    public function replaceDraft(string $folder, int $uid, int $generation, \Closure $compose): array
+    {
+        return $this->write(function (ImapClient $imap) use ($folder, $uid, $generation, $compose): array {
+            $folders = $this->folderList($imap, true);
+            if ($folder !== $this->roleFolder($imap, 'drafts') || $imap->select($folder, false)['uidvalidity'] !== $generation) {
+                throw new DraftConflict('Draft folder or UIDVALIDITY changed.');
+            }
+            $source = $this->summaries($imap, $folder, [$uid])[0] ?? [];
+            $flags = ['FLAGS' => $source['flags'] ?? []];
+            if (!$this->hasFlag($flags, '\\Draft') || $this->hasFlag($flags, '\\Deleted')) {
+                throw new DraftConflict('The draft is missing, deleted or no longer a draft.');
+            }
+            if (!$imap->hasCapability('MOVE') && !$imap->hasCapability('UIDPLUS')) {
+                throw new ImapException('Safe draft replacement needs MOVE or UIDPLUS.');
+            }
+            $raw = $compose($source);
+            $history = 'Estafette Versions';
+            foreach ($folders as $entry) {
+                $delimiter = $entry['delimiter'];
+                if ($entry['name'] === $folder && $delimiter && stripos($folder, 'INBOX' . $delimiter) === 0) {
+                    $history = 'INBOX' . $delimiter . $history;
+                }
+            }
+            $existing = null;
+            foreach ($folders as $entry) {
+                if (strcasecmp($entry['name'], $history) !== 0) {
+                    continue;
+                }
+                $existing = $entry;
+                if (Folders::role($entry['name'], $entry['delimiter'], $entry['attributes']) !== null
+                    || array_intersect(['\\NOSELECT', '\\NONEXISTENT', '\\TRASH'], array_map('strtoupper', $entry['attributes']))) {
+                    throw new ImapException('Cannot keep draft history in a special or unavailable folder.');
+                }
+                $history = $entry['name'];
+            }
+            if ($existing === null) {
+                $imap->createFolder($history);
+                $this->folderCache = null;
+            }
+            $current = $imap->fetch([$uid], '(UID FLAGS)')[$uid] ?? [];
+            if (!$this->hasFlag($current, '\\Draft') || $this->hasFlag($current, '\\Deleted')) {
+                throw new DraftConflict('Draft changed during composition.');
+            }
+            $new = $imap->append($folder, $raw, ['\\Draft', '\\Seen'], $storedGeneration);
+            if ($storedGeneration !== null && $storedGeneration !== $generation) {
+                return ['folder' => $folder, 'uid' => $new, 'uidvalidity' => $storedGeneration,
+                    'warning' => 'Folder changed during save. New draft saved, previous draft left untouched. Refresh Drafts.'];
+            }
+            $result = ['folder' => $folder, 'uid' => $new, 'uidvalidity' => $generation];
+            // APPEND and MOVE are separate operations. Never retry either after an ambiguous response.
+            try {
+                $current = $imap->fetch([$uid], '(UID FLAGS)')[$uid] ?? [];
+                if ($this->hasFlag($current, '\\Draft') && !$this->hasFlag($current, '\\Deleted')) {
+                    $imap->move([$uid], $history);
+                    if (!$imap->fetch([$uid], '(UID FLAGS)')) {
+                        return $result + ['previous_folder' => $history];
+                    }
+                }
+            } catch (ImapException) {
+                $this->client = null;
+                $this->folderCache = null;
+            }
+
+            return $result + ['warning' => 'New draft saved. Previous version could not be verified. Check both folders before editing again.'];
         });
     }
 
@@ -672,12 +827,12 @@ final class Mailbox
     /**
      * @return list<array{name: string, wire_name: string, delimiter: ?string, attributes: list<string>, role: ?string}>
      */
-    private function folderList(ImapClient $imap, bool $refresh = false): array
+    private function folderList(ImapClient $imap, bool $refresh = false, bool $withCounts = false): array
     {
         if ($this->folderCache === null || $refresh) {
             $folders = [];
             $taken = [];
-            foreach ($imap->listFolders() as $folder) {
+            foreach ($imap->listFolders($withCounts) as $folder) {
                 $role = Folders::role($folder['name'], $folder['delimiter'], $folder['attributes']);
                 // One folder per role: the first announced (or the attribute) wins.
                 if ($role !== null && isset($taken[$role])) {

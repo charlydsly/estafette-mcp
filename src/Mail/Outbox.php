@@ -31,6 +31,7 @@ final class Outbox
         private readonly array $ownAddresses,
         private readonly ?string $timezone = null,
         private readonly string $language = 'en',
+        private readonly ?DeliveryPolicy $policy = null,
     ) {
     }
 
@@ -57,20 +58,56 @@ final class Outbox
         }) + $this->summary($message);
     }
 
-    /**
-     * Sends the message and keeps a copy in Sent.
-     *
-     * @return array<string, mixed>
-     */
-    public function send(Outgoing $message, ?string $key = null): array
+    public function updateDraft(string $folder, int $uid, int $generation, Outgoing $message): array
+    {
+        $this->validate($message);
+        $stored = $this->mailbox->replaceDraft($folder, $uid, $generation, function (array $source) use ($message): string {
+            $reply = new Outgoing($message->to, $message->subject, $message->markdown, $message->cc, $message->bcc,
+                $source['in_reply_to'], $source['references'], attachments: $message->attachments);
+
+            return self::raw($this->composer->compose($reply), $reply);
+        });
+
+        return ['mode' => 'draft'] + $stored + $this->summary($message);
+    }
+
+    public function needsApproval(): bool
+    {
+        return $this->policy?->needsApproval() ?? false;
+    }
+
+    /** Return a draft, a blocked attempt or a sent message with its receipt. */
+    public function send(Outgoing $message, ?string $key = null, string $tool = 'send_message'): array
     {
         if ($this->sender === null) {
             throw new SendException('Sending is not configured.');
         }
         $this->validate($message);
 
-        return $this->limiter->run(true, $message, $key, function () use ($message): array {
-            $email = $this->composer->compose($message);
+        if ($this->policy?->draftOnly($message, $tool)) {
+            return $this->saveDraft($message, $key) + ['reason' => 'delivery_policy'];
+        }
+        $email = $this->composer->compose($message);
+        $status = $this->policy?->approval($message, $email, $tool, $key) ?? 'granted';
+        if ($status === 'used' && $key !== null) {
+            $receipt = $this->limiter->sentReceipt($message, $key);
+            if ($receipt === null) {
+                throw new SendException('Approval consumed, delivery unconfirmed. Verify the mailbox before requesting a new approval.');
+            }
+
+            return $receipt + $this->summary($message);
+        }
+        if ($status !== 'granted') {
+            return [
+                'mode' => 'not_sent',
+                'approval' => $status,
+                'note' => $status === 'pending'
+                    ? 'Nothing sent. Ask the owner to review in /settings#access within ten minutes, then repeat the identical call with the same idempotency_key only after approval.'
+                    : 'No new send. Check the approval status and mailbox. Do not retry automatically. A draft can be requested separately.',
+            ];
+        }
+
+        return $this->limiter->run(true, $message, $key, function () use ($message, $email): array {
             ($this->sender)()->send($email);
 
             $copy = null;

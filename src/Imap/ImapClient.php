@@ -100,9 +100,35 @@ final class ImapClient
     /**
      * @return list<array{name: string, wire_name: string, delimiter: ?string, attributes: list<string>}>
      */
-    public function listFolders(): array
+    public function listFolders(bool $withCounts = false): array
     {
-        $response = $this->command('LIST', ['""', '"*"']);
+        $response = null;
+        $counts = [];
+        if ($withCounts && ($this->hasCapability('LIST-STATUS', false) || $this->hasCapability('IMAP4REV2', false))) {
+            try {
+                $response = $this->command('LIST', ['""', '"*"', 'RETURN (STATUS (MESSAGES UNSEEN))']);
+                foreach ($response->ofType('STATUS') as $tokens) {
+                    $items = $tokens[2] ?? null;
+                    if (!is_array($items) || !is_string($tokens[1] ?? null)) {
+                        continue;
+                    }
+                    $status = [];
+                    for ($i = 0; $i + 1 < count($items); $i += 2) {
+                        if (is_string($items[$i]) && is_string($items[$i + 1]) && ctype_digit($items[$i + 1])) {
+                            $status[strtolower($items[$i])] = (int) $items[$i + 1];
+                        }
+                    }
+                    if (isset($status['messages'], $status['unseen'])) {
+                        $counts[$tokens[1]] = $status;
+                    }
+                }
+            } catch (ConnectionException $e) {
+                throw $e;
+            } catch (ImapException) {
+                // Some proxies advertise extensions rejected by the backend.
+            }
+        }
+        $response ??= $this->command('LIST', ['""', '"*"']);
         $folders = [];
         foreach ($response->ofType('LIST') as $tokens) {
             // ["LIST", [attributes], delimiter, name]
@@ -116,6 +142,7 @@ final class ImapClient
                 'wire_name' => $wire,
                 'delimiter' => isset($tokens[2]) ? (string) $tokens[2] : null,
                 'attributes' => $attributes,
+                ...isset($counts[$wire]) ? ['counts' => $counts[$wire]] : [],
             ];
         }
 
@@ -178,6 +205,68 @@ final class ImapClient
     public function selectedFolder(): ?string
     {
         return $this->selected;
+    }
+
+    /** RFC 9394. Return null to use windowed SEARCH on unsupported or incomplete replies.
+     * @return array{int, list<int>}|null Total and newest UIDs first.
+     */
+    public function partial(SearchQuery $query, int $limit): ?array
+    {
+        if (!$this->hasCapability('PARTIAL', false) || $limit < 1 || $limit > 10000) {
+            return null;
+        }
+        $this->requireSelected();
+        $args = ['RETURN', "(PARTIAL -$limit:-1 COUNT)"];
+        if ($query->needsUtf8()) {
+            array_push($args, 'CHARSET', 'UTF-8');
+        }
+        try {
+            $response = $this->command('UID SEARCH', array_merge($args, $query->keys()));
+        } catch (ConnectionException $e) {
+            throw $e;
+        } catch (ImapException) {
+            return null;
+        }
+        foreach ($response->ofType('ESEARCH') as $tokens) {
+            $fields = array_map(static fn ($v) => is_string($v) ? strtoupper($v) : '', $tokens);
+            $count = array_search('COUNT', $fields, true);
+            $partial = array_search('PARTIAL', $fields, true);
+            if (!in_array('UID', $fields, true) || $count === false || !ctype_digit($fields[$count + 1] ?? '')) {
+                continue;
+            }
+            $total = (int) $fields[$count + 1];
+            if (!$total) {
+                return [0, []];
+            }
+            $pair = $partial === false ? null : ($tokens[$partial + 1] ?? null);
+            if (!is_array($pair) || ($pair[0] ?? '') !== "-$limit:-1" || !is_string($pair[1] ?? null)) {
+                continue;
+            }
+            $uids = [];
+            foreach (explode(',', $pair[1]) as $range) {
+                if (!preg_match('/^([1-9]\d{0,9})(?::([1-9]\d{0,9}))?$/D', $range, $m)) {
+                    return null;
+                }
+                $a = (int) $m[1];
+                $b = (int) ($m[2] ?? $a);
+                if (max($a, $b) > 4294967295 || abs($a - $b) >= $limit - count($uids)) {
+                    return null;
+                }
+                array_push($uids, ...range($a, $b));
+            }
+            if (count(array_unique($uids)) === min($total, $limit) && count($uids) === min($total, $limit)) {
+                rsort($uids, SORT_NUMERIC);
+
+                return [$total, $uids];
+            }
+        }
+
+        return null;
+    }
+
+    public function commandCount(): int
+    {
+        return $this->tagCounter;
     }
 
     public function countMatches(SearchQuery $query): int
@@ -356,12 +445,15 @@ final class ImapClient
      *
      * @param list<string> $flags e.g. ["\\Draft", "\\Seen"]
      */
-    public function append(string $folder, string $rawMessage, array $flags = []): ?int
+    public function append(string $folder, string $rawMessage, array $flags = [], ?int &$storedGeneration = null): ?int
     {
         $raw = preg_replace("/\r?\n/", "\r\n", $rawMessage) ?? $rawMessage;
         $response = $this->command('APPEND', [$this->mailbox($folder), '(' . implode(' ', $flags) . ')', new Literal($raw)]);
-        if (preg_match('/\[APPENDUID \d+ (\d+)\]/i', $response->text, $m)) {
-            return (int) $m[1];
+        $storedGeneration = null;
+        if (preg_match('/\[APPENDUID (\d+) (\d+)\]/i', $response->text, $m)) {
+            $storedGeneration = (int) $m[1];
+
+            return (int) $m[2];
         }
 
         return null;

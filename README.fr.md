@@ -17,6 +17,10 @@ ChatGPT et Claude savent déjà gérer une boîte Gmail ou Outlook. Mais si votr
 
 > **Préversion.** Estafette fonctionne en conditions réelles (mutualisé O2Switch et VPS, avec ChatGPT et Claude), mais n'est pas encore conseillé pour un usage quotidien. [Dernière version](https://github.com/charlydsly/estafette-mcp/releases)
 
+**0.9.0-alpha** permet de limiter chaque connexion, de vérifier les envois avant autorisation et de filtrer les alertes Claude. [Configurer les contrôles](docs/try-it.fr.md#contrôler-les-envois)
+
+**0.8.0-alpha** ajoute les fils compacts, la révision des brouillons avec historique et un diagnostic local. [Exemples et limites](docs/try-it.fr.md#lire-un-fil-et-réviser-un-brouillon)
+
 ## Comment ça marche
 
 <p align="center"><img src="docs/images/diagram.fr.png" alt="Comment ça marche : 1. vous demandez à votre agent IA de préparer une réponse ; 2. Estafette retrouve le mail, rédige la réponse et ajoute votre signature ; 3. le brouillon vous attend dans votre messagerie, rien ne part sans vous. Quand un mail arrive, votre agent est prévenu aussitôt." width="100%"></p>

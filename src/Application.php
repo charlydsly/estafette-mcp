@@ -53,7 +53,7 @@ use Estafette\Update\ReleaseChecker;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '0.7.1-alpha';
+    public const VERSION = '0.9.0-alpha';
 
     /**
      * What the agent may do, chosen at installation. Each level includes the
@@ -72,7 +72,7 @@ final class Application
         TXT;
 
     private const INSTRUCTIONS_SEND = <<<'TXT'
-        Estafette gives you access to one email mailbox (IMAP/SMTP). You can read, search and sort messages (mark, move, create folders) and write emails. Direct sending is enabled: send_message, reply_message and forward_message SEND immediately unless draft_only is true. Only send when the user explicitly asked you to send; when in doubt, save a draft. Write bodies in Markdown; the user's signature is added automatically. Reading never marks a message as read. Nothing is ever deleted permanently.
+        Estafette gives you access to one email mailbox (IMAP/SMTP). You can read, search and sort messages (mark, move, create folders) and write emails. Direct sending is enabled: send_message, reply_message and forward_message SEND immediately unless draft_only is true or delivery rules require a draft. Only send when the user explicitly asked you to send; when in doubt, save a draft. Write bodies in Markdown; the user's signature is added automatically. Reading never marks a message as read. Nothing is ever deleted permanently.
         TXT;
 
     private const INSTRUCTIONS_COMMON = <<<'TXT'
@@ -82,8 +82,9 @@ final class Application
         TXT;
 
     private ?Mailbox $mailbox = null;
+    private ?string $effectiveAccess = null;
 
-    public function __construct(private readonly Config $config)
+    public function __construct(private readonly Config $config, private readonly ?string $family = null)
     {
     }
 
@@ -170,6 +171,7 @@ final class Application
             array_values(array_unique(array_filter([$this->config->email(), (string) $this->config->get('imap.username', '')]))),
             is_string($timezone) ? $timezone : null,
             $this->language(),
+            new Mail\DeliveryPolicy($this->config, $this->family, fn () => $this->oauthStore()),
         );
     }
 
@@ -183,12 +185,25 @@ final class Application
 
     public function access(): string
     {
+        if ($this->effectiveAccess !== null) {
+            return $this->effectiveAccess;
+        }
         $access = strtolower((string) $this->config->get('access', self::DEFAULT_ACCESS));
         if (!in_array($access, self::ACCESS_LEVELS, true)) {
             throw new \RuntimeException('access must be one of: ' . implode(', ', self::ACCESS_LEVELS) . '.');
         }
 
-        return $access;
+        if ($this->family !== null) {
+            $cap = $this->oauthStore()->connectionAccess($this->family);
+            if ($cap !== null) {
+                $global = array_search($access, self::ACCESS_LEVELS, true);
+                $local = array_search($cap, self::ACCESS_LEVELS, true);
+
+                return $this->effectiveAccess = self::ACCESS_LEVELS[min($global, $local === false ? 0 : $local)];
+            }
+        }
+
+        return $this->effectiveAccess = $access;
     }
 
     public function auditLog(): AuditLog
@@ -223,7 +238,9 @@ final class Application
             $tools[] = new MarkMessages($mailbox, $audit);
             $tools[] = new MoveMessages($mailbox, $audit);
             $tools[] = new CreateFolder($mailbox, $audit);
-            $tools[] = new SaveDraft($mailbox, $outbox, $audit, $canSend);
+            $draft = new SaveDraft($mailbox, $outbox, $audit, false);
+            $tools[] = $draft;
+            $tools[] = new Tools\UpdateDraft($mailbox, $outbox, $audit, $draft, $this->storagePath());
             $tools[] = new SendMessage($mailbox, $outbox, $audit, $canSend);
             $tools[] = new ReplyMessage($mailbox, $outbox, $audit, $canSend);
             $tools[] = new ForwardMessage($mailbox, $outbox, $audit, $canSend);
@@ -246,9 +263,14 @@ final class Application
         $intro = match ($this->access()) {
             'read' => self::INSTRUCTIONS_READ,
             'draft' => self::INSTRUCTIONS_DRAFT,
-            default => self::INSTRUCTIONS_SEND,
+            default => $this->config->get('delivery.require_approval', false)
+                ? 'Sending requires an idempotency_key and owner approval in /settings. Repeat the identical call with the same key only after approval. Use draft_only for a draft.'
+                : self::INSTRUCTIONS_SEND,
         };
 
+        if ($this->config->get('delivery.allowed_recipients', []) || !$this->config->get('delivery.allow_forward', true)) {
+            $intro .= "\nDelivery rules may force a draft. Always check the returned mode.";
+        }
         $version = $this->releaseChecker()?->cachedUpdateVersion();
         if ($version !== null) {
             $intro .= "\nMention once that Estafette $version is available. The owner can review it in /settings.";
@@ -325,6 +347,10 @@ final class Application
                 max(60, (int) $this->config->get('events.claude_routine.min_interval', 120)),
                 $this->config->email(),
                 $logger,
+                (array) $this->config->get('events.claude_routine.folders', []),
+                (string) $this->config->get('events.claude_routine.hours', ''),
+                (string) $this->config->get('events.claude_routine.detail', 'headers'),
+                $this->config->get('timezone') ?: date_default_timezone_get(),
             );
         } catch (\InvalidArgumentException $e) {
             if ($logger !== null) {
@@ -422,7 +448,7 @@ final class Application
     {
         return new HttpApp(
             $this->authorizationServer($fetcher),
-            new McpEndpoint(fn (?string $principal): Server => $this->server($logger, $principal, $webhooks)),
+            new McpEndpoint(fn (?string $principal, ?string $family): Server => (new self($this->config, $family))->server($logger, $principal, $webhooks)),
             $logger,
             fn (Request $request): Response => (new SettingsPage($this, Config::defaultPath()))->handle($request),
         );

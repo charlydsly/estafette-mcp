@@ -169,6 +169,40 @@ final class WritingIntegrationTest extends TestCase
         self::assertStringContainsString('"recipients"', $log);
     }
 
+    public function testDiagnosticsUsesOnlySafeFields(): void
+    {
+        $report = \Estafette\Diagnostics::report($this->app('draft'), true);
+        self::assertTrue($report['imap']['ok']);
+        self::assertGreaterThan(0, $report['imap']['commands']);
+        self::assertGreaterThan(0, $report['imap']['elapsed_ms']);
+        foreach ([self::$host, self::$password, self::$storage, '@', 'Drafts'] as $private) {
+            self::assertStringNotContainsString($private, json_encode($report));
+        }
+    }
+
+    public function testReplacementPreservesOldDraftAndRejectsStaleVersion(): void
+    {
+        $app = $this->app('send');
+        $fields = ['to' => ['reader@example.org'], 'cc' => [], 'bcc' => [], 'subject' => 'Revision', 'body' => 'First', 'attachments' => []];
+        $saved = $this->call($app, 'save_draft', $fields);
+        $source = $this->call($app, 'get_message', array_intersect_key($saved, array_flip(['folder', 'uid'])));
+        $edit = array_intersect_key($source, array_flip(['folder', 'uid', 'uidvalidity'])) + $fields;
+        $edit['body'] = 'Second';
+        $updated = $this->call($app, 'update_draft', $edit);
+        self::assertSame('draft', $updated['mode']);
+        self::assertSame('Estafette Versions', $updated['previous_folder'] ?? $updated['warning']);
+        self::assertNotSame($saved['uid'], $updated['uid']);
+        self::assertStringContainsString('Second', $this->stored('Drafts', $updated['uid'])[0]);
+        $old = $this->call($app, 'list_messages', ['folder' => $updated['previous_folder'], 'limit' => 1]);
+        self::assertStringContainsString('First', $this->stored($updated['previous_folder'], $old['messages'][0]['uid'])[0]);
+        foreach ([$edit, ['uid' => $updated['uid'], 'uidvalidity' => $edit['uidvalidity'] + 1] + $edit] as $stale) {
+            $result = $app->server()->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'update_draft', 'arguments' => $stale]])['result'];
+            self::assertTrue($result['isError']);
+            self::assertSame('draft_conflict', $result['structuredContent']['code']);
+            self::assertFalse($result['structuredContent']['retryable']);
+        }
+    }
+
     public function testReplyAllDraftKeepsThreadAndLeavesOutOwnAddress(): void
     {
         $result = $this->call($this->app('draft'), 'reply_message', [
@@ -270,6 +304,42 @@ final class WritingIntegrationTest extends TestCase
         ]]);
         self::assertTrue($response['result']['isError']);
         self::assertStringContainsString('Sending limit reached', $response['result']['content'][0]['text']);
+    }
+
+    public function testApprovalForAnExactMessageAndFallbackForRestrictedRecipients(): void
+    {
+        if (self::$smtpPort === null) {
+            self::markTestSkipped('Requires disposable SMTP.');
+        }
+        $dir = self::$storage . '-approval';
+        $app = new Application(Config::fromArray([
+            'storage_path' => $dir,
+            'delivery' => ['require_approval' => true, 'allowed_recipients' => ['@example.com'], 'allow_forward' => false],
+        ] + $this->app('send')->config()->all()));
+        try {
+            $args = ['to' => ['test@example.com'], 'subject' => 'Approval', 'body' => 'Hello', 'idempotency_key' => 'operation'];
+            $result = $this->call($app, 'send_message', $args);
+            self::assertSame('pending', $result['approval']);
+            $store = $app->oauthStore();
+            $review = $store->pendingApprovals()[0];
+            self::assertStringContainsString('Hello', $review['preview']);
+            self::assertTrue($store->decide($review['id'], true));
+            foreach ([['body' => 'Changed'], ['bcc' => ['extra@example.com']], ['attachments' => [
+                ['filename' => 'test.txt', 'content_base64' => base64_encode('added')],
+            ]]] as $change) {
+                self::assertSame('changed', $this->call($app, 'send_message', $change + $args)['approval']);
+            }
+            self::assertSame('sent', $this->call($app, 'send_message', $args)['mode']);
+            self::assertTrue($this->call($app, 'send_message', $args)['replayed']);
+            $blocked = $this->call($app, 'send_message', ['bcc' => ['reader@sub.example.com'], 'idempotency_key' => 'fallback'] + $args);
+            self::assertSame('draft', $blocked['mode']);
+            self::assertSame('delivery_policy', $blocked['reason']);
+            $forward = $this->call($app, 'forward_message', ['folder' => 'Écrire', 'uid' => $this->originalUid(), 'to' => ['test@example.com']]);
+            self::assertSame('draft', $forward['mode']);
+        } finally {
+            array_map('unlink', glob($dir . '/*') ?: []);
+            @rmdir($dir);
+        }
     }
 
     public function testReadAccessHasNoWritingTools(): void

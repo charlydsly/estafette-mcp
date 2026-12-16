@@ -60,7 +60,23 @@ php bin/estafette call search_messages '{"larger_than": 1048576, "include_attach
 php bin/estafette call check_updates
 php bin/estafette call get_message '{"folder": "INBOX", "uid": 1234}'
 php bin/estafette call get_thread '{"folder": "INBOX", "uid": 1234}'
+php bin/estafette call get_thread '{"uid":1234,"format":"compact","max_total_chars":6000,"include_archive":true}'
+php bin/estafette diagnostics
 ```
+
+### Lire un fil et réviser un brouillon
+
+`get_thread` conserve les résumés par défaut. `compact` réduit les en-têtes et retire les dernières lignes citées avec `>` si le corps est complet. `full` conserve les citations et les en-têtes du résumé. Les deux modes répartissent le budget de caractères entre les messages, hors en-têtes et balises de sécurité. Consultez `truncated`, `unavailable` et `searched_folders`. Utilisez `get_message` pour approfondir un extrait. Les archives sont facultatives. La recherche par identifiants peut manquer des réponses dont les en-têtes ont changé.
+
+Après `get_message`, reprenez exactement `folder`, `uid` et `uidvalidity`. `update_draft` remplace entièrement les champs indiqués, y compris les citations du corps. Vérifiez les destinataires cachés avec la personne qui rédige. Un tableau vide retire les éléments précédents. Pour conserver un fichier, utilisez `from_message`. Exemple avec des valeurs fictives à remplacer avant exécution.
+
+```sh
+php bin/estafette call update_draft '{"folder":"Drafts","uid":42,"uidvalidity":7,"to":["alice@example.org"],"cc":[],"bcc":[],"subject":"Réunion","body":"Bonjour","attachments":[]}'
+```
+
+Aucun envoi. Estafette préserve les en-têtes de réponse et range la version précédente dans `Estafette Versions` avec MOVE ou UIDPLUS. Le verrou couvre cette installation. Un autre client peut encore intervenir entre la création et le déplacement. Si `warning` apparaît, vérifiez les deux dossiers avant toute nouvelle action. Les erreurs des outils indiquent `code`, `retryable` et `suggestion` dans `structuredContent`. Après `draft_conflict`, relisez la version actuelle.
+
+Dans les réglages, **Diagnostic** affiche un rapport local sans adresses, hôtes, chemins ni contenu des mails. Le diagnostic en ligne de commande ajoute le temps et le nombre de commandes pour la connexion et l’ouverture de la réception en lecture seule. Il retourne 1 en cas d’échec IMAP, de stockage non accessible en écriture ou d’incident des alertes activées. Il ne teste pas SMTP et ne transmet aucun rapport.
 
 ### Affiner une recherche
 
@@ -111,6 +127,7 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | `create_folder` | Créer un dossier, en respectant l'organisation du serveur (`INBOX.Prospects` chez cPanel) |
 | `trash_messages` | Mettre à la corbeille, jamais de suppression définitive |
 | `save_draft` | Rédiger un nouveau mail et le ranger dans les Brouillons |
+| `update_draft` | Remplacer un brouillon en conservant la version précédente |
 | `send_message` | Écrire un nouveau mail : brouillon par défaut, envoi si l'envoi direct est activé |
 | `reply_message` | Répondre (ou répondre à tous) dans la même conversation, original cité dessous |
 | `forward_message` | Transférer avec les pièces jointes d'origine (ou sans), plus d'autres fichiers |
@@ -127,12 +144,26 @@ Le réglage `access` de `config.php` fixe ce que l'agent a le droit de faire. Un
 
 | Niveau | Outils |
 |---|---|
-| `read` | Les 5 outils de lecture |
+| `read` | Les outils de lecture |
 | `draft` (par défaut) | Lecture, tri, et écriture en brouillons uniquement : rien ne part sans vous |
 | `send` | Idem, plus l'envoi direct (l'agent peut encore choisir un brouillon), plafonné à 20 mails par heure |
 | `delete` | Tout, plus la mise à la corbeille |
 
 Depuis la 0.7.1, `storage/audit.log` indique la date, l’action, le mode et les quantités utiles. Les nouvelles lignes excluent destinataires, objets, identifiants de messages et noms de dossiers. Les anciennes lignes restent en place. Conservez ce fichier dans un répertoire privé et appliquez votre durée de conservation.
+
+### Contrôler les envois
+
+Dans **Réglages → Agents**, limitez chaque connexion à un niveau d’accès. Le niveau global reste le maximum. Le renouvellement des jetons conserve le plafond individuel. Une nouvelle autorisation après déconnexion crée une nouvelle connexion qui hérite du niveau global. Les abonnements aux événements restent liés au client OAuth. Le mode local stdio utilise le niveau global et charge les réglages au démarrage. Redémarrez-le après modification.
+
+Dans **Accès**, vous pouvez limiter les envois directs aux adresses ou domaines indiqués. `@example.org` autorise ce domaine exact, sans les sous-domaines. Une liste vide autorise toutes les adresses. Un seul destinataire hors liste, même en copie cachée, impose un brouillon. Une autre option impose un brouillon à `forward_message`. Ces règles couvrent les outils MCP. Elles ne détectent pas un texte recopié manuellement et ne contrôlent pas l’envoi depuis votre logiciel de messagerie.
+
+**Accord préalable facultatif** pour les niveaux `send` et `delete`, avec SQLite et une page de réglages accessible.
+
+1. Demandez à l’agent d’utiliser une nouvelle `idempotency_key`. Un résultat `mode=not_sent` avec `approval=pending` indique une demande en attente. Aucun message ne part.
+2. Ouvrez `/settings#access`. Dans les dix minutes suivant la demande, vérifiez l’agent, les destinataires, le texte, la signature, les liens HTML et les fichiers. L’aperçu fournit le nom, la taille, le type et l’empreinte SHA-256 des fichiers. Pour lire leur contenu, vérifiez les originaux séparément.
+3. Refusez ou autorisez une seule tentative. L’accord ne déclenche aucun envoi. Après accord, l’agent doit répéter la même opération avec la même clé avant expiration. Tout changement du contenu final exige une nouvelle demande. Un envoi confirmé peut renvoyer son reçu sans nouvel envoi. En cas de doute, vérifiez la boîte. Pour passer en brouillon, utilisez `draft_only=true` et une nouvelle clé.
+
+Le serveur conserve localement un aperçu en clair dans `storage/estafette.sqlite` (20 demandes en attente au maximum, 250 000 octets par aperçu). Il le retire à la décision ou au prochain nettoyage après expiration, par le veilleur, la consultation ou une nouvelle demande. Sans activité, le fichier peut donc conserver un aperçu expiré. Protégez la base et ses sauvegardes. Les empreintes de contrôle persistent environ 24 heures après expiration. Le journal des actions conserve trois fichiers précédents de 1 Mio chacun, en plus du fichier actif.
 
 ### Réessayer une opération
 

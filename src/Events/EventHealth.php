@@ -61,12 +61,12 @@ final class EventHealth
         $routinePending = null;
         if (trim((string) $app->config()->get('events.claude_routine.url', '')) !== '') {
             $state = $store->routineState();
-            if ($app->claudeRoutine() === null) {
+            if (($routine = $app->claudeRoutine()) === null) {
                 $issues[] = 'routine_invalid';
             } elseif ($state === null) {
                 $issues[] = 'routine_not_started';
             } else {
-                $routinePending = $store->countEventsSince($state['last_seq'], MailEvents::NAME);
+                $routinePending = $routine->pending($state['last_seq']);
                 if ($state['last_status'] === 'failed') {
                     $issues[] = 'routine_failed';
                 }

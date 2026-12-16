@@ -60,7 +60,23 @@ php bin/estafette call search_messages '{"larger_than": 1048576, "include_attach
 php bin/estafette call check_updates
 php bin/estafette call get_message '{"folder": "INBOX", "uid": 1234}'
 php bin/estafette call get_thread '{"folder": "INBOX", "uid": 1234}'
+php bin/estafette call get_thread '{"uid":1234,"format":"compact","max_total_chars":6000,"include_archive":true}'
+php bin/estafette diagnostics
 ```
+
+### Read a thread and revise a draft
+
+`get_thread` returns summaries by default. `compact` shortens headers and removes trailing lines quoted with `>` from complete bodies. `full` keeps quotations and summary headers. Both split the character budget across messages, excluding headers and safety markers. Check `truncated`, `unavailable` and `searched_folders`. Use `get_message` for more detail. Archive search is optional. Matching by message identifiers may miss replies with changed headers.
+
+After `get_message`, reuse the exact `folder`, `uid` and `uidvalidity`. `update_draft` replaces all supplied fields, including any quoted text in the body. Confirm hidden recipients with the author. Empty lists clear previous entries. Use `from_message` to retain files. Replace the sample values before running this example.
+
+```sh
+php bin/estafette call update_draft '{"folder":"Drafts","uid":42,"uidvalidity":7,"to":["alice@example.org"],"cc":[],"bcc":[],"subject":"Meeting","body":"Hello","attachments":[]}'
+```
+
+Nothing is sent. Estafette preserves reply headers and moves the previous version to `Estafette Versions` using MOVE or UIDPLUS. The lock covers this installation. Another client can still intervene between saving and moving. If you see `warning`, check both folders before acting again. Tool errors include `code`, `retryable` and `suggestion` in `structuredContent`. After `draft_conflict`, read the current draft again.
+
+In settings, **Diagnostics** shows a local report without addresses, hosts, paths or email content. The CLI adds elapsed time and command count for login and opening the inbox read-only. It exits with 1 for IMAP failure, unwritable storage or issues with enabled alerts. It skips SMTP and never transmits the report.
 
 ### Refine a search
 
@@ -111,6 +127,7 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | `create_folder` | Create a folder, following the server layout (`INBOX.Prospects` on cPanel) |
 | `trash_messages` | Move to Trash, never a permanent deletion |
 | `save_draft` | Write a new email and keep it in Drafts |
+| `update_draft` | Replace a draft and keep the previous version |
 | `send_message` | Write a new email: a draft by default, sent if direct sending is enabled |
 | `reply_message` | Reply (or reply all) in the same conversation, original quoted below |
 | `forward_message` | Forward with the original attachments (or without), plus other files |
@@ -127,12 +144,26 @@ The `access` setting in `config.php` sets what the agent may do. Tools above the
 
 | Level | Tools |
 |---|---|
-| `read` | The 5 reading tools |
+| `read` | Reading tools |
 | `draft` (default) | Reading, sorting, and writing as drafts only: nothing leaves without you |
 | `send` | Same, plus direct sending (the agent can still choose a draft), capped at 20 emails per hour |
 | `delete` | Everything, plus moving to Trash |
 
 Since 0.7.1, `storage/audit.log` records time, action, mode and relevant counts. New entries omit recipients, subjects, message IDs and folder names. Earlier entries remain in place. Keep this file private and apply your retention policy.
+
+### Control outgoing mail
+
+In **Settings → Agents**, set a maximum access level for each connection. The global ceiling always applies. Refreshing tokens preserves the individual limit. Authorizing again after disconnect creates a new connection inheriting global access. Event subscriptions remain scoped to the OAuth client. Local stdio uses global access and reads settings at startup. Restart it after changes.
+
+In **Access**, optionally restrict direct delivery to listed addresses or domains. `@example.org` matches that exact domain, excluding subdomains. An empty list permits all recipients. Any unlisted recipient, including Bcc, forces a draft. A separate option forces drafts for `forward_message`. These rules apply to MCP tools. They cannot detect manually copied content or control delivery from your mail app.
+
+**Optional approval** for `send` and `delete` requires SQLite and access to the settings page.
+
+1. Have the agent supply a fresh `idempotency_key`. A result with `mode=not_sent` and `approval=pending` means a request awaits review. Nothing has been sent.
+2. Open `/settings#access`. Within ten minutes of the request, check the agent, recipients, text, signature, HTML links and files. The preview includes each file’s name, size, type and SHA-256 digest. Check originals separately to inspect file contents.
+3. Deny or allow one attempt. Approval itself sends nothing. After approval, the agent must repeat the same operation with the same key before expiry. Changes to final content require fresh approval. A confirmed send can return its receipt without sending again. Check the mailbox if uncertain. To switch to a draft, use `draft_only=true` with a fresh key.
+
+The server stores a plain-text preview in `storage/estafette.sqlite` (up to 20 pending requests, 250,000 bytes per preview). It clears the preview on decision or the first cleanup after expiry by the watcher, review page or a new request. An idle installation can retain expired previews. Protect the database and backups. Control hashes persist for about 24 hours after expiry. The audit log keeps three previous 1 MiB files alongside the active file.
 
 ### Retrying an operation
 

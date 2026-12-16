@@ -69,6 +69,11 @@ try {
             echo $code . "\n";
             exit(0);
 
+        case 'diagnostics':
+            $report = Estafette\Diagnostics::report(new Application(Config::load()), true);
+            echo json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
+            exit($report['imap']['ok'] && $report['storage_writable'] && !array_diff($report['event_issues'], ['events_disabled']) ? 0 : 1);
+
         case 'check':
             $config = Config::load();
             $app = new Application($config);
@@ -359,6 +364,7 @@ try {
                 Usage:
                   php bin/estafette init                 create config.php (the password is typed hidden)
                   php bin/estafette setup-code           show the code asked by the web setup page
+                  php bin/estafette diagnostics          redacted health report with timed IMAP login and EXAMINE
                   php bin/estafette check                test the IMAP connection and show the folders
                   php bin/estafette tools                list the MCP tools
                   php bin/estafette call <tool> [json]   run one tool, e.g. call list_messages '{"limit":5}'

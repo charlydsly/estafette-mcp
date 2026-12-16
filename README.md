@@ -17,6 +17,10 @@ ChatGPT and Claude can already manage a Gmail or Outlook inbox. But if your addr
 
 > **Pre-release.** Estafette works in real conditions (O2Switch shared hosting and a VPS, with ChatGPT and Claude), but is not yet recommended for everyday use. [Latest version](https://github.com/charlydsly/estafette-mcp/releases)
 
+**0.9.0-alpha** adds connection limits, optional pre-send review and Claude routine filters. [Configure delivery controls](docs/try-it.md#control-outgoing-mail)
+
+**0.8.0-alpha** adds compact threads, draft revisions with history and local diagnostics. [Examples and limitations](docs/try-it.md#read-a-thread-and-revise-a-draft)
+
 ## How it works
 
 <p align="center"><img src="docs/images/diagram.png" alt="How it works: 1. you ask your AI agent to draft a reply; 2. Estafette finds the email, writes the reply and adds your signature; 3. the draft waits in your mail app, nothing leaves without you. When an email arrives, your agent is told right away." width="100%"></p>
