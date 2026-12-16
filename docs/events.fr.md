@@ -36,6 +36,18 @@ php bin/estafette events     # état du veilleur, abonnements webhook, derniers 
 php bin/estafette check      # affiche aussi l'état du veilleur
 ```
 
+## Surveiller les alertes pendant sept jours
+
+Exécutez `php bin/estafette events --health` chaque minute depuis votre outil de supervision. Ajoutez `--require-webhook` si vous attendez au moins un abonnement actif. Sans cette option, une installation qui utilise uniquement la relève ou Claude peut être saine.
+
+La commande produit une ligne JSON. Le code de sortie vaut 0 si `ok` est vrai et 1 si un problème est détecté. Le rapport contient des compteurs et des codes de diagnostic. Il exclut les noms de dossiers, adresses, URL, objets et erreurs brutes. Il ne contacte ni la boîte ni les destinataires.
+
+- `never_started`, `heartbeat_invalid`, `folders_stale` ou `imap_error` indiquent un problème de démarrage, d’horloge, de relève ou de connexion. Vérifiez le cron et lancez `php bin/estafette events` localement. Le seuil de surveillance est de 180 secondes.
+- `webhook_overdue` signale un retard de plus de 180 secondes après l’heure prévue de la tentative. `webhook_failed` reste visible tant que l’échec définitif est conservé pour un abonnement actif.
+- Les codes commençant par `routine_` concernent la configuration, le démarrage ou le dernier appel à Claude.
+
+Pour valider la livraison de bout en bout, utilisez une boîte de test dédiée. Chaque jour, comparez les messages de test numérotés aux événements reçus, en dédupliquant par `eventId`. Incluez une interruption planifiée et une reprise. Un rapport sain ne prouve pas à lui seul que chaque événement est arrivé.
+
 ## Réglages
 
 Dans `config.php` (tous facultatifs) :

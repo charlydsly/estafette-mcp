@@ -277,6 +277,18 @@ try {
             exit(0);
 
         case 'events':
+            if (in_array('--health', $argv, true)) {
+                try {
+                    $report = Estafette\Events\EventHealth::report(
+                        new Application(Config::load()),
+                        in_array('--require-webhook', $argv, true),
+                    );
+                } catch (Throwable) {
+                    $report = ['ok' => false, 'issues' => ['check_unavailable']];
+                }
+                echo json_encode($report, JSON_THROW_ON_ERROR) . "\n";
+                exit($report['ok'] ? 0 : 1);
+            }
             $app = new Application(Config::load());
             if ($app->mailEvents() === null) {
                 echo "Events are switched off (events.enabled), or pdo_sqlite is missing.\n";
@@ -364,6 +376,7 @@ try {
                 New email events:
                   php bin/estafette watch [seconds]      watch for new email (cron: every minute, with --quiet)
                   php bin/estafette events               watcher status, subscriptions and last events
+                  php bin/estafette events --health [--require-webhook]   JSON monitoring report, exit 1 on issues
                   php bin/estafette routine-test         start the Claude routine once, to check its URL and token
 
                 TXT;
@@ -548,7 +561,7 @@ function watcherStatus(Estafette\Events\EventStore $store): string
         return 'Watcher: never run. Add the cron job (see docs/events.md).';
     }
     $ago = time() - $run['seen_at'];
-    $state = $ago <= 180 ? 'running' : 'NOT RUNNING for ' . intdiv($ago, 60) . ' min (check the cron job)';
+    $state = $ago <= Estafette\Events\EventHealth::MAX_AGE ? 'running' : 'NOT RUNNING for ' . intdiv($ago, 60) . ' min (check the cron job)';
     $line = sprintf('Watcher: %s, mode %s, last seen %s.', $state, $run['mode'] ?? '?', date('Y-m-d H:i:s', $run['seen_at']));
     if ($run['last_error'] !== null && $run['last_error'] !== '') {
         $line .= "\n  Last error: " . $run['last_error'];

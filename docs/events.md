@@ -36,6 +36,18 @@ php bin/estafette events     # watcher status, webhook subscriptions, last event
 php bin/estafette check      # also shows the watcher status
 ```
 
+## Monitor alerts for seven days
+
+Run `php bin/estafette events --health` every minute from your monitoring system. Add `--require-webhook` if you expect at least one active subscription. Without this option, polling-only or Claude-only setups can be healthy.
+
+The command prints one JSON line and exits with 0 when `ok` is true or 1 when it detects an issue. It reports counts and diagnostic codes, excluding folder names, addresses, URLs, subjects and raw errors. It does not contact the mailbox or any receiver.
+
+- `never_started`, `heartbeat_invalid`, `folders_stale` or `imap_error` indicate startup, clock, polling or connection issues. Check cron and run `php bin/estafette events` locally. The monitoring threshold is 180 seconds.
+- `webhook_overdue` means a delivery is over 180 seconds past its scheduled attempt. `webhook_failed` remains visible while a permanent failure is retained for an active subscription.
+- Codes starting with `routine_` concern Claude configuration, startup or the last call.
+
+For end-to-end validation use a dedicated test mailbox. Each day compare numbered test messages with received events, deduplicating by `eventId`. Include a planned interruption and recovery. A healthy report alone cannot prove every event arrived.
+
 ## Settings
 
 In `config.php` (all optional):
