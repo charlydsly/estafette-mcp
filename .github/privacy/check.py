@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check new Git content without echoing personal data to logs."""
 import argparse
+import hashlib
 from pathlib import Path
 import re
 import subprocess
@@ -72,8 +73,18 @@ def inspect_patch(*args):
     return issues
 
 
+# Only for Git metadata. Keep the maintainer's work address out of source files.
+WORK_EMAIL_SHA256 = "9b99d22ff7e54f0b27b035d86b12ea0cdbf310e90eb33cc9de76974e046599b1"
+
+
+def allowed_git_identity(address):
+    return public_identity(address) or hashlib.sha256(address.lower().encode()).hexdigest() == WORK_EMAIL_SHA256
+
+
 def inspect_identity(author, committer):
-    return set() if all(map(public_identity, (author, committer))) else {"non-noreply Git identity"}
+    if all(map(allowed_git_identity, (author, committer))):
+        return set()
+    return {"unapproved Git identity"}
 
 
 def staged():

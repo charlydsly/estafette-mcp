@@ -1,9 +1,11 @@
+import hashlib
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import check
 
@@ -14,6 +16,17 @@ class PrivacyTest(unittest.TestCase):
         self.assertFalse(check.inspect_identity(alias, "noreply@github.com"))
         for identities in [(alias, "user@example.com"), ("user@example.com", alias)]:
             self.assertTrue(check.inspect_identity(*identities))
+
+    def test_work_address_only_in_git_metadata(self):
+        work = "maintainer" + "@provider.tld"
+        other = "another" + "@provider.tld"
+        digest = hashlib.sha256(work.encode()).hexdigest()
+        with patch.object(check, "WORK_EMAIL_SHA256", digest):
+            self.assertFalse(check.inspect_identity(work, "noreply@github.com"))
+            self.assertFalse(check.inspect_identity(work.upper(), work))
+            self.assertTrue(check.inspect_identity(work, other))
+            self.assertTrue(check.inspect_identity(other, work))
+            self.assertIn("email address", check.inspect_text("Signed-off-by: " + work))
 
     def test_text(self):
         self.assertFalse(check.inspect_text("test@example.com and test@example.org"))
