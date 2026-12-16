@@ -48,6 +48,17 @@ final class UpdateTest extends TestCase
                 'browser_download_url' => 'https://github.com/' . $owner . '/releases/download/' . $tag . '/estafette-' . $version . '.zip']]];
     }
 
+    public function testCandidateIsOfferedOnlyToPreviewInstallations(): void
+    {
+        $release = self::release('v1.0.0-rc.1', true);
+        $preview = $this->checker('0.9.0-alpha', [$release]);
+        self::assertSame('1.0.0-rc.1', $preview->newer($preview->status(true))['version']);
+        $stable = $this->checker('0.9.0', [$release]);
+        self::assertNull($stable->newer($stable->status(true)));
+        $candidate = $this->checker('1.0.0-rc.1', [self::release('v1.0.0'), $release]);
+        self::assertSame('1.0.0', $candidate->newer($candidate->status(true))['version']);
+    }
+
     private function checker(string $current, array $releases, int &$calls = 0, int $status = 200, int $now = 1_000_000): ReleaseChecker
     {
         return new ReleaseChecker($current, $this->root . '/storage', function () use ($releases, &$calls, $status): array {

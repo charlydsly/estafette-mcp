@@ -13,9 +13,11 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 | 4 · Événements | v0.3 | MCP Events (webhook, relève, flux) ; écoute IMAP IDLE relancée par cron | Aucun mail manqué sur 7 jours |
 | 5 · Grand public | v1.0 | Assistant d'installation par type d'hébergement, documentation, installation par un agent | Installé en moins de 15 minutes par des personnes qui ne codent pas |
 
-**Où on en est (v0.9.0-alpha) :** les étapes 1 à 5 sont construites et utilisables en préversion, avec la page d'installation guidée et la page des réglages. Nouveau en 0.7 : les pièces jointes (lire et joindre), la mise à jour en un clic depuis la page des réglages, et les alertes « nouveau mail » dans Claude par une routine ou un channel Claude Code. La page d'installation reconnaît maintenant les boîtes des fournisseurs d'accès (Orange, Free, SFR…), iCloud, Yahoo et GMX, et distingue un hébergement qui bloque les ports d'un mauvais mot de passe. Validé sur un mutualisé (O2Switch, cPanel) et sur un VPS (Docker, boîte Zimbra), avec ChatGPT et Claude. Reste avant la v1.0 : vérifier la signature dans Gmail, Outlook et Apple Mail, une revue de sécurité par un tiers, 7 jours sans mail manqué, et des installations par des personnes qui ne codent pas.
+**Où on en est (v1.0.0-rc.1) :** les étapes 1 à 5 sont construites et utilisables en préversion, avec la page d'installation guidée et la page des réglages. Nouveau en 0.7 : les pièces jointes (lire et joindre), la mise à jour en un clic depuis la page des réglages, et les alertes « nouveau mail » dans Claude par une routine ou un channel Claude Code. La page d'installation reconnaît maintenant les boîtes des fournisseurs d'accès (Orange, Free, SFR…), iCloud, Yahoo et GMX, et distingue un hébergement qui bloque les ports d'un mauvais mot de passe. Validé sur un mutualisé (O2Switch, cPanel) et sur un VPS (Docker, boîte Zimbra), avec ChatGPT et Claude. Reste avant la v1.0 : vérifier la signature dans Gmail, Outlook et Apple Mail, une revue de sécurité par un tiers, 7 jours sans mail manqué, et des installations par des personnes qui ne codent pas.
 
-**0.9.0-alpha en développement.** Les [contrôles d’envoi](docs/try-it.fr.md#contrôler-les-envois) et les [filtres de routine](docs/claude.fr.md) sont disponibles. La boîte jetable couvre l’envoi après accord et le repli en brouillon. Les tests locaux couvrent notamment les plafonds distincts, la révocation, l’expiration, la rotation du journal et la reprise de nuit. Restent à essayer avec deux clients OAuth sur hébergement réel et une routine Claude de test.
+**1.0.0-rc.1 · validation en cours.** Le [protocole](docs/validation.fr.md) couvre les signatures, les témoins sur sept jours, la revue indépendante et les installations chronométrées. Les résultats locaux figurent dans la [matrice](docs/tested-with.fr.md). Les simulations ne valident pas la semaine de suivi réel. Les critères de publication stable restent ouverts.
+
+**0.9.0-alpha intégrée.** Les [contrôles d’envoi](docs/try-it.fr.md#contrôler-les-envois) et les [filtres de routine](docs/claude.fr.md) sont disponibles. La boîte jetable couvre l’envoi après accord et le repli en brouillon. Les tests locaux couvrent notamment les plafonds distincts, la révocation, l’expiration, la rotation du journal et la reprise de nuit. Restent à essayer avec deux clients OAuth sur hébergement réel et une routine Claude de test.
 
 **Mesures de la 0.8.0-alpha en développement.** Sur GreenMail local, un fil synthétique de 100 messages en mode compact a demandé 1 appel MCP et 21 commandes IMAP après connexion. La réponse JSON complète pesait 98 715 octets pour 792 caractères de corps, contre 166 909 octets avant réduction des en-têtes dans cette même version. Durée indicative sur une exécution locale de 942 ms. Pour reproduire la mesure, lancez le test d’intégration `testHundredMessageConversationInOneMcpCall` avec `ESTAFETTE_BENCHMARK=1` sur un serveur **jetable**. La suite vide les dossiers de test.
 
@@ -42,7 +44,7 @@ L’[analyse comparative de la 0.7.0](docs/comparatif.fr.md) conserve les observ
 
 ## Stratégie de test
 
-- **La v1** est validée sur un mutualisé et un VPS, avec ChatGPT et Claude.
+- **La v1** doit être validée sur un mutualisé et un VPS, avec ChatGPT et Claude.
 - **Les autres hébergeurs et agents** (Le Chat, Grok, Muse…) sont couverts par des bêta-testeurs, qui remontent leurs résultats dans le tableau [Testé avec](docs/tested-with.fr.md). Voir [Devenir bêta-testeur](docs/beta.fr.md).
 
 ## En développement

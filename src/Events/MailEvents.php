@@ -38,6 +38,11 @@ final class MailEvents
     ) {
     }
 
+    public static function eventId(string $watch, ?int $uidvalidity, int $uid): string
+    {
+        return 'mail_' . substr(hash('sha256', $watch . "\n" . $uidvalidity . "\n" . $uid), 0, 32);
+    }
+
     public static function watchKey(string $folder): string
     {
         return mb_strtolower(trim($folder));
@@ -199,7 +204,7 @@ final class MailEvents
     public function record(string $watch, ?int $uidvalidity, array $summary, bool $checkpoint = false): ?int
     {
         $uid = (int) $summary['uid'];
-        $eventId = 'mail_' . substr(hash('sha256', $watch . "\n" . $uidvalidity . "\n" . $uid), 0, 32);
+        $eventId = self::eventId($watch, $uidvalidity, $uid);
         $data = [
             'folder' => (string) $summary['folder'],
             'uid' => $uid,
