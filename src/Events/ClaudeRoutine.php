@@ -49,6 +49,13 @@ final class ClaudeRoutine
         }
     }
 
+    public function initialize(): void
+    {
+        if ($this->store->routineState() === null) {
+            $this->store->saveRoutineState($this->store->latestSeq(), 0, 0, null, null, null);
+        }
+    }
+
     /**
      * Sends the new email to the routine when it is time. Returns the number
      * of emails announced (0 when nothing was due or the call failed).

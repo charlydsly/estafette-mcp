@@ -73,6 +73,8 @@ final class EventStore
                 last_error TEXT,
                 PRIMARY KEY (subscription_id, seq)
             );
+            CREATE INDEX IF NOT EXISTS pending_deliveries ON event_deliveries (next_attempt_at, seq) WHERE status = 'pending';
+            CREATE INDEX IF NOT EXISTS events_by_folder ON mail_events (watch, name, seq);
             CREATE TABLE IF NOT EXISTS verified_endpoints (
                 principal TEXT NOT NULL,
                 url TEXT NOT NULL,
@@ -96,6 +98,39 @@ final class EventStore
                 last_error TEXT
             );
             SQL);
+    }
+
+    /**
+     * Reserve the SQLite writer before reading state. Never perform network
+     * I/O in this callback.
+     *
+     * @template T
+     * @param \Closure(): T $operation
+     * @return T
+     */
+    public function write(\Closure $operation): mixed
+    {
+        $this->pdo->exec('BEGIN IMMEDIATE');
+        try {
+            $result = $operation();
+            $this->pdo->exec('COMMIT');
+
+            return $result;
+        } catch (\Throwable $e) {
+            $this->pdo->exec('ROLLBACK');
+            throw $e;
+        }
+    }
+
+    /** Replay the full retained backlog without loading its messages into PHP. */
+    public function replay(string $id, string $name, string $watch, int $from, int $notBefore): void
+    {
+        $this->run(
+            "INSERT OR IGNORE INTO event_deliveries (subscription_id, seq, status, attempts, next_attempt_at)
+             SELECT ?, seq, 'pending', 0, ? FROM mail_events
+             WHERE name = ? AND watch = ? AND seq > ? AND occurred_at >= ?",
+            [$id, time(), $name, $watch, $from, $notBefore],
+        );
     }
 
     // Watcher -------------------------------------------------------------

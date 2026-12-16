@@ -484,6 +484,9 @@ final class Mailbox
         return $this->run(function (ImapClient $imap) use ($folder, $uidvalidity, $lastUid, $limit): array {
             $name = $this->resolve($imap, $folder);
             $info = $imap->select($name);
+            if ($info['uidvalidity'] === null) {
+                throw new ImapException('Cannot track this folder without UIDVALIDITY.');
+            }
             if ($lastUid === null || $uidvalidity === null || $info['uidvalidity'] !== $uidvalidity) {
                 $end = $info['uidnext'] !== null ? $info['uidnext'] - 1 : null;
                 if ($end === null) {
@@ -499,13 +502,20 @@ final class Mailbox
             sort($fresh);
             $page = array_slice($fresh, 0, max(1, $limit));
 
+            $messages = $this->summaries($imap, $name, $page);
+            if (count($messages) !== count($page)) {
+                // Retry SEARCH on the next pass. Expunged UIDs will be gone,
+                // transiently missing FETCH results must not be skipped.
+                throw new ImapException('Incomplete FETCH while checking new mail. Will retry.');
+            }
+
             return [
                 'folder' => $name,
                 'uidvalidity' => $info['uidvalidity'],
                 'last_uid' => $page === [] ? $lastUid : max($page),
                 'reset' => false,
                 'more' => count($fresh) > count($page),
-                'messages' => $this->summaries($imap, $name, $page),
+                'messages' => $messages,
             ];
         });
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Estafette\Events;
 
-use Estafette\Imap\ConnectionException;
 use Estafette\Imap\ImapClient;
 use Estafette\Imap\ImapException;
 use Estafette\Mail\Mailbox;
@@ -67,30 +66,49 @@ final class Watcher
      */
     public function check(): int
     {
-        $recorded = 0;
-        foreach ($this->events->folders() as $folder) {
-            $watch = MailEvents::watchKey($folder);
-            do {
-                $state = $this->store->state($watch);
-                $result = $this->mailbox->newMessages($folder, $state['uidvalidity'] ?? null, $state['last_uid'] ?? null);
-                foreach ($result['messages'] as $summary) {
-                    if ($this->events->record($watch, $result['uidvalidity'], $summary) !== null) {
-                        ++$recorded;
-                    }
-                    $this->store->saveState($watch, $result['uidvalidity'], (int) $summary['uid']);
-                }
-                $this->store->saveState($watch, $result['uidvalidity'], $result['last_uid']);
-            } while ($result['more']);
+        [$count, $error] = $this->scan();
+        if ($error !== null) {
+            throw new ImapException($error);
         }
 
-        return $recorded;
+        return $count;
+    }
+
+    /** @return array{int, ?string} */
+    private function scan(): array
+    {
+        $recorded = 0;
+        $errors = [];
+        foreach ($this->events->folders() as $folder) {
+            $watch = MailEvents::watchKey($folder);
+            try {
+                do {
+                    $state = $this->store->state($watch);
+                    $result = $this->mailbox->newMessages($folder, $state['uidvalidity'] ?? null, $state['last_uid'] ?? null);
+                    foreach ($result['messages'] as $summary) {
+                        if ($this->events->record($watch, $result['uidvalidity'], $summary) !== null) {
+                            ++$recorded;
+                        }
+                    }
+                    // A replay after a crash is safe because event IDs are stable.
+                    $this->store->saveState($watch, $result['uidvalidity'], $result['last_uid']);
+                } while ($result['more']);
+            } catch (ImapException $e) {
+                $errors[] = $folder . ': ' . $e->getMessage();
+                $this->log('Check failed for ' . end($errors));
+            }
+        }
+
+        return [$recorded, $errors === [] ? null : implode(' | ', $errors)];
     }
 
     private function loop(int $seconds): int
     {
         $deadline = time() + $seconds;
         $this->store->prune();
-        $recorded = $this->safely(fn (): int => $this->check());
+        // Establish the routine cursor before collecting the first batch.
+        $this->routine?->initialize();
+        [$recorded, $scanError] = $this->scan();
         $this->deliver();
 
         $idle = null;
@@ -109,7 +127,7 @@ final class Watcher
             $this->log('IDLE unavailable, checking every ' . self::CHECK_EVERY . ' seconds: ' . $e->getMessage());
             $idle = null;
         }
-        $this->store->watcherSeen($mode, true);
+        $this->store->watcherSeen($scanError === null ? $mode : 'error', true, $scanError);
 
         while (($left = $deadline - time()) > 0) {
             $error = null;
@@ -126,9 +144,10 @@ final class Watcher
                 $idle = null;
                 $mode = 'polling';
             }
-            $recorded += $this->safely(fn (): int => $this->check());
+            [$count, $scanError] = $this->scan();
+            $recorded += $count;
             $this->deliver();
-            $this->store->watcherSeen($mode, false, $error);
+            $this->store->watcherSeen($scanError === null ? $mode : 'error', false, $scanError ?? $error);
         }
         try {
             $idle?->logout();
@@ -144,22 +163,6 @@ final class Watcher
     {
         $this->events->deliverDue();
         $this->routine?->deliver();
-    }
-
-    /** @param \Closure(): int $check */
-    private function safely(\Closure $check): int
-    {
-        try {
-            return $check();
-        } catch (ConnectionException $e) {
-            $this->log('Mailbox unreachable: ' . $e->getMessage());
-            $this->store->watcherSeen('error', false, $e->getMessage());
-        } catch (ImapException $e) {
-            $this->log('Check failed: ' . $e->getMessage());
-            $this->store->watcherSeen('error', false, $e->getMessage());
-        }
-
-        return 0;
     }
 
     private function log(string $message): void

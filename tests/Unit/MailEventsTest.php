@@ -211,6 +211,78 @@ final class MailEventsTest extends TestCase
         self::assertSame(0, $this->events->deliverDue());
     }
 
+    public function testSevenDaysOfHourlyEventsAcrossPruningAndPagination(): void
+    {
+        $now = time();
+        for ($hour = 170; $hour > 0; --$hour) {
+            $this->store->addEvent("hour-$hour", MailEvents::NAME, 'inbox', $now - 3600 * $hour + 60, ['uid' => 171 - $hour]);
+        }
+        $this->store->prune();
+        $cursor = 'c0';
+        $uids = [];
+        do {
+            $page = $this->events->poll(['name' => MailEvents::NAME, 'cursor' => $cursor, 'maxEvents' => 17]);
+            self::assertSame($cursor === 'c0', $page['truncated']);
+            array_push($uids, ...array_column(array_column($page['events'], 'data'), 'uid'));
+            $cursor = $page['cursor'];
+        } while ($page['hasMore']);
+        self::assertSame(range(3, 170), $uids);
+        self::assertTrue($this->subscribe(['cursor' => 'c0'])['truncated']);
+        self::assertSame(168, $this->events->deliverDue(200));
+    }
+
+    public function testReplayBeyondOnePageSurvivesRestartAndRefresh(): void
+    {
+        for ($uid = 1; $uid <= 225; ++$uid) {
+            $this->events->record('inbox', 7, $this->mail($uid));
+        }
+        $this->events->record('clients', 7, $this->mail(1, 'Clients'));
+        $this->subscribe(['cursor' => 'c0']);
+        self::assertSame(50, $this->events->deliverDue());
+        $this->events = new MailEvents(new EventStore($this->dir . '/estafette.sqlite'), ['INBOX'], $this->webhooks);
+        self::assertSame('c50', $this->subscribe(['cursor' => 'c0'])['cursor']);
+        self::assertSame(175, $this->events->deliverDue(300));
+        self::assertSame(range(1, 225), array_column(array_column($this->webhooks->events(), 'data'), 'uid'));
+    }
+
+    public function testFailedEnqueueRollsBackEventAndAllRecipients(): void
+    {
+        $this->subscribe();
+        $this->subscribe([], 'client-b');
+        $db = new \PDO('sqlite:' . $this->dir . '/estafette.sqlite');
+        $db->exec("CREATE TRIGGER interrupt BEFORE INSERT ON event_deliveries
+            WHEN (SELECT count(*) FROM event_deliveries) = 1 BEGIN SELECT RAISE(ABORT, 'interrupted'); END");
+        try {
+            $this->events->record('inbox', 7, $this->mail(10));
+            self::fail('Expected queue interruption');
+        } catch (\PDOException $e) {
+            self::assertStringContainsString('interrupted', $e->getMessage());
+        }
+        self::assertSame(0, $this->store->latestSeq());
+        self::assertSame([], $this->store->deliveryCounts());
+        $db->exec('DROP TRIGGER interrupt');
+        self::assertSame(1, $this->events->record('inbox', 7, $this->mail(10)));
+        self::assertNull($this->events->record('inbox', 7, $this->mail(10)));
+        self::assertSame(2, $this->events->deliverDue());
+    }
+
+    public function testInvalidCursorDoesNotCreateSubscription(): void
+    {
+        self::assertSame(-32602, self::code(fn () => $this->subscribe(['cursor' => 'c1'])));
+        self::assertSame([], $this->store->subscriptions());
+        self::assertSame([], $this->webhooks->requests);
+    }
+
+    public function testWebhookCursorWaitsForEarlierRetry(): void
+    {
+        $this->subscribe();
+        $this->events->record('inbox', 7, $this->mail(10));
+        $this->events->record('inbox', 7, $this->mail(11));
+        $this->webhooks->script = [503, 200];
+        self::assertSame(1, $this->events->deliverDue());
+        self::assertSame('c0', $this->webhooks->events()[1]['cursor']);
+    }
+
     public function testUnsubscribeIsIdempotent(): void
     {
         $this->subscribe();
