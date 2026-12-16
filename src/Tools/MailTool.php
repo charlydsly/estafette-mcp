@@ -93,12 +93,12 @@ abstract class MailTool implements Tool
         if ($value === null) {
             return null;
         }
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', substr($value, 0, 10));
-        if ($date === false) {
+        if (!preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D', $value, $parts)
+            || !checkdate((int) $parts[2], (int) $parts[3], (int) $parts[1])) {
             throw new ToolError(sprintf('"%s" must be a date written YYYY-MM-DD.', $key));
         }
 
-        return $date;
+        return new \DateTimeImmutable($value);
     }
 
     /** @param array<string, mixed> $args */
@@ -126,6 +126,7 @@ abstract class MailTool implements Tool
     protected static function paginationProperties(): array
     {
         return [
+            'include_attachments' => ['type' => 'boolean', 'default' => false, 'description' => 'Include attachment metadata and part numbers when available, without downloading files.'],
             'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 20, 'description' => 'Maximum number of messages to return.'],
             'before_uid' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Pagination cursor: pass next_before_uid from the previous page to get older messages.'],
         ];

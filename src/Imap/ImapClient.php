@@ -180,6 +180,28 @@ final class ImapClient
         return $this->selected;
     }
 
+    public function countMatches(SearchQuery $query): int
+    {
+        $this->requireSelected();
+        if ($this->hasCapability('ESEARCH')) {
+            $args = ['RETURN', '(COUNT)'];
+            if ($query->needsUtf8()) {
+                array_push($args, 'CHARSET', 'UTF-8');
+            }
+            $response = $this->command('UID SEARCH', array_merge($args, $query->keys()));
+            foreach ($response->ofType('ESEARCH') as $tokens) {
+                foreach ($tokens as $i => $token) {
+                    if (is_string($token) && strtoupper($token) === 'COUNT' && is_string($tokens[$i + 1] ?? null)
+                        && ctype_digit($tokens[$i + 1])) {
+                        return (int) $tokens[$i + 1];
+                    }
+                }
+            }
+        }
+
+        return count($this->search($query->keys(), $query->needsUtf8()));
+    }
+
     /**
      * Runs UID SEARCH in the selected folder.
      *
@@ -223,9 +245,37 @@ final class ImapClient
         if ($uids === []) {
             return [];
         }
-        $response = $this->command('UID FETCH', [self::uidSet($uids), $items]);
+        return $this->fetchData($this->command('UID FETCH', [self::uidSet($uids), $items]));
+    }
+
+    /**
+     * Fetch a bounded sequence range immediately after EXAMINE. Sequence
+     * numbers stay inside this command. Callers only see persistent UIDs.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function fetchRecent(int $exists, int $limit, string $items): array
+    {
+        $this->requireSelected();
+        if ($exists < 1 || $limit < 1) {
+            return [];
+        }
+        $first = max(1, $exists - $limit + 1);
+        $data = $this->fetchData($this->command('FETCH', [$first . ':' . $exists, $items]), $first, $exists);
+        krsort($data, SORT_NUMERIC);
+
+        return $data;
+    }
+
+    /** @return array<int, array<string, mixed>> */
+    private function fetchData(StatusResponse $response, int $first = 1, int $last = PHP_INT_MAX): array
+    {
         $messages = [];
         foreach ($response->ofType('FETCH') as $tokens) {
+            // Ignore unsolicited flag updates outside the requested range.
+            if ((int) $tokens[0] < $first || (int) $tokens[0] > $last) {
+                continue;
+            }
             $list = $tokens[2] ?? null;
             if (!is_array($list)) {
                 continue;

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Estafette\Tests\Unit;
 
+use Estafette\Application;
+use Estafette\Config;
+use Estafette\Tools\CheckUpdates;
 use Estafette\Update\ReleaseChecker;
 use Estafette\Update\UpdateException;
 use Estafette\Update\Updater;
@@ -80,6 +83,31 @@ final class UpdateTest extends TestCase
         self::assertSame(2, $calls);
         self::assertSame('network', $later['error']);
         self::assertSame('0.7.0-alpha', $later['latest']['version'], 'a failure keeps what was known');
+    }
+
+    public function testAgentUsesOnlyFreshCachedNoticesAndHonoursOptOut(): void
+    {
+        $config = ['storage_path' => $this->root . '/storage', 'access' => 'read'];
+        $app = new Application(Config::fromArray($config));
+        $calls = 0;
+        $checker = $this->checker(Application::VERSION, [self::release('v9.1.0')], $calls, 200, time());
+        self::assertNull($checker->cachedUpdateVersion());
+        self::assertSame(0, $calls);
+        $result = (new CheckUpdates($checker))->call([]);
+        self::assertTrue($result['update_available']);
+        self::assertSame('9.1.0', $result['latest_version']);
+        self::assertStringContainsString('9.1.0', $app->instructions());
+        $names = static fn (Application $a) => array_map(static fn ($tool) => $tool->name(), $a->tools());
+        self::assertContains('check_updates', $names($app));
+        $disabled = new Application(Config::fromArray($config + ['updates' => ['check' => false]]));
+        self::assertNotContains('check_updates', $names($disabled));
+        self::assertStringNotContainsString('9.1.0', $disabled->instructions());
+        $offline = $this->checker(Application::VERSION, [], $calls, 503, time() + 50000);
+        self::assertNull($offline->cachedUpdateVersion());
+        $failed = (new CheckUpdates($offline))->call([]);
+        self::assertNull($failed['update_available']);
+        self::assertSame('network', $failed['error']);
+        self::assertSame(2, $calls);
     }
 
     // Updater ----------------------------------------------------------------

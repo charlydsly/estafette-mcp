@@ -92,9 +92,25 @@ final class SearchQuery
         return $this;
     }
 
-    public function answered(): self
+    public function answered(bool $answered = true): self
     {
-        $this->keys[] = 'ANSWERED';
+        $this->keys[] = $answered ? 'ANSWERED' : 'UNANSWERED';
+
+        return $this;
+    }
+
+    public function larger(int $bytes): self
+    {
+        $this->keys[] = 'LARGER';
+        $this->keys[] = (string) $bytes;
+
+        return $this;
+    }
+
+    public function smaller(int $bytes): self
+    {
+        $this->keys[] = 'SMALLER';
+        $this->keys[] = (string) $bytes;
 
         return $this;
     }
@@ -183,7 +199,7 @@ final class SearchQuery
         $first = is_string($keys[0]) ? $keys[0] : '';
         $arity = match ($first) {
             'HEADER' => 3,
-            'UNSEEN', 'SEEN', 'FLAGGED', 'ANSWERED', 'ALL' => 1,
+            'UNSEEN', 'SEEN', 'FLAGGED', 'ANSWERED', 'UNANSWERED', 'ALL' => 1,
             default => 2,
         };
 

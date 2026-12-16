@@ -54,10 +54,23 @@ Try a tool directly:
 ```bash
 php bin/estafette tools
 php bin/estafette call list_messages '{"limit": 5}'
-php bin/estafette call search_messages '{"from": "example.com", "since": "2026-12-01"}'
+php bin/estafette call search_messages '{"from": "alice@example.com", "since": "2026-12-01"}'
+php bin/estafette call search_messages '{"unread_only": true, "answered": false, "count_only": true}'
+php bin/estafette call search_messages '{"larger_than": 1048576, "include_attachments": true}'
+php bin/estafette call check_updates
 php bin/estafette call get_message '{"folder": "INBOX", "uid": 1234}'
 php bin/estafette call get_thread '{"folder": "INBOX", "uid": 1234}'
 ```
+
+### Refine a search
+
+All filters must match. Use a full address for `from`, `to` or `cc` if your server requires an exact match. `body` searches the body and `message_id` searches the Message-ID header. `answered` uses the IMAP reply flag, which some mail apps omit. `larger_than` and `smaller_than` are exclusive bounds in bytes including attachments. Dates use YYYY-MM-DD with an inclusive `since` and an exclusive `before`.
+
+With `count_only`, search returns the total without fetching messages. Omit filters to count the entire folder. Leave out pagination and `include_attachments` when counting. When listing or searching normally, `include_attachments` requests available file names and part numbers without downloading the files.
+
+### Check for updates
+
+`check_updates` shares the `/settings` cache (12 hours, one hour after failure). An inconclusive check returns `update_available: null`. At connection time Estafette asks the agent to mention a newer version already in the fresh cache without contacting GitHub. Installation stays manual. Set `'updates' => ['check' => false]` to disable both the tool and the notice.
 
 ## 4. Connect an agent
 
@@ -87,6 +100,7 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | Tool | Purpose |
 |---|---|
 | `list_folders` | Folders, detected role (inbox, sent, drafts, trash, junk, archive), message and unread counts |
+| `check_updates` | Check available releases |
 | `list_messages` | Most recent messages of a folder, with pagination (`before_uid`) and an unread filter |
 | `search_messages` | Server-side search: sender, recipient, subject, text, dates, unread, flagged |
 | `get_message` | Headers, readable text (HTML is converted), attachment list (each with its `part` number) |

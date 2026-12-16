@@ -17,6 +17,8 @@ rm -rf "$work/estafette/tests" "$work/estafette/.github" "$work/estafette/script
        "$work/estafette/Dockerfile" "$work/estafette/channel" "$work/estafette/phpunit.xml.dist" "$work/estafette/.gitattributes" "$work/estafette/.dockerignore"
 # Development leftovers of the libraries are not needed on a server.
 find "$work/estafette/vendor" -type d \( -name .git -o -name tests -o -name Tests \) -prune -exec rm -rf {} +
+# A restrictive build umask must not prevent the hosting web user from reading the code.
+chmod -R a+rX "$work/estafette"
 mkdir -p "$root/dist"
 rm -f "$root/dist/estafette-$version.zip"
 (cd "$work" && zip -qr "$root/dist/estafette-$version.zip" estafette)

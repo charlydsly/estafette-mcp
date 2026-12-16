@@ -143,6 +143,22 @@ final class MailboxIntegrationTest extends TestCase
         $imap->logout();
     }
 
+    public function testSearchCountsAndAttachmentPreviewsPreserveFlags(): void
+    {
+        $box = $this->mailbox();
+        $search = new SearchMessages($box);
+        $count = $search->call(['from' => 'alice@example.com', 'answered' => false, 'count_only' => true]);
+        self::assertSame(2, $count['total']);
+        self::assertArrayNotHasKey('messages', $count);
+        $result = $search->call(['message_id' => 'solo@example.org', 'larger_than' => 10,
+            'smaller_than' => 10000, 'include_attachments' => true]);
+        self::assertSame(1, $result['total']);
+        self::assertSame('ordre-du-jour.pdf', $result['messages'][0]['attachments'][0]['filename']);
+        $page = (new ListMessages($box))->call(['include_attachments' => true, 'limit' => 1]);
+        self::assertSame($result['messages'], $page['messages']);
+        self::assertSame(2, $search->call(['count_only' => true, 'unread_only' => true])['total']);
+    }
+
     private function mailbox(): Mailbox
     {
         return new Mailbox(static fn (): ImapClient => self::client(), new MailboxSettings(timezone: 'Europe/Paris'));
