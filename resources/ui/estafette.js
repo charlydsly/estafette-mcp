@@ -210,6 +210,31 @@
 
   var panel = $('[data-settings]');
   if (panel) {
+    // Use server time for the countdown, browser time zone for the absolute deadline.
+    var startedAt = Date.now();
+    $$('.es-deadline', panel).forEach(function (label) {
+      var time = $('time', label), expires = Date.parse(time.dateTime);
+      var remaining = expires - Number(label.dataset.now) * 1000;
+      var local = new Date(expires).toLocaleTimeString(document.documentElement.lang);
+      function tick() {
+        var seconds = Math.ceil((remaining - (Date.now() - startedAt)) / 1000);
+        if (seconds <= 0) {
+          label.textContent = label.dataset.expired;
+          var form = label.closest('.es-decision');
+          if (form) { $$('button', form).forEach(function (b) { b.disabled = true; }); }
+          return;
+        }
+        time.textContent = local + ' · ' + Math.floor(seconds / 60) + ' min ' + String(seconds % 60).padStart(2, '0') + ' s';
+        setTimeout(tick, 1000);
+      }
+      tick();
+    });
+    var recipients = $('#recipients', panel);
+    if (recipients) {
+      recipients.addEventListener('input', function () {
+        $('input[name="scope"][value="list"]', panel).checked = true;
+      });
+    }
     var parts = $$('.es-settings__section', panel), links = $$('.es-nav__link', panel);
     var picker = $('.es-section-picker', panel), active = null;
     function navigate(first) {

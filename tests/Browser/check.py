@@ -75,11 +75,11 @@ def exercise(page, folder, width):
             assert page.locator(".es-first input").count() == 3
             layout(page, (*context, "first use"))
         if name in ("empty", "saved"):
-            expected = "agents" if name == "empty" else "access"
+            expected = "overview" if name == "empty" else "access"
             assert page.locator(".is-current").get_attribute("id") == expected
 
     load(page, folder, "settings")
-    for section in ("agents", "access", "sending", "mailbox", "owner", "alerts", "diagnostics", "update"):
+    for section in ("overview", "access", "agents", "rules", "sending", "alerts", "mailbox", "owner", "diagnostics", "update"):
         if width <= 760:
             page.select_option(".es-section-picker", section)
         else:
@@ -91,6 +91,13 @@ def exercise(page, folder, width):
                 page.locator(f'button[value="{value}"]').click(trial=True)
             page.click(".es-decision summary")
             layout(page, (*context, "details"))
+        if section == "rules":
+            page.check('[name=scope][value=all]')
+            page.fill("#recipients", "alex@example.org")
+            assert page.is_checked('[name=scope][value=list]')
+        if section == "agents":
+            page.click(".es-revoke summary")
+            layout(page, (*context, "disconnect"))
             page.click('label[data-level="2"]')
             assert page.is_checked("#access-draft")
     page.evaluate("history.back()")
@@ -103,6 +110,11 @@ def exercise(page, folder, width):
     page.once("dialog", lambda dialog: dialog.dismiss())
     page.click('button[value="deny"]')
     assert page.is_checked("#access-draft")
+
+    if width == 390:
+        page.evaluate("Date.now = () => Number.MAX_SAFE_INTEGER")
+        page.wait_for_selector('.es-decision button[value=approve]:disabled')
+        assert page.is_disabled('.es-decision button[value=deny]')
 
     load(page, folder, "setup")
     # Only the navigation is simulated. PHP validation has separate tests.

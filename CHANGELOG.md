@@ -6,6 +6,11 @@
 
 These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
 
+### 1.0.0-rc.4
+
+- Settings now opens on **Overview**. **To review** keeps the `/settings#access` link. Requests appear in deadline order with Bcc, inert link destinations and time remaining. After approval, the agent must retry before the original deadline.
+- **Agents and access** distinguishes mailbox ceiling, connection limits and effective access. **Sending rules** rejects an empty restricted list.
+
 ### 1.0.0-rc.3
 
 - Setup now has four steps and an editable review. Name, signature, language and time zone are optional. Drafts remains the default.

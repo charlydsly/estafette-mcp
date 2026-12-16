@@ -164,6 +164,9 @@ final class SettingsPageTest extends TestCase
             self::assertSame('access', parse_url($url, PHP_URL_FRAGMENT));
             parse_str(parse_url($url, PHP_URL_QUERY), $query);
             self::assertStringContainsString($notice, $this->request('GET', [], $cookie, $query)->body);
+            $forged = $query;
+            $forged['deadline']++;
+            self::assertStringNotContainsString($notice, $this->request('GET', [], $cookie, $forged)->body);
             $query['proof'] = 'invalid';
             self::assertStringNotContainsString($notice, $this->request('GET', [], $cookie, $query)->body);
             $repeat = $this->request('POST', $form, $cookie);
@@ -246,6 +249,38 @@ final class SettingsPageTest extends TestCase
         self::assertSame(['@example.org', 'a@example.com'], $config->get('delivery.allowed_recipients'));
         self::assertTrue($config->get('delivery.require_approval'));
         self::assertFalse($config->get('delivery.allow_forward'));
+    }
+
+    public function testOnlyExplicitAllCanRemoveTheRecipientList(): void
+    {
+        $cookie = $this->login();
+        $form = ['action' => 'delivery', 'token' => $this->token($cookie)];
+        $this->request('POST', $form + ['scope' => 'list', 'recipients' => '@example.org'], $cookie);
+        foreach (['list', 'unknown', ''] as $scope) {
+            $failed = $this->request('POST', $form + ['scope' => $scope, 'recipients' => ' , ; '], $cookie);
+            self::assertSame(400, $failed->status);
+            self::assertStringContainsString('data-initial="rules"', $failed->body);
+            self::assertSame(['@example.org'], $this->app()->config()->get('delivery.allowed_recipients'));
+        }
+        self::assertSame(400, $this->request('POST', $form, $cookie)->status);
+        self::assertSame(302, $this->request('POST', $form + ['scope' => 'all'], $cookie)->status);
+        self::assertSame([], $this->app()->config()->get('delivery.allowed_recipients'));
+    }
+
+    public function testReviewShowsBccAndLinkDestinationsAsText(): void
+    {
+        $preview = json_encode([
+            'subject' => 'Review', 'text' => '<em>inert</em>', 'to' => ['alex@example.org'],
+            'bcc' => ['hidden@example.org'], 'html' => '<a href="https://example.org/actual">Label</a>',
+        ], JSON_THROW_ON_ERROR);
+        $this->app()->oauthStore()->claimApproval(null, 'test', 'digest', $preview);
+        $body = $this->request('GET', [], $this->login())->body;
+        self::assertStringContainsString('data-initial="overview"', $body);
+        self::assertStringContainsString('<strong>Bcc</strong> hidden@example.org', $body);
+        self::assertStringContainsString('&lt;em&gt;inert&lt;/em&gt;', $body);
+        self::assertStringContainsString('https://example.org/actual', $body);
+        self::assertStringNotContainsString('href="https://example.org/actual"', $body);
+        self::assertStringContainsString('data-expired=', $body);
     }
 
     public function testResetsAForgottenPasswordWithAFileOnTheHosting(): void

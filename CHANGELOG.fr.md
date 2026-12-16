@@ -6,6 +6,11 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.4
+
+- Les réglages s’ouvrent sur **Vue d’ensemble**. La rubrique **À valider** conserve le lien `/settings#access`. Elle affiche les demandes par échéance, les copies cachées, les liens en texte et le temps restant. Après accord, l’agent doit répéter sa tentative avant l’échéance initiale.
+- **Agents et droits** distingue le plafond de la boîte, la limite de chaque connexion et ses droits effectifs. **Règles d’envoi** refuse une liste restreinte vide.
+
 ### 1.0.0-rc.3
 
 - L’installation passe à quatre étapes et un récapitulatif modifiable. Le nom, la signature, la langue et le fuseau sont facultatifs. Le niveau Brouillons reste sélectionné par défaut.

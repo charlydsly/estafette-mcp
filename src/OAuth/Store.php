@@ -303,10 +303,22 @@ final class Store
 
     public function decide(string $id, bool $allow): bool
     {
+        return $this->decideWithDeadline($id, $allow) !== null;
+    }
+
+    /** Return the original deadline only for the winning decision. */
+    public function decideWithDeadline(string $id, bool $allow): ?int
+    {
         $stmt = $this->pdo->prepare("UPDATE approvals SET state = ?, preview = NULL WHERE id = ? AND state = 'pending' AND expires > ?");
         $stmt->execute([$allow ? 'approved' : 'denied', $id, time()]);
 
-        return $stmt->rowCount() === 1;
+        if ($stmt->rowCount() !== 1) {
+            return null;
+        }
+        $deadline = $this->pdo->prepare('SELECT expires FROM approvals WHERE id = ?');
+        $deadline->execute([$id]);
+
+        return (int) $deadline->fetchColumn();
     }
 
     public function revokeFamily(string $family): void

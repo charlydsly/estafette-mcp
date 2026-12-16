@@ -6,7 +6,7 @@
 
 Keep one mailbox connected to several assistants. A first visit should get the owner to a successful read and a draft. Returning owners need to know whether the installation works, which agents can act and what needs attention. When something fails, give one useful next step. Avoid activity charts, a second inbox and mandatory background services.
 
-The exploration used six simulated views, including first use and consent. These last two belong in context, outside the settings menu. The prototype is separate from the product. The following findings describe [RC1](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). RC2 addresses immediate layout, consent, decision and navigation issues. RC3 implements four setup steps and the connection guide. First reads and drafts still need user testing. RC4 through RC6 remain proposals.
+The exploration used six simulated views, including first use and consent. These last two belong in context, outside the settings menu. The prototype is separate from the product. The following findings describe [RC1](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). RC2 addresses immediate layout, consent, decision and navigation issues. RC3 implements four setup steps and the connection guide. First reads and drafts still need user testing. RC4 adds the overview, review queue, limits and rules. Field validation is pending. RC5 and RC6 remain proposals.
 
 ## Baseline and acceptance checks
 

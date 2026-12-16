@@ -12,6 +12,10 @@ This table is filled in from real installations, one row per combination of host
 | O2Switch | Shared, cPanel, zip archive | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Everything works except alerts, which Claude does not handle yet | maintainer, Dec. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Everything works, alerts included | maintainer, Dec. 2026 |
 
+## 1.0.0-rc.4
+
+Local unit tests on PHP 8.2 and 8.3, PHP 8.4 with disposable GreenMail and Chromium. Checks cover empty lists, Bcc, inert links, expiry and navigation at nine widths. Physical phone tests are pending.
+
 ## 1.0.0-rc.3
 
 Local tests on PHP 8.2 and 8.3 (unit), PHP 8.4 (with disposable GreenMail) and Chromium (nine widths, both languages, with and without JavaScript). The browser simulates intermediate responses. A live assistant connection remains to be verified.

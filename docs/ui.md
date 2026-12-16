@@ -44,3 +44,10 @@ After `composer install`, install Playwright for Python and Chromium on a develo
 
 - Setup now has four steps and an editable review. Name, signature, language and time zone are optional. Drafts remains the default.
 - The guide separates the IMAP check, copying the URL, authorization and first read. The manual draft test depends on permissions. A failed final check requires entering secrets again.
+
+## Settings · RC4
+
+- Settings now opens on **Overview**. **To review** keeps the `/settings#access` link. Requests appear in deadline order with Bcc, inert link destinations and time remaining. After approval, the agent must retry before the original deadline.
+- **Agents and access** distinguishes mailbox ceiling, connection limits and effective access. **Sending rules** rejects an empty restricted list.
+
+Use `#overview`, `#access`, `#agents` and `#rules` for these views. Without JavaScript, sections appear in sequence with UTC deadlines. With JavaScript, the countdown uses server time and the deadline appears in local time. Refresh to see decisions made elsewhere. The server validates every decision.
