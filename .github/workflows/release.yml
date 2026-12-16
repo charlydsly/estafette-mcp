@@ -6,6 +6,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write
+  attestations: write
 
 jobs:
   archive:
@@ -23,9 +25,25 @@ jobs:
       - run: scripts/verify-archive.sh "${GITHUB_REF_NAME#v}"
       # Fingerprint checked by the "Update" button of /settings (GitHub also publishes one per file).
       - run: cd dist && for f in estafette-*.zip; do sha256sum "$f" > "$f.sha256"; done
+      - name: Sign build provenance for the verified ZIP
+        id: provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: dist/estafette-*.zip
+          create-storage-record: false
+      - name: Include the signed verification bundle
+        env:
+          BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip="dist/estafette-${GITHUB_REF_NAME#v}.zip"
+          cp "$BUNDLE" "$zip.sigstore.json"
+          gh attestation verify "$zip" --bundle "$zip.sigstore.json" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
       - uses: softprops/action-gh-release@v3
         with:
           files: |
             dist/estafette-*.zip
             dist/estafette-*.zip.sha256
+            dist/estafette-*.zip.sigstore.json
           draft: true
+          prerelease: ${{ contains(github.ref_name, '-') }}

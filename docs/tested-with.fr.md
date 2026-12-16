@@ -12,6 +12,17 @@ Ce tableau se remplit à partir d'installations réelles, une ligne par combinai
 | O2Switch | Mutualisé, cPanel, archive zip | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Tout fonctionne sauf les alertes, que Claude ne gère pas encore | mainteneur, déc. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Tout fonctionne, alertes comprises | mainteneur, déc. 2026 |
 
+## 1.0.0-rc.1 · validation en cours
+
+Essais locaux réussis sur PHP 8.4 avec GreenMail, ZIP vierge et aller-retour depuis la 0.9.0-alpha. Le ZIP a aussi été chargé dans un conteneur Apache de test isolé. La découverte OAuth répond et le point MCP refuse les requêtes sans jeton. Ces résultats ne remplacent pas les essais hébergés.
+
+| Hébergement | Boîte de test prévue | ChatGPT | Claude | Installation autonome | Suivi réel de 7 jours |
+|---|---|---|---|---|---|
+| Mutualisé ZIP | cPanel | À faire | À faire | À chronométrer | À faire |
+| VPS Docker | Zimbra | À faire | À faire | À chronométrer | À faire |
+
+Les rendus Gmail, Outlook et Apple Mail et la revue externe restent ouverts. [Protocole et critères](validation.fr.md)
+
 ## Pas encore testé
 
 On cherche en priorité :

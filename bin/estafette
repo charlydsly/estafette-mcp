@@ -69,6 +69,31 @@ try {
             echo $code . "\n";
             exit(0);
 
+        case 'validation-deposit':
+            if ($argc !== 6 || trim($argv[2]) === '') {
+                throw new RuntimeException('Usage: validation-deposit WATCH UIDVALIDITY UID UNIX_SECONDS');
+            }
+            foreach (array_slice($argv, 3) as $value) {
+                if (!ctype_digit($value) || (int) $value < 1 || (int) $value > 4294967295) {
+                    throw new RuntimeException('Expected positive 32-bit integers.');
+                }
+            }
+            $id = Estafette\Events\MailEvents::eventId(Estafette\Events\MailEvents::watchKey($argv[2]), (int) $argv[3], (int) $argv[4]);
+            echo json_encode(['type' => 'deposit', 'id' => $id, 'at' => (int) $argv[5]], JSON_THROW_ON_ERROR) . "\n";
+            exit(0);
+
+        case 'validation-events':
+            $store = (new Application(Config::load()))->eventStore();
+            foreach ($store->validationEvents() as $row) {
+                echo json_encode($row, JSON_THROW_ON_ERROR) . "\n";
+            }
+            exit(0);
+
+        case 'validation-report':
+            $report = Estafette\Events\Validation::report(STDIN, time());
+            echo json_encode($report, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT) . "\n";
+            exit($report['ok'] ? 0 : 1);
+
         case 'diagnostics':
             $report = Estafette\Diagnostics::report(new Application(Config::load()), true);
             echo json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
@@ -183,6 +208,7 @@ try {
             echo "Next: php bin/estafette send-test, then check the result in your mail apps.\n";
             exit(0);
 
+        case 'signature-preview':
         case 'send-test':
             $config = Config::load();
             $app = new Application($config);
@@ -192,6 +218,10 @@ try {
                 subject: 'Estafette: signature test',
                 markdown: "Hello,\n\nThis is a **test email** sent by Estafette to check how your signature looks.\n\n- A list item\n- Another one\n\nSee [the project](https://github.com/charlydsly/estafette-mcp).",
             ));
+            if ($command === 'signature-preview') {
+                echo $email->toString();
+                exit(0);
+            }
             $app->smtpSender()->send($email);
             $app->auditLog()->record('send_test', ['to' => [$to]]);
             echo "Test email sent to $to. Open it in each mail app you use (Gmail, Outlook, Apple Mail…).\n";
@@ -364,6 +394,10 @@ try {
                 Usage:
                   php bin/estafette init                 create config.php (the password is typed hidden)
                   php bin/estafette setup-code           show the code asked by the web setup page
+                  php bin/estafette validation-deposit WATCH UIDVALIDITY UID UNIX_SECONDS
+                  php bin/estafette validation-events   export local event identifiers and times
+                  php bin/estafette validation-report   read validation JSON lines from stdin
+                  php bin/estafette signature-preview   write the signature test to stdout as EML without sending
                   php bin/estafette diagnostics          redacted health report with timed IMAP login and EXAMINE
                   php bin/estafette check                test the IMAP connection and show the folders
                   php bin/estafette tools                list the MCP tools

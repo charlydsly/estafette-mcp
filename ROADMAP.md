@@ -13,9 +13,11 @@ Each phase delivers something usable and ends with a verifiable exit criterion. 
 | 4 · Events | v0.3 | MCP Events (webhook, poll, stream); IMAP IDLE listener restarted by cron | No missed email over 7 days |
 | 5 · General availability | v1.0 | Setup assistant per hosting type, docs, agent-driven install | Installed in under 15 minutes by people who don't code |
 
-**Where we are (v0.9.0-alpha):** phases 1 to 5 are built and usable as a preview, including the guided setup page and the settings page. New in 0.7: attachments (read and attach), one-click updates from the settings page, and new email alerts in Claude through a Claude Code routine or channel. The setup page now recognises internet provider mailboxes (Orange, Free, SFR…), iCloud, Yahoo and GMX, and tells blocked hosting ports from wrong passwords. Validated on a shared host (O2Switch, cPanel) and on a VPS (Docker, Zimbra mailbox), with ChatGPT and Claude. Still open before v1.0: signature check in Gmail, Outlook and Apple Mail, a third-party security review, 7 days without a missed email, and installs by people who don't code.
+**Where we are (v1.0.0-rc.1):** phases 1 to 5 are built and usable as a preview, including the guided setup page and the settings page. New in 0.7: attachments (read and attach), one-click updates from the settings page, and new email alerts in Claude through a Claude Code routine or channel. The setup page now recognises internet provider mailboxes (Orange, Free, SFR…), iCloud, Yahoo and GMX, and tells blocked hosting ports from wrong passwords. Validated on a shared host (O2Switch, cPanel) and on a VPS (Docker, Zimbra mailbox), with ChatGPT and Claude. Still open before v1.0: signature check in Gmail, Outlook and Apple Mail, a third-party security review, 7 days without a missed email, and installs by people who don't code.
 
-**0.9.0-alpha in development.** [Delivery controls](docs/try-it.md#control-outgoing-mail) and [routine filters](docs/claude.md) are available. Disposable mailbox tests cover approved delivery and fallback to drafts. Local tests include distinct access limits, revocation, expiry, audit rotation and overnight retries. Field tests with two OAuth clients on a hosted installation and a test Claude routine remain open.
+**1.0.0-rc.1 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
+
+**0.9.0-alpha integrated.** [Delivery controls](docs/try-it.md#control-outgoing-mail) and [routine filters](docs/claude.md) are available. Disposable mailbox tests cover approved delivery and fallback to drafts. Local tests include distinct access limits, revocation, expiry, audit rotation and overnight retries. Field tests with two OAuth clients on a hosted installation and a test Claude routine remain open.
 
 **Development measurements for 0.8.0-alpha.** On local GreenMail, a synthetic 100-message compact thread took 1 MCP call and 21 IMAP commands after login. The complete JSON response weighed 98,715 bytes for 792 body characters, down from 166,909 bytes before trimming headers in the same version. One local run took 942 ms. To reproduce it, run the `testHundredMessageConversationInOneMcpCall` integration test with `ESTAFETTE_BENCHMARK=1` on a **disposable** server. The suite empties test folders.
 
@@ -42,7 +44,7 @@ The [0.7.0 comparison](docs/comparatif.md) records the findings, baseline measur
 
 ## Testing strategy
 
-- **v1** is validated on one shared host and one VPS, with ChatGPT and Claude.
+- **v1** must be validated on one shared host and one VPS, with ChatGPT and Claude.
 - **Other hosts and agents** (Le Chat, Grok, Muse…) are covered by beta testers, who report their results in the [Tested with](docs/tested-with.md) table. See [Become a beta tester](docs/beta.md).
 
 ## In development

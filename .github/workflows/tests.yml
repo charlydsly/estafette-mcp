@@ -29,6 +29,8 @@ jobs:
           - 3025:3025
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -54,6 +56,8 @@ jobs:
           version="$(php bin/estafette version | cut -d' ' -f2)"
           scripts/build-archive.sh "$version"
           scripts/verify-archive.sh "$version"
+          scripts/build-archive.sh 0.9.0-alpha a7d166f556eb02f7fed6adc124757879f446a1c3
+          scripts/verify-upgrade.sh 0.9.0-alpha "$version"
 
   channel:
     runs-on: ubuntu-latest

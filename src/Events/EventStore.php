@@ -243,6 +243,15 @@ final class EventStore
         return $statement->rowCount() === 0 ? null : (int) $this->pdo->lastInsertId();
     }
 
+    /** Overlapping snapshots are safe. Keep message data out of validation logs. */
+    public function validationEvents(): iterable
+    {
+        $rows = $this->run('SELECT seq, event_id, occurred_at FROM mail_events WHERE name = ? ORDER BY seq', [MailEvents::NAME]);
+        while ($row = $rows->fetch(\PDO::FETCH_ASSOC)) {
+            yield ['type' => 'event', 'id' => $row['event_id'], 'seq' => (int) $row['seq'], 'at' => (int) $row['occurred_at']];
+        }
+    }
+
     public function latestSeq(): int
     {
         // The AUTOINCREMENT counter survives pruning, so cursors keep moving forward.

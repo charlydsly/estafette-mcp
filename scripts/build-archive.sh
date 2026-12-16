@@ -3,14 +3,14 @@
 # needed on the server), without tests or development files.
 # Construit l'archive pour hébergement mutualisé : le code avec vendor/.
 #
-#   scripts/build-archive.sh [version]   ->  dist/estafette-<version>.zip
+#   scripts/build-archive.sh [version] [revision]   ->  dist/estafette-<version>.zip
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
-git -C "$root" archive --format=tar --prefix=estafette/ HEAD | tar -x -C "$work"
+git -C "$root" archive --format=tar --prefix=estafette/ "${2:-HEAD}" | tar -x -C "$work"
 version="${1:-$(php -r 'require $argv[1]; echo Estafette\Application::VERSION;' "$work/estafette/src/Application.php")}"
 (cd "$work/estafette" && composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader --classmap-authoritative)
 rm -rf "$work/estafette/tests" "$work/estafette/.github" "$work/estafette/scripts" "$work/estafette/docker" \

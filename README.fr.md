@@ -17,6 +17,8 @@ ChatGPT et Claude savent déjà gérer une boîte Gmail ou Outlook. Mais si votr
 
 > **Préversion.** Estafette fonctionne en conditions réelles (mutualisé O2Switch et VPS, avec ChatGPT et Claude), mais n'est pas encore conseillé pour un usage quotidien. [Dernière version](https://github.com/charlydsly/estafette-mcp/releases)
 
+**1.0.0-rc.1** est la première candidate à la version stable. [Protocole de validation et contrôles restants](docs/validation.fr.md)
+
 **0.9.0-alpha** permet de limiter chaque connexion, de vérifier les envois avant autorisation et de filtrer les alertes Claude. [Configurer les contrôles](docs/try-it.fr.md#contrôler-les-envois)
 
 **0.8.0-alpha** ajoute les fils compacts, la révision des brouillons avec historique et un diagnostic local. [Exemples et limites](docs/try-it.fr.md#lire-un-fil-et-réviser-un-brouillon)
