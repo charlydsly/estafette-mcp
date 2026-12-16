@@ -928,3 +928,8 @@ body.es-page:has(.es-solo){justify-content:center}
 /* Welcome tags keep their thin tick (the check-list disc style must not apply to them). */
 .es-page--setup .es-tag.es-check--ok .es-icon,.es-page--setup .es-tag.es-check--ko .es-icon{width:14px;height:14px;padding:0;border:0;border-radius:0;background:none;stroke-width:3}
 .es-page--setup .es-tag.es-check--ok .es-icon{color:var(--es-ok)}
+
+.es-page--settings .es-agents-list__item{flex-wrap:wrap}
+.es-page--settings select,.es-page--settings textarea[readonly]{display:block;width:100%;min-width:0;box-sizing:border-box;padding:.65rem;border:1px solid var(--es-border);border-radius:.5rem;background:#fff;color:#222}
+.es-page--settings textarea[readonly]{margin-top:.5rem;font: .875rem/1.5 monospace;resize:vertical;overflow-wrap:anywhere}
+.es-page--settings .es-review{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;max-height:20rem;overflow:auto;padding:1rem;border:1px solid var(--es-border);border-radius:.5rem}

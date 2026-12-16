@@ -36,6 +36,8 @@ A [routine](https://code.claude.com/docs/en/routines) is a saved prompt that Cla
 Good to know:
 
 - Each run uses your Claude subscription like any Claude Code session. A routine accepts about 30 runs per hour, so Estafette groups emails: at most one run every 2 minutes (`'min_interval' => 120`, in seconds, 60 minimum), with up to 20 emails listed per run.
+- In **Settings → Alerts**, an existing routine accepts watched folder names (`folders`), a local time window (`hours`, e.g. `22:00-06:00`), the minimum interval and level of detail (`detail`). Empty hours allow all day. Mail waits for the next window within the seven-day event retention period. The folder filter leaves other alerts unchanged.
+- The `count` mode sends only the number of new messages to the routine. The default `headers` mode includes headers. The agent retains the read permissions of its connection.
 - If a call fails, nothing is lost: the next attempt covers every email since the last success. After a refused token or a paused routine, Estafette waits an hour before trying again.
 - Only `https://api.anthropic.com/v1/claude_code/routines/…/fire` addresses are accepted, so the token never goes anywhere else.
 - The first run after you set it up starts from that moment: older email is not announced.

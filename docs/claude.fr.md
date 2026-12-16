@@ -36,6 +36,8 @@ Une [routine](https://code.claude.com/docs/fr/routines) est un prompt enregistr�
 Bon à savoir :
 
 - Chaque exécution compte dans votre abonnement Claude comme toute session Claude Code. Une routine accepte environ 30 exécutions par heure, donc Estafette regroupe les mails : une exécution toutes les 2 minutes au plus (`'min_interval' => 120`, en secondes, 60 au minimum), avec jusqu'à 20 mails listés par exécution.
+- Dans **Réglages → Alertes**, une routine déjà configurée accepte les noms des dossiers surveillés (`folders`), une plage locale (`hours`, par exemple `22:00-06:00`), le délai minimum et le détail (`detail`). Une plage vide couvre toute la journée. Les messages attendent la prochaine plage, dans la limite de conservation des événements de sept jours. Le filtre de dossier ne modifie pas les autres alertes.
+- Le mode `count` communique uniquement le nombre de nouveaux mails à la routine. Le mode par défaut `headers` inclut les en-têtes. L’agent conserve les droits de lecture de sa connexion.
 - Si un appel échoue, rien n'est perdu : l'essai suivant couvre tous les mails depuis le dernier succès. Après un jeton refusé ou une routine en pause, Estafette attend une heure avant de réessayer.
 - Seules les adresses `https://api.anthropic.com/v1/claude_code/routines/…/fire` sont acceptées : le jeton ne part jamais ailleurs.
 - Le premier passage après le réglage part de ce moment : les mails plus anciens ne sont pas annoncés.

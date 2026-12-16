@@ -114,6 +114,10 @@ final class SettingsPage
             'sending' => $this->saveSending($lang, $request),
             'mailbox' => $this->saveMailbox($lang, $request),
             'owner' => $this->saveOwner($lang, $request),
+            'limit' => $this->limitConnection($lang, $request),
+            'routine' => $this->routine($lang, $request),
+            'delivery' => $this->delivery($lang, $request),
+            'decision' => $this->decision($lang, $request),
             'revoke' => $this->revoke($request),
             'update_check' => $this->checkUpdates(),
             'update' => $this->update($lang, $request),
@@ -221,6 +225,68 @@ final class SettingsPage
 
         // The session was tied to the old password: open a new one.
         return $this->startSession($lang, 'owner');
+    }
+
+    private function limitConnection(Lang $lang, Request $request): Response
+    {
+        $family = (string) $request->input('family');
+        $level = $request->input('level');
+        $store = $this->app->oauthStore();
+        if (!in_array($family, array_column($store->connections(), 'family'), true)
+            || !in_array($level, ['inherit', ...Application::ACCESS_LEVELS], true)) {
+            return $this->settingsPage($lang, $request, ['_general' => 'expired']);
+        }
+        $store->limitConnection($family, $level === 'inherit' ? null : $level);
+        $this->app->auditLog()->record('connection_limit', ['mode' => $level]);
+
+        return Response::redirect('settings?saved=agents');
+    }
+
+    private function routine(Lang $lang, Request $request): Response
+    {
+        $hours = trim((string) $request->input('hours'));
+        $detail = $request->input('detail');
+        $interval = filter_var($request->input('min_interval'), FILTER_VALIDATE_INT);
+        $folders = preg_split('/\s*,\s*/', trim((string) $request->input('folders')), -1, PREG_SPLIT_NO_EMPTY);
+        if ($interval < 60 || $interval > 86400 || array_diff($folders, $this->app->watchedFolders())
+            || !\Estafette\Events\ClaudeRoutine::validSchedule($hours, $detail ?? '', $folders)) {
+            return $this->settingsPage($lang, $request, ['_general' => 'routine']);
+        }
+
+        return $this->write($lang, $request, 'alerts', static function (array $c) use ($detail, $interval, $hours, $folders): array {
+            $c['events']['claude_routine'] = ['folders' => $folders, 'hours' => $hours, 'detail' => $detail, 'min_interval' => $interval]
+                + ($c['events']['claude_routine'] ?? []);
+
+            return $c;
+        });
+    }
+
+    private function delivery(Lang $lang, Request $request): Response
+    {
+        $rules = preg_split('/[\s,;]+/', strtolower((string) $request->input('recipients')), -1, PREG_SPLIT_NO_EMPTY);
+        foreach ($rules as $rule) {
+            if (!filter_var(str_starts_with($rule, '@') ? 'user' . $rule : $rule, FILTER_VALIDATE_EMAIL)) {
+                return $this->settingsPage($lang, $request, ['_general' => 'recipient']);
+            }
+        }
+        $policy = [
+            'allowed_recipients' => array_values(array_unique($rules)),
+            'allow_forward' => $request->input('block_forward') !== '1',
+            'require_approval' => $request->input('approval') === '1',
+        ];
+
+        return $this->write($lang, $request, 'access', static fn (array $c): array => ['delivery' => $policy] + $c);
+    }
+
+    private function decision(Lang $lang, Request $request): Response
+    {
+        $allow = $request->input('decision') === 'approve';
+        if (!$this->app->oauthStore()->decide((string) $request->input('id'), $allow)) {
+            return $this->settingsPage($lang, $request, ['_general' => 'expired']);
+        }
+        $this->app->auditLog()->record($allow ? 'approved' : 'denied', []);
+
+        return Response::redirect('settings?saved=access');
     }
 
     private function revoke(Request $request): Response
@@ -550,15 +616,24 @@ final class SettingsPage
         }
 
         // Agents connected
-        $connections = $this->app->oauthStore()->connections();
+        $store = $this->app->oauthStore();
+        $connections = $store->connections();
         $list = '';
         if ($connections === []) {
             $list = '<p class="es-empty">' . $e($lang->t('settings.no_agents')) . '</p>';
         } else {
             $list = '<ul class="es-agents-list">';
             foreach ($connections as $c) {
+                $current = $store->connectionAccess($c['family']) ?? 'inherit';
+                $options = '';
+                foreach (['inherit', ...Application::ACCESS_LEVELS] as $choice) {
+                    $label = $lang->t($choice === 'inherit' ? 'settings.inherit' : 'access.' . $choice);
+                    $options .= '<option value="' . $choice . '"' . ($choice === $current ? ' selected' : '') . '>' . $e($label) . '</option>';
+                }
                 $list .= '<li class="es-agents-list__item"><div><p class="es-agents-list__name">' . $e($c['name']) . '</p>'
                     . '<p class="es-field__hint">' . $e($lang->t('settings.agent_since', ['date' => date('Y-m-d', $c['created_at']), 'last' => date('Y-m-d H:i', $c['last_used'])])) . '</p></div>'
+                    . $form('limit', '<input type="hidden" name="family" value="' . $e($c['family']) . '">'
+                        . '<label>' . $e($lang->t('settings.limit')) . ' <select name="level">' . $options . '</select></label>', $lang->t('ui.save'))
                     . '<form method="post" action="settings"><input type="hidden" name="action" value="revoke">' . $token
                     . '<input type="hidden" name="family" value="' . $e($c['family']) . '">'
                     . '<button type="submit" class="es-button es-button--danger">' . $e($lang->t('settings.disconnect')) . '<span class="es-visually-hidden"> ' . $e($c['name']) . '</span></button></form></li>';
@@ -568,8 +643,42 @@ final class SettingsPage
         $body .= $section('agents', $lang->t('settings.title_agents'), $lang->t('settings.intro_agents'), $list
             . '<div class="es-settings__connect"><h3 class="es-settings__subtitle">' . $e($lang->t('settings.connect_new')) . '</h3>' . Guide::agents($lang, $this->app->publicUrl() . '/mcp') . '</div>');
 
+        // Decisions are restricted to authenticated settings POSTs. Show email markup as inert text.
+        $reviews = '';
+        $agents = array_column($connections, 'name', 'family');
+        foreach ($store->pendingApprovals() as $row) {
+            $agent = $row['family'] === null ? 'stdio' : ($agents[$row['family']] ?? '?');
+            $fields = json_decode($row['preview'], true);
+            $summary = '';
+            if (is_array($fields) && isset($fields['text'], $fields['subject'], $fields['to'])) {
+                $summary = '<h3>' . $e($fields['subject']) . '</h3>';
+                foreach (['from', 'to', 'cc', 'bcc'] as $header) {
+                    if ($fields[$header]) {
+                        $summary .= '<p><strong>' . $e($lang->t('settings.review_' . $header)) . '</strong> '
+                            . $e(implode(', ', (array) $fields[$header])) . '</p>';
+                    }
+                }
+                $summary .= '<pre class="es-review">' . $e($fields['text']) . '</pre>';
+                foreach ($fields['attachments'] as $file) {
+                    $summary .= '<p>' . $e($file['name']) . ' (' . $e($file['type']) . ', ' . (int) $file['bytes'] . ' B)</p>';
+                }
+            }
+            $reviews .= '<form method="post" action="settings" class="es-form">' . $token
+                . '<input type="hidden" name="action" value="decision"><input type="hidden" name="id" value="' . $e($row['id']) . '">'
+                . '<strong>' . $e($agent) . ' · ' . gmdate('H:i:s', (int) $row['expires']) . ' UTC</strong>'
+                . $summary . '<label>' . $e($lang->t('settings.review')) . '<textarea readonly rows="15" spellcheck="false">' . $e($row['preview']) . '</textarea></label>'
+                . '<div class="es-actions"><button class="es-button es-button--ghost" name="decision" value="deny">' . $e($lang->t('settings.deny')) . '</button>'
+                . '<button class="es-button es-button--primary" name="decision" value="approve">' . $e($lang->t('settings.approve')) . '</button></div></form>';
+        }
+        $policy = $form('delivery',
+            Html::field(['name' => 'recipients', 'label' => $lang->t('settings.recipients'),
+                'value' => implode(', ', (array) $config->get('delivery.allowed_recipients', []))])
+            . '<label><input type="checkbox" name="block_forward" value="1"' . ($config->get('delivery.allow_forward', true) ? '' : ' checked') . '> ' . $e($lang->t('settings.block_forward')) . '</label>'
+            . '<label><input type="checkbox" name="approval" value="1"' . ($config->get('delivery.require_approval', false) ? ' checked' : '') . '> ' . $e($lang->t('settings.approval')) . '</label>',
+            $lang->t('ui.save'));
+
         // Access level
-        $body .= $section('access', $lang->t('settings.title_access'), $lang->t('settings.intro_access'), $form('access',
+        $body .= $section('access', $lang->t('settings.title_access'), $lang->t('settings.intro_access'), $reviews . $policy . $form('access',
             Html::levels('access', $lang->t('setup.access'), Installer::accessChoices($lang), $this->app->access()), $lang->t('ui.save')));
 
         // Sending
@@ -601,7 +710,18 @@ final class SettingsPage
             $lang->t('settings.change_password')));
 
         // Alerts
-        $body .= $section('alerts', $lang->t('settings.title_alerts'), '', Guide::cron($lang, Installer::cronCommand(), 3, true));
+        $alerts = Guide::cron($lang, Installer::cronCommand(), 3, true);
+        $routine = $config->get('events.claude_routine', []);
+        if (!empty($routine['url'])) {
+            $alerts .= $form('routine',
+                Html::field(['name' => 'folders', 'label' => $lang->t('settings.routine_folders'), 'hint' => $e(implode(', ', $this->app->watchedFolders())), 'value' => implode(', ', (array) ($routine['folders'] ?? []))])
+                . Html::field(['name' => 'hours', 'label' => $lang->t('settings.hours'), 'value' => (string) ($routine['hours'] ?? '')])
+                . Html::field(['name' => 'min_interval', 'label' => $lang->t('settings.interval'), 'type' => 'number', 'attrs' => 'min="60" max="86400" required', 'value' => (string) ($routine['min_interval'] ?? 120)])
+                . '<label>' . $e($lang->t('settings.detail')) . '<select name="detail"><option value="headers">' . $e($lang->t('settings.headers')) . '</option>'
+                . '<option value="count"' . (($routine['detail'] ?? '') === 'count' ? ' selected' : '') . '>' . $e($lang->t('settings.count')) . '</option></select></label>',
+                $lang->t('ui.save'));
+        }
+        $body .= $section('alerts', $lang->t('settings.title_alerts'), '', $alerts);
 
         // Local diagnostics
         $report = \Estafette\Diagnostics::report($this->app);

@@ -293,6 +293,21 @@ final class EventStore
         return (int) ($this->one('SELECT COUNT(*) AS n FROM mail_events WHERE seq > ? AND name = ?', [$seq, $name])['n'] ?? 0);
     }
 
+    /** Count and sample the same bounded range, including matches beyond the first batch. */
+    public function routineBatch(int $after, int $through, array $watches, int $limit): array
+    {
+        $where = ' FROM mail_events WHERE seq > ? AND seq <= ? AND name = ?';
+        $args = [$after, $through, MailEvents::NAME];
+        if ($watches !== []) {
+            $where .= ' AND watch IN (' . implode(',', array_fill(0, count($watches), '?')) . ')';
+            array_push($args, ...array_values($watches));
+        }
+        $count = (int) $this->one('SELECT COUNT(*) AS n' . $where, $args)['n'];
+        $rows = $limit === 0 ? [] : $this->all('SELECT seq, event_id, name, watch, occurred_at, data' . $where . ' ORDER BY seq LIMIT ?', [...$args, $limit]);
+
+        return [$count, array_map(self::toEvent(...), $rows)];
+    }
+
     // Claude routine ------------------------------------------------------
 
     /** @return array{last_seq: int, next_attempt_at: int, attempts: int, last_fired_at: ?int, last_status: ?string, last_error: ?string}|null */
@@ -503,6 +518,9 @@ final class EventStore
 
     public function prune(): void
     {
+        if ($this->one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'approvals'") !== null) {
+            Store::expireApprovals($this->pdo, time());
+        }
         // A standalone watcher may run before OAuth has ever been configured.
         if ($this->one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tokens'") !== null) {
             $this->pdo->beginTransaction();

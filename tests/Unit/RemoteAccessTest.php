@@ -209,6 +209,27 @@ final class RemoteAccessTest extends TestCase
         self::assertSame(401, $wrong->status);
     }
 
+    public function testLimitsFollowTheConnectionEvenForTheSameClient(): void
+    {
+        $store = $this->app->oauthStore();
+        $client = $this->registerClient('none');
+        foreach (['first', 'second'] as $family) {
+            $store->saveToken($family, 'access', $client, self::URL . '/mcp', 'mail', $family, 300);
+        }
+        $store->limitConnection('first', 'read');
+        $store->limitConnection('second', 'delete');
+        $list = ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'];
+        $names = fn ($token) => array_column($this->json($this->mcp($list, $token))['result']['tools'], 'name');
+        self::assertNotContains('save_draft', $names('first'));
+        self::assertContains('save_draft', $names('second'));
+        self::assertNotContains('trash_messages', $names('second'));
+        $store->saveToken('renewed', 'access', $client, self::URL . '/mcp', 'mail', 'first', 300);
+        self::assertNotContains('save_draft', $names('renewed'));
+        $store->revokeFamily('first');
+        self::assertSame(401, $this->mcp($list, 'renewed')->status);
+        self::assertContains('save_draft', $names('second'));
+    }
+
     public function testDisconnectKeepsOtherConnectionsAndCancelsPendingCodesOnRevokeAll(): void
     {
         $auth = $this->app->oauthStore();

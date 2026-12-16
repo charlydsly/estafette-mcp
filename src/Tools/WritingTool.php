@@ -40,8 +40,12 @@ abstract class WritingTool extends MailTool
     /** Sentence appended to descriptions, so the agent knows what will happen. */
     protected function modeSentence(): string
     {
+        if ($this->canSend && $this->outbox->needsApproval()) {
+            return ' Sending needs an idempotency_key and owner approval in /settings. Use draft_only to save a draft. Always check mode.';
+        }
+
         return $this->canSend
-            ? ' The email is SENT immediately, unless draft_only is true. Only send when the user explicitly asked to send; otherwise prefer a draft.'
+            ? ' Sending is immediate unless draft_only is true or delivery rules require a draft. Check mode. Only send when the user explicitly asked to send; otherwise prefer a draft.'
             : ' Direct sending is disabled on this mailbox: a draft is created in the Drafts folder, and the user sends it from their mail app.';
     }
 
@@ -70,7 +74,10 @@ abstract class WritingTool extends MailTool
         if ($key !== null && (!is_string($key) || trim($key) === '' || strlen($key) > 128)) {
             throw new ToolError('Provide a non-empty idempotency_key of at most 128 bytes.');
         }
-        $result = $send ? $this->outbox->send($message, $key) : $this->outbox->saveDraft($message, $key);
+        $result = $send ? $this->outbox->send($message, $key, $tool) : $this->outbox->saveDraft($message, $key);
+        if ($result['mode'] === 'not_sent') {
+            return $result;
+        }
         if (empty($result['replayed'])) {
             $this->audit->record($tool, [
                 'mode' => $result['mode'],

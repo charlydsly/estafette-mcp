@@ -44,6 +44,19 @@ final class Store
     private function migrate(): void
     {
         $this->pdo->exec(<<<'SQL'
+            CREATE TABLE IF NOT EXISTS connection_limits (
+                family TEXT PRIMARY KEY,
+                level TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS approvals (
+                id TEXT PRIMARY KEY,
+                family TEXT,
+                request_key TEXT UNIQUE NOT NULL,
+                digest TEXT NOT NULL,
+                preview TEXT,
+                state TEXT NOT NULL,
+                expires INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS clients (
                 client_id TEXT PRIMARY KEY,
                 secret_hash TEXT,
@@ -212,9 +225,94 @@ final class Store
         return $stmt->rowCount() === 1;
     }
 
+    public function connectionAccess(string $family): ?string
+    {
+        $query = $this->pdo->prepare('SELECT l.level FROM tokens t LEFT JOIN connection_limits l ON t.family = l.family
+            WHERE t.family = ? AND t.revoked = 0 AND t.expires_at > ? LIMIT 1');
+        $query->execute([$family, time()]);
+        $cap = $query->fetchColumn();
+
+        return $cap === false ? 'read' : $cap;
+    }
+
+    public function limitConnection(string $family, ?string $level): void
+    {
+        if ($level !== null && !in_array($level, \Estafette\Application::ACCESS_LEVELS, true)) {
+            throw new \InvalidArgumentException('Invalid access level.');
+        }
+        $this->transaction(function () use ($family, $level): void {
+            $this->forgetConnection($family);
+            if ($level !== null) {
+                $this->pdo->prepare('INSERT INTO connection_limits VALUES (?, ?)')->execute([$family, $level]);
+            }
+        });
+    }
+
+    private function forgetConnection(string $family): void
+    {
+        $this->pdo->prepare('DELETE FROM connection_limits WHERE family = ?')->execute([$family]);
+        $this->pdo->prepare('DELETE FROM approvals WHERE family = ?')->execute([$family]);
+    }
+
+    /** Serialize approval consumption across HTTP workers. Only the transition to used permits SMTP. */
+    public function claimApproval(?string $family, string $key, string $digest, string $preview): string
+    {
+        return $this->transaction(function () use ($family, $key, $digest, $preview): string {
+            $now = time();
+            if ($family !== null && in_array($this->connectionAccess($family), ['read', 'draft'], true)) {
+                return 'denied';
+            }
+            self::expireApprovals($this->pdo, $now);
+            $request = hash('sha256', serialize([$family, $key]));
+            $stmt = $this->pdo->prepare('SELECT id, state, digest FROM approvals WHERE request_key = ?');
+            $stmt->execute([$request]);
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if (!$row) {
+                if (strlen($preview) > 250000 || $this->pdo->query("SELECT COUNT(*) FROM approvals WHERE state = 'pending'")->fetchColumn() >= 20) {
+                    return 'unavailable';
+                }
+                $this->pdo->prepare("INSERT INTO approvals VALUES (?, ?, ?, ?, ?, 'pending', ?)")
+                    ->execute([bin2hex(random_bytes(16)), $family, $request, $digest, $preview, $now + 600]);
+
+                return 'pending';
+            }
+            if (!hash_equals($row['digest'], $digest)) {
+                return 'changed';
+            }
+            if ($row['state'] !== 'approved') {
+                return $row['state'];
+            }
+            $this->pdo->prepare("UPDATE approvals SET state = 'used' WHERE id = ?")->execute([$row['id']]);
+
+            return 'granted';
+        });
+    }
+
+    public static function expireApprovals(\PDO $db, int $now): void
+    {
+        $db->prepare("UPDATE approvals SET state = 'expired', preview = NULL WHERE expires <= ? AND state IN ('pending','approved')")->execute([$now]);
+        $db->prepare('DELETE FROM approvals WHERE expires < ?')->execute([$now - 86400]);
+    }
+
+    public function pendingApprovals(): array
+    {
+        self::expireApprovals($this->pdo, time());
+
+        return $this->pdo->query("SELECT id, family, preview, expires FROM approvals WHERE state = 'pending' ORDER BY expires")->fetchAll(\PDO::FETCH_ASSOC);
+    }
+
+    public function decide(string $id, bool $allow): bool
+    {
+        $stmt = $this->pdo->prepare("UPDATE approvals SET state = ?, preview = NULL WHERE id = ? AND state = 'pending' AND expires > ?");
+        $stmt->execute([$allow ? 'approved' : 'denied', $id, time()]);
+
+        return $stmt->rowCount() === 1;
+    }
+
     public function revokeFamily(string $family): void
     {
         $this->transaction(function () use ($family): void {
+            $this->forgetConnection($family);
             $this->pdo->prepare('UPDATE tokens SET revoked = 1 WHERE family = ?')->execute([$family]);
             $client = $this->pdo->prepare('SELECT client_id FROM tokens WHERE family = ? LIMIT 1');
             $client->execute([$family]);
@@ -237,6 +335,8 @@ final class Store
     {
         return $this->transaction(function (): int {
             $count = $this->pdo->exec('UPDATE tokens SET revoked = 1 WHERE revoked = 0');
+            $this->pdo->exec('DELETE FROM connection_limits');
+            $this->pdo->exec('DELETE FROM approvals');
             $this->pdo->exec('DELETE FROM codes');
             EventStore::disconnect($this->pdo, null);
 
@@ -300,7 +400,9 @@ final class Store
     {
         $now = time();
         $this->pdo->prepare('DELETE FROM codes WHERE expires_at < ?')->execute([$now - 3600]);
+        self::expireApprovals($this->pdo, $now);
         $this->pdo->prepare('DELETE FROM tokens WHERE expires_at < ?')->execute([$now - 86400]);
+        $this->pdo->exec('DELETE FROM connection_limits WHERE NOT EXISTS (SELECT 1 FROM tokens WHERE tokens.family = connection_limits.family)');
         $this->pdo->prepare('DELETE FROM events WHERE at < ?')->execute([$now - 86400]);
         $this->pdo->prepare("DELETE FROM clients WHERE source = 'cimd' AND expires_at < ?")->execute([$now]);
     }

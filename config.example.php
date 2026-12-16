@@ -28,6 +28,9 @@ return [
     //   send   = + direct sending (capped per hour)
     //   delete = + move to Trash (never a permanent deletion)
     'access' => 'draft',
+    // Optional direct-send rules. Empty list allows all. Review in /settings#access.
+    // Règles facultatives pour les envois directs. Liste vide pour tout autoriser. Vérifiez dans /settings#access.
+    // 'delivery' => ['require_approval' => true, 'allowed_recipients' => ['@example.org'], 'allow_forward' => false],
     'timezone' => 'Europe/Paris',     // dates returned to the agent / fuseau des dates
     'language' => 'en',               // "en" or "fr": reply and forward headers / en-têtes de réponse et de transfert
     // Sending: same server and password as IMAP unless set here.

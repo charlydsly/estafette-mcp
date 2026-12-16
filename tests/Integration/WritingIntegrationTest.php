@@ -306,6 +306,42 @@ final class WritingIntegrationTest extends TestCase
         self::assertStringContainsString('Sending limit reached', $response['result']['content'][0]['text']);
     }
 
+    public function testApprovalForAnExactMessageAndFallbackForRestrictedRecipients(): void
+    {
+        if (self::$smtpPort === null) {
+            self::markTestSkipped('Requires disposable SMTP.');
+        }
+        $dir = self::$storage . '-approval';
+        $app = new Application(Config::fromArray([
+            'storage_path' => $dir,
+            'delivery' => ['require_approval' => true, 'allowed_recipients' => ['@example.com'], 'allow_forward' => false],
+        ] + $this->app('send')->config()->all()));
+        try {
+            $args = ['to' => ['test@example.com'], 'subject' => 'Approval', 'body' => 'Hello', 'idempotency_key' => 'operation'];
+            $result = $this->call($app, 'send_message', $args);
+            self::assertSame('pending', $result['approval']);
+            $store = $app->oauthStore();
+            $review = $store->pendingApprovals()[0];
+            self::assertStringContainsString('Hello', $review['preview']);
+            self::assertTrue($store->decide($review['id'], true));
+            foreach ([['body' => 'Changed'], ['bcc' => ['extra@example.com']], ['attachments' => [
+                ['filename' => 'test.txt', 'content_base64' => base64_encode('added')],
+            ]]] as $change) {
+                self::assertSame('changed', $this->call($app, 'send_message', $change + $args)['approval']);
+            }
+            self::assertSame('sent', $this->call($app, 'send_message', $args)['mode']);
+            self::assertTrue($this->call($app, 'send_message', $args)['replayed']);
+            $blocked = $this->call($app, 'send_message', ['bcc' => ['reader@sub.example.com'], 'idempotency_key' => 'fallback'] + $args);
+            self::assertSame('draft', $blocked['mode']);
+            self::assertSame('delivery_policy', $blocked['reason']);
+            $forward = $this->call($app, 'forward_message', ['folder' => 'Écrire', 'uid' => $this->originalUid(), 'to' => ['test@example.com']]);
+            self::assertSame('draft', $forward['mode']);
+        } finally {
+            array_map('unlink', glob($dir . '/*') ?: []);
+            @rmdir($dir);
+        }
+    }
+
     public function testReadAccessHasNoWritingTools(): void
     {
         $names = array_map(static fn ($t) => $t->name(), $this->app('read')->tools());

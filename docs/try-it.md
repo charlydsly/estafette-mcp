@@ -144,12 +144,26 @@ The `access` setting in `config.php` sets what the agent may do. Tools above the
 
 | Level | Tools |
 |---|---|
-| `read` | The 5 reading tools |
+| `read` | Reading tools |
 | `draft` (default) | Reading, sorting, and writing as drafts only: nothing leaves without you |
 | `send` | Same, plus direct sending (the agent can still choose a draft), capped at 20 emails per hour |
 | `delete` | Everything, plus moving to Trash |
 
 Since 0.7.1, `storage/audit.log` records time, action, mode and relevant counts. New entries omit recipients, subjects, message IDs and folder names. Earlier entries remain in place. Keep this file private and apply your retention policy.
+
+### Control outgoing mail
+
+In **Settings → Agents**, set a maximum access level for each connection. The global ceiling always applies. Refreshing tokens preserves the individual limit. Authorizing again after disconnect creates a new connection inheriting global access. Event subscriptions remain scoped to the OAuth client. Local stdio uses global access and reads settings at startup. Restart it after changes.
+
+In **Access**, optionally restrict direct delivery to listed addresses or domains. `@example.org` matches that exact domain, excluding subdomains. An empty list permits all recipients. Any unlisted recipient, including Bcc, forces a draft. A separate option forces drafts for `forward_message`. These rules apply to MCP tools. They cannot detect manually copied content or control delivery from your mail app.
+
+**Optional approval** for `send` and `delete` requires SQLite and access to the settings page.
+
+1. Have the agent supply a fresh `idempotency_key`. A result with `mode=not_sent` and `approval=pending` means a request awaits review. Nothing has been sent.
+2. Open `/settings#access`. Within ten minutes of the request, check the agent, recipients, text, signature, HTML links and files. The preview includes each file’s name, size, type and SHA-256 digest. Check originals separately to inspect file contents.
+3. Deny or allow one attempt. Approval itself sends nothing. After approval, the agent must repeat the same operation with the same key before expiry. Changes to final content require fresh approval. A confirmed send can return its receipt without sending again. Check the mailbox if uncertain. To switch to a draft, use `draft_only=true` with a fresh key.
+
+The server stores a plain-text preview in `storage/estafette.sqlite` (up to 20 pending requests, 250,000 bytes per preview). It clears the preview on decision or the first cleanup after expiry by the watcher, review page or a new request. An idle installation can retain expired previews. Protect the database and backups. Control hashes persist for about 24 hours after expiry. The audit log keeps three previous 1 MiB files alongside the active file.
 
 ### Retrying an operation
 

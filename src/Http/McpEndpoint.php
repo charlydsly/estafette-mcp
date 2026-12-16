@@ -18,12 +18,12 @@ final class McpEndpoint
 {
     private const MAX_BODY_BYTES = 1_000_000;
 
-    /** @param \Closure(?string): Server $server built only once the request is accepted, for the connected agent */
+    /** @param \Closure(?string, ?string): Server $server built only once the request is accepted, for the connected agent */
     public function __construct(private readonly \Closure $server)
     {
     }
 
-    public function handle(Request $request, ?string $principal = null): Response
+    public function handle(Request $request, ?string $principal = null, ?string $family = null): Response
     {
         if ($request->method !== 'POST') {
             return Response::empty(405, ['Allow' => 'POST']);
@@ -53,7 +53,7 @@ final class McpEndpoint
             }
         }
 
-        $response = ($this->server)($principal)->handle($message, $headerVersion);
+        $response = ($this->server)($principal, $family)->handle($message, $headerVersion);
         if ($response === null) {
             return Response::empty(202);
         }

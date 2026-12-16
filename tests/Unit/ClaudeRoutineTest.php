@@ -82,6 +82,28 @@ final class ClaudeRoutineTest extends TestCase
         self::assertStringContainsString('<<<EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>', $text);
     }
 
+    public function testNightWindowFilteredBatchAndRetryWithOnlyACount(): void
+    {
+        $routine = new ClaudeRoutine($this->store, self::URL, self::TOKEN, $this->client, 120, 'you@example.com',
+            folders: ['Clients'], hours: '22:00-06:00', detail: 'count', timezone: 'Europe/Paris');
+        $now = strtotime('2026-01-02 20:59:00 UTC');
+        $routine->initialize();
+        for ($i = 1; $i <= 25; ++$i) {
+            $this->mail($i);
+        }
+        $this->mail(26, 'Clients');
+        self::assertSame(1, $routine->pending(0));
+        self::assertSame(0, $routine->deliver($now));
+        self::assertEmpty($this->client->requests);
+        $this->client->script = [500, 200];
+        self::assertSame(0, $routine->deliver($now + 60));
+        self::assertSame(1, $routine->deliver($now + 100));
+        self::assertSame('Estafette: 1 new email (event mail.received).', $this->lastText());
+        self::assertSame(0, $routine->deliver($now + 300));
+        $this->mail(27, 'Clients');
+        self::assertSame(0, $routine->deliver(strtotime('2026-01-03 05:00:00 UTC')));
+    }
+
     public function testCallsAreSpacedAndGroupEmail(): void
     {
         $this->routine->deliver(1000);

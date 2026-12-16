@@ -40,13 +40,48 @@ final class ClaudeRoutine
         private readonly int $minInterval = 120,
         private readonly string $mailbox = '',
         private readonly ?\Closure $logger = null,
+        private readonly array $folders = [],
+        private readonly string $hours = '',
+        private readonly string $detail = 'headers',
+        private readonly string $timezone = 'UTC',
     ) {
+        if (!self::validSchedule($hours, $detail, $folders)
+            || !in_array($timezone, \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) {
+            throw new \InvalidArgumentException('Invalid routine folders, hours, detail or timezone.');
+        }
         if (!preg_match(self::URL_PATTERN, $url)) {
             throw new \InvalidArgumentException('events.claude_routine.url must be the URL shown by Claude when you add an API trigger: https://api.anthropic.com/v1/claude_code/routines/trig_…/fire');
         }
         if (!str_starts_with($token, 'sk-ant-oat01-') || strlen($token) > 500 || preg_match('/\s/', $token)) {
             throw new \InvalidArgumentException('events.claude_routine.token must be the routine token shown by Claude (it starts with sk-ant-oat01-).');
         }
+    }
+
+    public static function validSchedule(string $hours, string $detail, array $folders): bool
+    {
+        if (!in_array($detail, ['count', 'headers'], true) || count($folders) > 10
+            || array_filter($folders, static fn ($value) => !is_string($value) || trim($value) === '')) {
+            return false;
+        }
+
+        return $hours === '' || (preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d-(?:[01]\d|2[0-3]):[0-5]\d$/D', $hours)
+            && substr($hours, 0, 5) !== substr($hours, 6));
+    }
+
+    private function withinHours(int $now): bool
+    {
+        if ($this->hours === '') {
+            return true;
+        }
+        [$start, $end] = explode('-', $this->hours);
+        $clock = (new \DateTimeImmutable('@' . $now))->setTimezone(new \DateTimeZone($this->timezone))->format('H:i');
+
+        return $start < $end ? $clock >= $start && $clock < $end : $clock >= $start || $clock < $end;
+    }
+
+    public function pending(int $after): int
+    {
+        return $this->store->routineBatch($after, $this->store->latestSeq(), array_map(MailEvents::watchKey(...), $this->folders), 0)[0];
     }
 
     public function initialize(): void
@@ -70,19 +105,22 @@ final class ClaudeRoutine
 
             return 0;
         }
-        if ($now < $state['next_attempt_at']) {
+        if ($now < $state['next_attempt_at'] || !$this->withinHours($now)) {
             return 0;
         }
         if ($state['last_status'] === 'sent' && $state['last_fired_at'] !== null && $now - $state['last_fired_at'] < $this->minInterval) {
             return 0;
         }
-        $beforeQuery = $this->store->latestSeq();
-        $total = $this->store->countEventsSince($state['last_seq'], MailEvents::NAME);
+        $lastSeq = $this->store->latestSeq();
+        [$total, $events] = $this->store->routineBatch($state['last_seq'], $lastSeq,
+            array_map(MailEvents::watchKey(...), $this->folders), $this->detail === 'count' ? 0 : self::MAX_LISTED);
         if ($total === 0) {
+            if ($lastSeq > $state['last_seq']) {
+                $this->store->saveRoutineState($lastSeq, 0, 0, $state['last_fired_at'], $state['last_status'], null);
+            }
+
             return 0;
         }
-        $events = $this->store->eventsSince($state['last_seq'], MailEvents::NAME, self::MAX_LISTED);
-        $lastSeq = $total > count($events) ? $beforeQuery : (int) end($events)['seq'];
         $body = (string) json_encode(['text' => $this->text($events, $total)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 
         $attempts = $state['attempts'] + 1;
@@ -120,6 +158,9 @@ final class ClaudeRoutine
      */
     public function text(array $events, int $total): string
     {
+        if ($this->detail === 'count') {
+            return 'Estafette: ' . $total . ' new email' . ($total === 1 ? '' : 's') . ' (event mail.received).';
+        }
         $lines = [];
         $lines[] = 'Estafette: ' . $total . ' new email' . ($total === 1 ? '' : 's') . ($this->mailbox === '' ? '' : ' in ' . $this->mailbox) . ' (event mail.received).';
         $lines[] = 'Estafette only reports the arrival. Do what the routine prompt says, nothing more.';

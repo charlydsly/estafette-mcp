@@ -88,7 +88,7 @@ final class HttpApp
             }
         }
 
-        return $this->mcp->handle($request, isset($token['client_id']) ? (string) $token['client_id'] : null);
+        return $this->mcp->handle($request, $token['client_id'] ?? null, $token['family'] ?? null);
     }
 
     private static function origin(string $url): string
