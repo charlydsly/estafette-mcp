@@ -1,0 +1,118 @@
+"""Run from the repository root with Playwright for Python and Chromium."""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import tempfile
+
+from playwright.sync_api import sync_playwright
+
+
+def layout(page, context):
+    failures = page.evaluate("""() => {
+      const bad = [];
+      const root = document.documentElement;
+      if (root.scrollWidth > root.clientWidth + 1) bad.push('document');
+      const nodes = document.querySelectorAll(
+        '.es-form,.es-step,.es-sidebar,.es-progress,.es-actions,button,select,textarea,input,a,summary,.es-levels__stop'
+      );
+      for (const el of nodes) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width < 5 || getComputedStyle(el).visibility === 'hidden') continue;
+        if (el.matches('.es-skip,.es-visually-hidden')) continue;
+        if (el.matches('.es-form,.es-step,.es-sidebar,.es-progress') && el.scrollWidth > el.clientWidth + 2)
+          bad.push(el.className + ' overflow ' + el.scrollWidth + '/' + el.clientWidth);
+        for (let box = el.parentElement; box; box = box.parentElement) {
+          if (getComputedStyle(box).overflowX !== 'hidden') continue;
+          const b = box.getBoundingClientRect();
+          if (rect.left < b.left - 2 || rect.right > b.right + 2) {
+            bad.push((el.name || el.className) + ' clipped by ' + box.className);
+            break;
+          }
+        }
+      }
+      return bad;
+    }""")
+    assert not failures, (context, failures)
+
+
+def load(page, folder, name):
+    page.goto("about:blank")
+    page.set_content((folder / (name + ".html")).read_text(encoding="utf-8"))
+
+
+def exercise(page, folder, width):
+    page.set_viewport_size({"width": width, "height": 844})
+    context = (folder.name, width)
+    for name in ("login", "consent", "done", "empty", "saved"):
+        load(page, folder, name)
+        layout(page, (*context, name))
+        if name in ("empty", "saved"):
+            expected = "agents" if name == "empty" else "access"
+            assert page.locator(".is-current").get_attribute("id") == expected
+
+    load(page, folder, "settings")
+    for section in ("agents", "access", "sending", "mailbox", "owner", "alerts", "diagnostics", "update"):
+        if width <= 760:
+            page.select_option(".es-section-picker", section)
+        else:
+            page.click(f'[data-section="{section}"]')
+        page.wait_for_selector(f"#{section}.is-current")
+        layout(page, (*context, section))
+        if section == "access":
+            for value in ("deny", "approve"):
+                page.locator(f'button[value="{value}"]').click(trial=True)
+            page.click(".es-decision summary")
+            layout(page, (*context, "details"))
+            page.click('label[data-level="2"]')
+            assert page.is_checked("#access-draft")
+    page.evaluate("history.back()")
+    page.wait_for_selector("#diagnostics.is-current")
+    page.evaluate("location.hash = 'access'")
+    page.wait_for_selector("#access.is-current")
+    page.wait_for_function("document.activeElement.id === 'access-title'")
+
+    # Saving another form after a level change must not silently lose that edit.
+    page.once("dialog", lambda dialog: dialog.dismiss())
+    page.click('button[value="deny"]')
+    assert page.is_checked("#access-draft")
+
+    load(page, folder, "setup")
+    # Only the navigation is simulated. PHP validation has separate tests.
+    page.evaluate("window.fetch = async () => ({json: async () => ({ok:true})})")
+    page.click(".es-step--welcome [data-next]")
+    for step in ("code", "mailbox", "access", "owner", "sending", "recap"):
+        page.wait_for_selector(f"#step-{step}.is-current, [data-step='{step}'].is-current")
+        layout(page, (*context, step))
+        if step != "recap":
+            page.click(".es-step.is-current [data-next]")
+
+
+def main():
+    with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
+        subprocess.run(["php", "tests/Browser/pages.php", tmp], check=True)
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"))
+        errors = []
+        for js in (False, True):
+            page = browser.new_page(java_script_enabled=js, reduced_motion="reduce")
+            page.set_default_timeout(3000)
+            page.on("pageerror", lambda err: errors.append(str(err)))
+            for lang in ("fr", "en"):
+                folder = Path(tmp) / lang
+                for width in (320, 360, 390, 430, 560, 561, 760, 768, 1280):
+                    if js:
+                        exercise(page, folder, width)
+                    else:
+                        page.set_viewport_size({"width": width, "height": 844})
+                        for name in ("setup", "settings", "done", "consent"):
+                            load(page, folder, name)
+                            layout(page, (lang, width, name, "no JS"))
+                            assert not page.locator("[data-js-only]:visible").count()
+            page.close()
+        browser.close()
+        assert not errors, errors
+        print("Browser checks passed for both languages at nine widths with and without JS.")
+
+
+if __name__ == "__main__":
+    main()

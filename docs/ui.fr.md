@@ -29,3 +29,9 @@ Les pages intègrent les styles et le script. Respecter la politique de sécurit
 ## Visuels de la documentation
 
 Conserver le fond clair à enveloppes discrètes, les cartes blanches avec ombre douce, les titres noirs et les repères verts de la [bannière](images/banner.fr.png). Vérifier [les flux](images/flow.fr.svg) et [l’envoi](images/delivery.fr.svg) dans les deux langues à largeur réduite. Les captures attendront la refonte.
+
+## Tests de régression de la RC2
+
+Le [plan de refonte](ux-plan.fr.md) distingue les corrections intégrées des parcours à venir. Sous 761 px, le script remplace la navigation latérale par un sélecteur natif. Sans JavaScript, liens et formulaires restent dans l’ordre du document. Seul un identifiant de rubrique peut sélectionner un panneau. Le contenu des mails reste inerte.
+
+Après `composer install`, installez Playwright pour Python et Chromium sur la machine de développement. À la racine du dépôt, lancez `python3 tests/Browser/check.py`. Si besoin, indiquez le chemin de l’exécutable dans `CHROMIUM`. Aucune dépendance navigateur sur le serveur. Les tests produisent des pages PHP temporaires, simulent les réponses intermédiaires de l’installation et vérifient le débordement interne, l’historique, le focus et les modifications non enregistrées. Répétez manuellement à 200 % de zoom et sur des appareils physiques.

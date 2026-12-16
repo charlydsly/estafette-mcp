@@ -13,15 +13,13 @@
   function arrive(card, first) {
     if (calm || !card) { return; }
     if (first) {
-      card.animate([{ opacity: 0, transform: 'translateY(16px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: EASE, fill: 'backwards' });
+      card.animate([{ opacity: 0, transform: 'translateY(16px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE, fill: 'backwards' });
     }
     // First visit: the card lands, then its content top to bottom; the button waits for the checks, and what follows it comes after.
     // Between steps: a quicker cascade, the card being already there.
-    var late = 0;
     Array.prototype.filter.call(card.children, function (c) { return c.getClientRects().length > 0; }).forEach(function (c, i) {
-      if (c.classList.contains('es-step__nav')) { late = 250; }
-      var delay = first ? 200 + i * 100 + late : 60 + i * 55;
-      c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: delay, easing: EASE, fill: 'backwards' });
+      var delay = first ? Math.min(160, i * 35) : Math.min(90, i * 20);
+      c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 240, delay: delay, easing: EASE, fill: 'backwards' });
     });
   }
   function resize(card, from) {
@@ -173,7 +171,7 @@
       if (f.size > 100000) { fail(words.file_too_big); return; }
       f.text().then(function (t) {
         if (t.indexOf('<') === -1) { fail(words.file_wrong); return; }
-        fail(''); area.value = t; render();
+        fail(''); area.value = t; area.dispatchEvent(new Event('input', { bubbles: true }));
       });
     };
     file.addEventListener('change', function () { read(file.files[0]); file.value = ''; });
@@ -181,35 +179,74 @@
     ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function () { drop.classList.remove('is-over'); }); });
     drop.addEventListener('drop', function (e) { e.preventDefault(); read(e.dataTransfer.files[0]); });
     area.addEventListener('input', render);
-    $('[data-clear-signature]', box).addEventListener('click', function () { area.value = ''; render(); area.focus(); });
+    $('[data-clear-signature]', box).addEventListener('click', function () { area.value = ''; area.dispatchEvent(new Event('input', { bubbles: true })); area.focus(); });
     render();
   });
 
   // Settings: the menu on the left shows one section at a time. Opens on the section named in the
   // address, else the one that has just been saved or has an error, else the first one.
+  // Keep the intended section through the password prompt and its redirect.
+  var login = $('input[name="action"][value="login"]');
+  if (login && /^#[a-z]+$/.test(location.hash)) {
+    login.form.setAttribute('action', 'settings' + location.hash);
+  }
+
   var panel = $('[data-settings]');
   if (panel) {
-    var parts = $$('.es-settings__section', panel), links = $$('.es-nav__link', panel), shown = null;
-    var open = function (id, first) {
-      var next = document.getElementById(id);
-      if (!next || next === shown) { return; }
-      var from = shown ? shown.offsetHeight : 0;
-      parts.forEach(function (p) { p.classList.toggle('is-current', p === next); });
-      links.forEach(function (l) { if (l.getAttribute('data-section') === id) { l.setAttribute('aria-current', 'page'); } else { l.removeAttribute('aria-current'); } });
-      if (shown) { resize(next, from); }
-      shown = next; arrive(next, first);
-    };
-    links.forEach(function (l) {
-      l.addEventListener('click', function (e) {
-        e.preventDefault(); var id = l.getAttribute('data-section');
-        open(id); if (history.replaceState) { history.replaceState(null, '', '#' + id); }
-        var t = $('.es-step__title', shown); if (t) { t.focus({ preventScroll: true }); }
+    var parts = $$('.es-settings__section', panel), links = $$('.es-nav__link', panel);
+    var picker = $('.es-section-picker', panel), active = null;
+    function navigate(first) {
+      var hash = location.hash.slice(1);
+      var next = parts.find(function (part) { return part.id === hash; });
+      // Skip links and field anchors must not hide the current section.
+      if (!next && hash && active) { return; }
+      next = next || document.getElementById(panel.dataset.initial) || parts[0];
+      if (next === active) { return; }
+      parts.forEach(function (part) { part.classList.toggle('is-current', part === next); });
+      links.forEach(function (link) {
+        if (link.dataset.section === next.id) { link.setAttribute('aria-current', 'page'); }
+        else { link.removeAttribute('aria-current'); }
+      });
+      picker.value = next.id;
+      $$('.es-lang__link').forEach(function (link) {
+        link.setAttribute('href', link.getAttribute('href').split('#')[0] + '#' + next.id);
+      });
+      active = next;
+      arrive(next, first);
+      if (!first) {
+        $('.es-step__title', next).focus({ preventScroll: true });
+        panel.scrollIntoView({ block: 'start' });
+      }
+    }
+    function go(id) {
+      if (location.hash !== '#' + id) { history.pushState(null, '', '#' + id); }
+      navigate(false);
+    }
+    $$('a[href^="#"]', panel).forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) { return; }
+        if (!parts.some(function (part) { return '#' + part.id === link.hash; })) { return; }
+        e.preventDefault();
+        go(link.hash.slice(1));
       });
     });
-    var marked = parts.filter(function (p) { return $('.es-alert, [aria-invalid="true"]', p); })[0];
-    var hash = location.hash.slice(1);
+    picker.addEventListener('change', function () { go(picker.value); });
+    window.addEventListener('hashchange', function () { navigate(false); });
     panel.classList.add('is-ready');
-    open(hash && document.getElementById(hash) ? hash : (marked ? marked.id : parts[0].id), true);
+    navigate(true);
+
+    // Independent forms share one document. Saving one reloads all of them.
+    var dirty = new Set();
+    function changed(e) {
+      var owner = e.target.form;
+      if (owner && owner.classList.contains('es-settings__form')) { dirty.add(owner); }
+    }
+    panel.addEventListener('input', changed);
+    panel.addEventListener('change', changed);
+    panel.addEventListener('submit', function (e) {
+      if (Array.from(dirty).some(function (f) { return f !== e.target; })
+          && !window.confirm(panel.dataset.discard)) { e.preventDefault(); }
+    });
   }
 
   // Installation: one step at a time, each checked by the server.
@@ -238,7 +275,7 @@
     // Leaving the welcome card: the wide panel (menu + step) comes in as a whole.
     var panel = form;
     if (!calm && panel && step !== 'welcome' && (wasWelcome || first)) {
-      panel.animate([{ opacity: 0, transform: 'translateY(16px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: EASE, fill: 'backwards' });
+      panel.animate([{ opacity: 0, transform: 'translateY(16px) scale(.985)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE, fill: 'backwards' });
       was = null;
     }
 

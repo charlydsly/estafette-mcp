@@ -23,9 +23,19 @@ final class DeliveryPolicy
         return $this->config->get('delivery.require_approval', false) !== false;
     }
 
+    public function blocksDirectForward(): bool
+    {
+        return $this->config->get('delivery.allow_forward', true) !== true;
+    }
+
+    public function limitsRecipients(): bool
+    {
+        return $this->config->get('delivery.allowed_recipients', []) !== [];
+    }
+
     public function draftOnly(Outgoing $message, string $tool): bool
     {
-        if ($tool === 'forward_message' && $this->config->get('delivery.allow_forward', true) !== true) {
+        if ($tool === 'forward_message' && $this->blocksDirectForward()) {
             return true;
         }
         $allowed = $this->config->get('delivery.allowed_recipients', []);

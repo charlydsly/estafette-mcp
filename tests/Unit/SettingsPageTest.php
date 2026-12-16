@@ -150,6 +150,48 @@ final class SettingsPageTest extends TestCase
         self::assertSame('<p>Sig</p>', file_get_contents($this->dir . '/storage/signature.html'));
     }
 
+    public function testDecisionReceiptCannotBeInventedAndExpiredAttemptsStayOnAccess(): void
+    {
+        $cookie = $this->login();
+        $store = $this->app()->oauthStore();
+        $token = $this->token($cookie);
+        foreach (['approve' => 'Approved.', 'deny' => 'Request denied.'] as $choice => $notice) {
+            $store->claimApproval(null, $choice, 'digest', 'example');
+            $form = ['action' => 'decision', 'decision' => $choice, 'id' => $store->pendingApprovals()[0]['id'], 'token' => $token];
+            $response = $this->request('POST', $form, $cookie);
+            self::assertSame(302, $response->status);
+            $url = $response->headers['Location'];
+            self::assertSame('access', parse_url($url, PHP_URL_FRAGMENT));
+            parse_str(parse_url($url, PHP_URL_QUERY), $query);
+            self::assertStringContainsString($notice, $this->request('GET', [], $cookie, $query)->body);
+            $query['proof'] = 'invalid';
+            self::assertStringNotContainsString($notice, $this->request('GET', [], $cookie, $query)->body);
+            $repeat = $this->request('POST', $form, $cookie);
+            self::assertSame(400, $repeat->status);
+            self::assertStringContainsString('data-initial="access"', $repeat->body);
+            self::assertStringContainsString('already handled', $repeat->body);
+        }
+    }
+
+    public function testConsentExplainsDeliveryLimitsWithoutListingAddresses(): void
+    {
+        foreach (Application::ACCESS_LEVELS as $level) {
+            $config = $this->app()->config()->all();
+            $config['delivery'] = ['require_approval' => true, 'allow_forward' => false, 'allowed_recipients' => ['private@example.org']];
+            $app = new Application(Config::fromArray($config));
+            $consent = new \Estafette\OAuth\ConsentPage('you@example.com', $level, 'en', $app->deliveryPolicy());
+            $body = $consent->consent(['name' => 'Test'], 'https://example.org/callback', [])->body;
+            self::assertStringNotContainsString('private@example.org', $body);
+            foreach (['prior approval', 'including Bcc', 'Forwards stay in drafts'] as $rule) {
+                self::assertSame(in_array($level, ['send', 'delete'], true), str_contains($body, $rule));
+            }
+        }
+        self::assertSame('draft', Application::cappedAccess('draft', 'send'));
+        self::assertSame('read', Application::cappedAccess('delete', 'read'));
+        self::assertSame('send', Application::cappedAccess('send', null));
+        self::assertSame('read', Application::cappedAccess('send', 'unknown'));
+    }
+
     public function testOwnerReviewsInertPreviewAndCanDenyOnlyOnce(): void
     {
         $store = $this->app()->oauthStore();

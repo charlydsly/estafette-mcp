@@ -33,3 +33,9 @@ Status is never shown by colour alone: every alert, check and ability carries an
 ## Documentation visuals
 
 Follow the [banner](images/banner.png) with faint envelopes on a light background, softly shaded white cards, black headings and green markers. Review [data flow](images/flow.svg) and [delivery](images/delivery.svg) at small widths in both languages. Capture screenshots after the redesign.
+
+## RC2 regression checks
+
+The [UX plan](ux-plan.md) separates shipped fixes from future journeys. Below 761 px the script switches the sidebar to a native picker. Without JavaScript, anchor links and forms stay in document order. Only a section ID may select a panel. Mail content remains inert.
+
+After `composer install`, install Playwright for Python and Chromium on a development machine. From the repository root run `python3 tests/Browser/check.py`. Set `CHROMIUM` to a custom executable if needed. No browser dependency ships with the web application. The suite generates temporary PHP pages, simulates intermediate setup responses and checks clipping inside panels, history, focus and unsaved edits. Repeat manually at 200% zoom and on real devices.

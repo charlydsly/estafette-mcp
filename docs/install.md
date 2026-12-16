@@ -2,7 +2,7 @@
 
 [Version française](install.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-**Choose a version first.** The hosted ZIP (0.7.0-alpha) includes dependencies. Select the `estafette-…zip` asset. GitHub’s “Source code” downloads omit them. Building Docker from `main` gives you 1.0.0-rc.1, including later reliability fixes and delivery controls. Use a test mailbox.
+**Choose a version first.** The hosted ZIP (0.7.0-alpha) includes dependencies. Select the `estafette-…zip` asset. GitHub’s “Source code” downloads omit them. Building Docker from `main` gives you 1.0.0-rc.2, including later reliability fixes and delivery controls. Use a test mailbox.
 
 Setup in under 15 minutes is a validation target. Allow extra time for DNS and HTTPS. For a shared-hosting RC test, [build the ZIP locally](validation.md).
 

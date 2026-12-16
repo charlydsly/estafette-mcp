@@ -18,5 +18,5 @@ The hosting archive omits images and the local channel. [View the illustrated gu
 ## Test and contribute
 
 - [Test matrix](tested-with.md) · [Beta testing](beta.md) · [Release validation](validation.md)
-- [Contributing](../CONTRIBUTING.md#english) · [Web interface](ui.md)
+- [Contributing](../CONTRIBUTING.md#english) · [Web interface](ui.md) · [UX plan](ux-plan.md)
 - [Project comparison](comparatif.md) · [Roadmap](../ROADMAP.md)

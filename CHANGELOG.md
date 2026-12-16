@@ -6,6 +6,12 @@
 
 These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
 
+### 1.0.0-rc.2
+
+- Single-column settings on phones, stacked permission choices on small screens, stronger contrast and keyboard focus. Browser history and section links work together. The script-free installer hides inactive controls.
+- Consent and connected agents explain actual sending restrictions. Pending reviews are counted in Access. Decisions distinguish approval from delivery. Independent forms warn before discarding other edits.
+- [UX plan](docs/ux-plan.md) and offline regression checks. The four-step installer and separate review queue are scheduled for later candidates.
+
 ### [1.0.0-rc.1](https://github.com/charlydsly/estafette-mcp/pull/30)
 
 Adds a [validation protocol](docs/validation.md) and commands to deposit control messages, record events and report gaps. Signature rendering, seven days of delivery, independent security review and timed installation still need field evidence.

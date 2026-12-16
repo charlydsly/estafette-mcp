@@ -53,7 +53,7 @@ use Estafette\Update\ReleaseChecker;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '1.0.0-rc.1';
+    public const VERSION = '1.0.0-rc.2';
 
     /**
      * What the agent may do, chosen at installation. Each level includes the
@@ -171,7 +171,7 @@ final class Application
             array_values(array_unique(array_filter([$this->config->email(), (string) $this->config->get('imap.username', '')]))),
             is_string($timezone) ? $timezone : null,
             $this->language(),
-            new Mail\DeliveryPolicy($this->config, $this->family, fn () => $this->oauthStore()),
+            $this->deliveryPolicy(),
         );
     }
 
@@ -181,6 +181,19 @@ final class Application
         $language = strtolower((string) $this->config->get('language', 'en'));
 
         return str_starts_with($language, 'fr') ? 'fr' : 'en';
+    }
+
+    public function deliveryPolicy(): Mail\DeliveryPolicy
+    {
+        return new Mail\DeliveryPolicy($this->config, $this->family, fn () => $this->oauthStore());
+    }
+
+    public static function cappedAccess(string $global, ?string $limit): string
+    {
+        $ceiling = array_search($global, self::ACCESS_LEVELS, true);
+        $local = array_search($limit ?? $global, self::ACCESS_LEVELS, true);
+
+        return self::ACCESS_LEVELS[min((int) $ceiling, (int) $local)];
     }
 
     public function access(): string
@@ -194,13 +207,7 @@ final class Application
         }
 
         if ($this->family !== null) {
-            $cap = $this->oauthStore()->connectionAccess($this->family);
-            if ($cap !== null) {
-                $global = array_search($access, self::ACCESS_LEVELS, true);
-                $local = array_search($cap, self::ACCESS_LEVELS, true);
-
-                return $this->effectiveAccess = self::ACCESS_LEVELS[min($global, $local === false ? 0 : $local)];
-            }
+            return $this->effectiveAccess = self::cappedAccess($access, $this->oauthStore()->connectionAccess($this->family));
         }
 
         return $this->effectiveAccess = $access;
@@ -439,7 +446,7 @@ final class Application
             $this->publicUrl(),
             $this->ownerPassword(),
             $this->secretKey(),
-            new ConsentPage($this->config->email(), $this->access(), $this->language()),
+            new ConsentPage($this->config->email(), $this->access(), $this->language(), $this->deliveryPolicy()),
             $fetcher ?? new HttpsMetadataFetcher(),
         );
     }

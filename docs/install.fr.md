@@ -2,7 +2,7 @@
 
 [English version](install.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis `main` installe la 1.0.0-rc.1 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
+**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis `main` installe la 1.0.0-rc.2 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
 
 Une installation en moins de 15 minutes reste un objectif de validation. Prévoyez un délai supplémentaire pour le DNS et le HTTPS. Pour tester la RC sur mutualisé, [construisez le ZIP localement](validation.fr.md).
 

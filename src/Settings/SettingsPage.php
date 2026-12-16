@@ -281,12 +281,19 @@ final class SettingsPage
     private function decision(Lang $lang, Request $request): Response
     {
         $allow = $request->input('decision') === 'approve';
-        if (!$this->app->oauthStore()->decide((string) $request->input('id'), $allow)) {
-            return $this->settingsPage($lang, $request, ['_general' => 'expired']);
+        if (!in_array($request->input('decision'), ['approve', 'deny'], true)
+            || !$this->app->oauthStore()->decide((string) $request->input('id'), $allow)
+        ) {
+            return $this->settingsPage($lang, $request, ['_general' => 'decision_expired']);
         }
         $this->app->auditLog()->record($allow ? 'approved' : 'denied', []);
 
-        return Response::redirect('settings?saved=access');
+        // Bind the receipt to this session. A bookmarked URL must not invent a decision.
+        $result = $allow ? 'approved' : 'denied';
+        $until = time() + 60;
+        $proof = hash_hmac('sha256', $result . '|' . $until, $this->csrf($request));
+
+        return Response::redirect("settings?saved=$result&until=$until&proof=$proof#access");
     }
 
     private function revoke(Request $request): Response
@@ -583,6 +590,25 @@ final class SettingsPage
             . '<input type="hidden" name="action" value="' . $action . '">' . $token . $inner
             . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . Html::e($button) . '</button></div></form>';
         $icons = ['agents' => 'link', 'access' => 'shield', 'sending' => 'pen', 'mailbox' => 'mail', 'owner' => 'lock', 'alerts' => 'bell', 'diagnostics' => 'server', 'update' => 'server'];
+        $decision = null;
+        if (in_array($saved, ['approved', 'denied'], true)) {
+            $until = (int) ($request->query['until'] ?? 0);
+            $proof = $request->query['proof'] ?? null;
+            if ($until >= time() && is_string($proof)
+                && hash_equals(hash_hmac('sha256', $saved . '|' . $until, $this->csrf($request)), $proof)) {
+                $decision = $saved;
+            }
+        }
+        $action = $request->method === 'POST' ? $request->input('action') : null;
+        $target = match ($action) {
+            'delivery', 'decision' => 'access',
+            'routine' => 'alerts',
+            'limit', 'revoke' => 'agents',
+            'update', 'update_restore' => 'update',
+            default => $action ?: $saved,
+        };
+        $initial = isset($icons[$target]) ? $target : 'agents';
+        $pending = $this->app->oauthStore()->pendingApprovals();
         $section = static function (string $id, string $title, string $intro, string $inner) use ($e, $saved, $lang, $icons): string {
             return '<section class="es-step es-settings__section" id="' . $id . '" aria-labelledby="' . $id . '-title">'
                 . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon($icons[$id]) . '</div>'
@@ -595,13 +621,20 @@ final class SettingsPage
         $menu = '<aside class="es-sidebar"><p class="es-sidebar__title">' . $e($lang->t('settings.title')) . '</p>'
             . '<p class="es-sidebar__intro">' . $e($lang->t('settings.intro', ['email' => $config->email()])) . '</p>'
             . '<nav aria-label="' . $e($lang->t('settings.toc')) . '"><ul class="es-nav">';
+        $options = '';
         foreach (array_keys($icons) as $id) {
-            $menu .= '<li><a class="es-nav__link" href="#' . $id . '" data-section="' . $id . '">' . Html::icon($icons[$id]) . '<span>' . $e($lang->t('settings.short_' . $id)) . '</span></a></li>';
+            $label = $e($lang->t('settings.short_' . $id));
+            if ($id === 'access' && $pending !== []) {
+                $label .= ' · ' . $e($lang->t('settings.pending')) . ' (' . count($pending) . ')';
+            }
+            $options .= '<option value="' . $id . '">' . $label . '</option>';
+            $menu .= '<li><a class="es-nav__link" href="#' . $id . '" data-section="' . $id . '">' . Html::icon($icons[$id]) . '<span>' . $label . '</span></a></li>';
         }
-        $menu .= '</ul></nav><form class="es-logout" method="post" action="settings"><input type="hidden" name="action" value="logout">' . $token
+        $menu .= '</ul></nav><select class="es-section-picker" aria-label="' . $e($lang->t('settings.section')) . '">' . $options . '</select>'
+            . '<form class="es-logout" method="post" action="settings"><input type="hidden" name="action" value="logout">' . $token
             . '<button type="submit" class="es-button es-button--ghost">' . Html::icon('back') . $e($lang->t('settings.logout')) . '</button></form></aside>';
 
-        $body = '<div class="es-form es-settings-panel" data-settings>' . $menu . '<h1 class="es-visually-hidden">' . $e($lang->t('settings.title')) . '</h1>';
+        $body = '<div class="es-form es-settings-panel" data-settings data-initial="' . $initial . '" data-discard="' . $e($lang->t('settings.save_other')) . '">' . $menu . '<h1 class="es-visually-hidden">' . $e($lang->t('settings.title')) . '</h1>';
         if (isset($errors['_general'])) {
             $body .= '<div class="es-settings__notice">' . Html::alert('error', '<p>' . $e($lang->t('settings.err_' . $errors['_general'])) . '</p>', null, true) . '</div>';
         }
@@ -625,6 +658,11 @@ final class SettingsPage
             $list = '<ul class="es-agents-list">';
             foreach ($connections as $c) {
                 $current = $store->connectionAccess($c['family']) ?? 'inherit';
+                $effective = Application::cappedAccess($this->app->access(), $current === 'inherit' ? null : $current);
+                $rights = $e($lang->t('settings.effective')) . ' · ' . $e($lang->t('access.' . $effective));
+                if (in_array($effective, ['send', 'delete'], true)) {
+                    $rights .= ' — ' . Html::sendingRules($lang, $this->app->deliveryPolicy());
+                }
                 $options = '';
                 foreach (['inherit', ...Application::ACCESS_LEVELS] as $choice) {
                     $label = $lang->t($choice === 'inherit' ? 'settings.inherit' : 'access.' . $choice);
@@ -632,6 +670,7 @@ final class SettingsPage
                 }
                 $list .= '<li class="es-agents-list__item"><div><p class="es-agents-list__name">' . $e($c['name']) . '</p>'
                     . '<p class="es-field__hint">' . $e($lang->t('settings.agent_since', ['date' => date('Y-m-d', $c['created_at']), 'last' => date('Y-m-d H:i', $c['last_used'])])) . '</p></div>'
+                    . '<p class="es-effective">' . $rights . '</p>'
                     . $form('limit', '<input type="hidden" name="family" value="' . $e($c['family']) . '">'
                         . '<label>' . $e($lang->t('settings.limit')) . ' <select name="level">' . $options . '</select></label>', $lang->t('ui.save'))
                     . '<form method="post" action="settings"><input type="hidden" name="action" value="revoke">' . $token
@@ -644,9 +683,9 @@ final class SettingsPage
             . '<div class="es-settings__connect"><h3 class="es-settings__subtitle">' . $e($lang->t('settings.connect_new')) . '</h3>' . Guide::agents($lang, $this->app->publicUrl() . '/mcp') . '</div>');
 
         // Decisions are restricted to authenticated settings POSTs. Show email markup as inert text.
-        $reviews = '';
+        $reviews = $decision === null ? '' : Html::alert('success', '<p>' . $e($lang->t('settings.' . $decision)) . '</p>', null, true);
         $agents = array_column($connections, 'name', 'family');
-        foreach ($store->pendingApprovals() as $row) {
+        foreach ($pending as $row) {
             $agent = $row['family'] === null ? 'stdio' : ($agents[$row['family']] ?? '?');
             $fields = json_decode($row['preview'], true);
             $summary = '';
@@ -663,10 +702,12 @@ final class SettingsPage
                     $summary .= '<p>' . $e($file['name']) . ' (' . $e($file['type']) . ', ' . (int) $file['bytes'] . ' B)</p>';
                 }
             }
-            $reviews .= '<form method="post" action="settings" class="es-form">' . $token
+            $reviews .= '<form method="post" action="settings" class="es-form es-decision">' . $token
                 . '<input type="hidden" name="action" value="decision"><input type="hidden" name="id" value="' . $e($row['id']) . '">'
                 . '<strong>' . $e($agent) . ' · ' . gmdate('H:i:s', (int) $row['expires']) . ' UTC</strong>'
-                . $summary . '<label>' . $e($lang->t('settings.review')) . '<textarea readonly rows="15" spellcheck="false">' . $e($row['preview']) . '</textarea></label>'
+                . $summary . '<p>' . $e($lang->t('settings.review')) . '</p>'
+                . '<details' . ($summary === '' ? ' open' : '') . '><summary>' . $e($lang->t('settings.raw_preview')) . '</summary>'
+                . '<textarea readonly aria-label="' . $e($lang->t('settings.raw_preview')) . '" rows="12" spellcheck="false">' . $e($row['preview']) . '</textarea></details>'
                 . '<div class="es-actions"><button class="es-button es-button--ghost" name="decision" value="deny">' . $e($lang->t('settings.deny')) . '</button>'
                 . '<button class="es-button es-button--primary" name="decision" value="approve">' . $e($lang->t('settings.approve')) . '</button></div></form>';
         }
@@ -675,11 +716,11 @@ final class SettingsPage
                 'value' => implode(', ', (array) $config->get('delivery.allowed_recipients', []))])
             . '<label><input type="checkbox" name="block_forward" value="1"' . ($config->get('delivery.allow_forward', true) ? '' : ' checked') . '> ' . $e($lang->t('settings.block_forward')) . '</label>'
             . '<label><input type="checkbox" name="approval" value="1"' . ($config->get('delivery.require_approval', false) ? ' checked' : '') . '> ' . $e($lang->t('settings.approval')) . '</label>',
-            $lang->t('ui.save'));
+            $lang->t('settings.save_rules'));
 
         // Access level
         $body .= $section('access', $lang->t('settings.title_access'), $lang->t('settings.intro_access'), $reviews . $policy . $form('access',
-            Html::levels('access', $lang->t('setup.access'), Installer::accessChoices($lang), $this->app->access()), $lang->t('ui.save')));
+            Html::levels('access', $lang->t('setup.access'), Installer::accessChoices($lang), $this->app->access()), $lang->t('settings.save_level')));
 
         // Sending
         $signaturePath = $this->signaturePath();

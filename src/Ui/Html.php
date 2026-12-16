@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Estafette\Ui;
 
 use Estafette\Http\Response;
+use Estafette\Mail\DeliveryPolicy;
 
 /**
  * The building blocks shared by every page a person sees: installation,
@@ -20,6 +21,20 @@ final class Html
     public static function e(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /** Describe the sending rules without exposing addresses to an OAuth visitor. */
+    public static function sendingRules(Lang $lang, ?DeliveryPolicy $policy): string
+    {
+        $parts = [$lang->t($policy?->needsApproval() ? 'consent.send_approval' : 'consent.ability_send')];
+        if ($policy?->limitsRecipients()) {
+            $parts[] = $lang->t('consent.send_restricted');
+        }
+        if ($policy?->blocksDirectForward()) {
+            $parts[] = $lang->t('consent.forward_draft');
+        }
+
+        return self::e(implode(' ', $parts));
     }
 
     /**
@@ -46,7 +61,7 @@ final class Html
         $html = '<!DOCTYPE html>'
             . '<html lang="' . $lang->code . '" class="es-nojs"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<meta name="robots" content="noindex"><meta name="color-scheme" content="light dark">'
+            . '<meta name="robots" content="noindex"><meta name="color-scheme" content="light">'
             . '<title>' . self::e($title) . ' · Estafette</title>'
             . '<style>' . $css . '</style>'
             . '<script nonce="' . $nonce . '">document.documentElement.classList.replace("es-nojs","es-js")</script>'

@@ -461,7 +461,7 @@ final class Installer
             . '<p class="es-sidebar__intro">' . $e($lang->t('setup.intro')) . '</p>'
             . '<ol class="es-progress" aria-label="' . $e($lang->t('setup.progress')) . '">';
         foreach ([...self::STEPS, 'recap'] as $i => $step) {
-            $body .= '<li class="es-progress__step" data-progress="' . $step . '"><button type="button" class="es-progress__link" data-goto="' . $step . '" disabled>'
+            $body .= '<li class="es-progress__step" data-progress="' . $step . '"><button type="button" class="es-progress__link" data-goto="' . $step . '" aria-label="' . $e($lang->t('setup.short_' . $step)) . '" disabled>'
                 . '<span class="es-progress__number"><span class="es-progress__digit">' . ($i + 1) . '</span>' . Html::icon('check') . '</span>'
                 . '<span class="es-progress__label">' . $e($lang->t('setup.short_' . $step)) . '</span></button></li>';
         }
@@ -472,7 +472,7 @@ final class Installer
         $icons = ['code' => 'key', 'mailbox' => 'mail', 'access' => 'shield', 'owner' => 'lock', 'sending' => 'pen'];
         $foot = static function (int $done, string $text) use ($e): string {
             $dots = '';
-            foreach (self::STEPS as $i => $unused) {
+            foreach ([...self::STEPS, 'recap'] as $i => $unused) {
                 $dots .= '<li class="es-dots__dot' . ($i < $done ? ' is-done' : ($i === $done ? ' is-current' : '')) . '"></li>';
             }
 
@@ -486,7 +486,7 @@ final class Installer
             . '<div class="es-step__nav" data-js-only hidden>'
             . '<button type="button" class="es-button es-button--ghost" data-back>' . Html::icon('back') . Html::e($lang->t('ui.back')) . '</button>'
             . '<button type="submit" class="es-button es-button--primary" data-next><span class="es-button__text">' . Html::e($lang->t('ui.continue')) . '</span>' . Html::icon('arrow') . '</button></div>'
-            . $foot((int) array_search($step, self::STEPS, true), $lang->t('setup.step_count', ['n' => (int) array_search($step, self::STEPS, true) + 1, 'total' => count(self::STEPS)]))
+            . $foot((int) array_search($step, self::STEPS, true), $lang->t('setup.step_count', ['n' => (int) array_search($step, self::STEPS, true) + 1, 'total' => count(self::STEPS) + 1]))
             . '</section>';
 
         // 1. Installation code

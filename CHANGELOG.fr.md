@@ -6,6 +6,12 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.2
+
+- Réglages sur une colonne sur téléphone, droits présentés en liste sur petit écran, contraste et focus renforcés. La navigation suit l’historique et les liens de rubrique. Sans script, l’installation masque les commandes inactives.
+- Le consentement et les agents connectés indiquent les restrictions d’envoi. Accès compte les demandes en attente. L’accord se distingue de l’envoi. Les formulaires avertissent avant de perdre les autres modifications.
+- [Plan de refonte](docs/ux-plan.fr.md) et tests hors ligne. L’installation en quatre étapes et la file de validation distincte sont prévues pour les prochaines candidates.
+
 ### [1.0.0-rc.1](https://github.com/charlydsly/estafette-mcp/pull/30)
 
 Ajoute un [protocole de validation](docs/validation.fr.md) et des commandes pour déposer des messages témoins, relever les événements et repérer les écarts. Le rendu des signatures, sept jours de livraison, l’audit indépendant et les installations chronométrées restent à valider sur le terrain.

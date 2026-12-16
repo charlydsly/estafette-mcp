@@ -29,6 +29,7 @@ final class ConsentPage
         private readonly string $mailbox,
         private readonly string $access,
         private readonly string $language = 'en',
+        private readonly ?\Estafette\Mail\DeliveryPolicy $policy = null,
     ) {
     }
 
@@ -64,8 +65,11 @@ final class ConsentPage
         $abilities = '<ul class="es-perms es-abilities">';
         foreach (self::ABILITIES as $i => $ability) {
             $can = $i < $level;
+            $description = $can && $ability === 'send'
+                ? Html::sendingRules($lang, $this->policy)
+                : $e($lang->t('consent.ability_' . $ability));
             $abilities .= '<li class="es-perm es-ability es-ability--' . ($can ? 'yes' : 'no') . '">' . Html::icon($can ? 'check' : 'cross')
-                . '<span><span class="es-visually-hidden">' . $e($lang->t($can ? 'consent.can' : 'consent.cannot')) . ' : </span>' . $e($lang->t('consent.ability_' . $ability)) . '</span></li>';
+                . '<span><span class="es-visually-hidden">' . $e($lang->t($can ? 'consent.can' : 'consent.cannot')) . ' : </span>' . $description . '</span></li>';
         }
         $abilities .= '</ul>';
 
