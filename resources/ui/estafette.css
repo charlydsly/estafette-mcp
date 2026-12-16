@@ -407,14 +407,24 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-js .es-page--setup .es-sidebar,.es-js .es-page--setup .es-sidebar[hidden]{display:block;grid-column:1;grid-row:1/span 20;background:#f7f7f7;border-right:1px solid #ebebeb;padding:2.5rem 1.5rem}
 .es-sidebar__title{margin:0 0 .4rem;font-size:1rem;font-weight:700;letter-spacing:-.015em}
 .es-sidebar__intro{margin:0 0 2rem;font-size:.8rem;line-height:1.5;color:var(--es-muted)}
-.es-page--setup .es-sidebar .es-progress{display:flex!important;flex-direction:column;gap:.25rem;margin:0;padding:0;list-style:none;visibility:visible!important}
+.es-page--setup .es-sidebar .es-progress{--step-radius:14px;display:flex!important;flex-direction:column;gap:0;margin:0;padding:0;list-style:none;visibility:visible!important}
 .es-page--setup .es-progress__step{position:relative;display:block;border:0;padding:0;font-size:.9rem;color:var(--es-muted)}
-.es-page--setup .es-progress__step+.es-progress__step::before{content:"";position:absolute;left:21px;top:-12px;width:2px;height:16px;border-radius:1px;background:#dedede;transition:background .5s var(--es-ease)}
-.es-page--setup .es-progress__step.is-done::before,.es-page--setup .es-progress__step[aria-current]::before{background:var(--es-ok)}
-.es-progress__link{display:flex;align-items:center;gap:.75rem;width:100%;padding:.5rem .55rem;border:0;border-radius:12px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;transition:background .25s var(--es-ease)}
+.es-progress__link{display:flex;align-items:center;gap:.75rem;width:100%;padding:0;border:0;border-radius:12px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .es-progress__link:disabled{cursor:default}
-.es-progress__link:not(:disabled):hover{background:#eeeeee}
-.es-page--setup .es-progress__number{position:relative;flex:none;display:grid;place-items:center;width:28px;height:28px;margin:0;border-radius:50%;background:#fff;
+@media (min-width:761px){
+/* Each row draws half of each adjoining connector, even when a label wraps. */
+.es-page--setup .es-progress__step{flex:none}
+.es-page--setup .es-progress__step:not(:first-child)::before,
+.es-page--setup .es-progress__step:not(:last-child)::after{content:"";position:absolute;left:calc(var(--step-radius) - 1px);width:2px;height:calc(50% - var(--step-radius));background:#dedede;pointer-events:none}
+.es-page--setup .es-progress__step::before{top:0}
+.es-page--setup .es-progress__step::after{bottom:0}
+.es-page--setup .es-progress__step:is(.is-done,[aria-current])::before,
+.es-page--setup .es-progress__step:has(+ :is(.is-done,[aria-current]))::after{background:var(--es-ok)}
+.es-progress__link{min-height:3.25rem;padding:.375rem 0}
+.es-progress__label{flex:1;padding:.55rem .75rem;line-height:1.5;border-radius:11px;transition:background .25s var(--es-ease)}
+.es-progress__link:not(:disabled):hover .es-progress__label{background:#eee}
+}
+.es-page--setup .es-progress__number{position:relative;flex:none;display:grid;place-items:center;width:calc(2 * var(--step-radius));height:calc(2 * var(--step-radius));margin:0;border-radius:50%;background:#fff;
  box-shadow:inset 0 0 0 1.5px #d9d9d9;font-weight:600;font-size:.78rem;color:var(--es-muted);transition:background .4s var(--es-ease),box-shadow .4s var(--es-ease),color .4s var(--es-ease)}
 .es-page--setup .es-progress__number .es-icon{position:absolute;width:14px;height:14px;stroke-width:3;color:#fff;opacity:0;transform:scale(.4);transition:opacity .3s var(--es-ease),transform .45s var(--es-spring)}
 .es-progress__digit{transition:opacity .2s}
@@ -423,7 +433,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-page--setup .es-progress__step.is-done .es-icon{opacity:1;transform:none}
 .es-page--setup .es-progress__step.is-done{color:var(--es-text)}
 .es-page--setup .es-progress__step[aria-current]{color:var(--es-text)}
-.es-page--setup .es-progress__step[aria-current] .es-progress__link{background:#fff;box-shadow:0 0 0 1px #e6e6e6,0 2px 6px -2px rgba(20,24,20,.08)}
+.es-page--setup .es-progress__step[aria-current] .es-progress__label{background:#fff;box-shadow:0 0 0 1px #e6e6e6,0 2px 6px -2px rgba(20,24,20,.08)}
 .es-page--setup .es-progress__step[aria-current] .es-progress__number{color:var(--es-ok);box-shadow:inset 0 0 0 2px var(--es-ok)}
 .es-page--setup .es-progress__step[aria-current] .es-progress__label{font-weight:600}
 /* Step head, left-aligned and compact: pictogram beside the title and intro. */
@@ -439,7 +449,8 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-js .es-page--setup .es-form>.es-step{grid-column:1;padding:2rem 1.5rem}
 .es-sidebar__title,.es-sidebar__intro,.es-page--setup .es-progress__label{display:none}
 .es-page--setup .es-sidebar .es-progress{flex-direction:row;justify-content:space-between}
-.es-page--setup .es-progress__step+.es-progress__step::before{display:none}
+.es-progress__link:not(:disabled):hover{background:#eee}
+.es-page--setup .es-progress__step[aria-current] .es-progress__link{background:#fff;box-shadow:0 0 0 1px #e6e6e6}
 }
 /* Installation code field: white with a fine cool-grey outline, green ring on focus. */
 .es-page--setup #setup_code{background:#fff;box-shadow:inset 0 0 0 1.5px #e4e4e4;transition:box-shadow .25s var(--es-ease)}
@@ -981,7 +992,6 @@ body.es-page .es-header{padding:.55rem 1.25rem;flex-wrap:wrap;gap:.3rem}
   .es-page *,.es-page *::before,.es-page *::after,.es-page::before{transition:none!important;animation:none!important}
 }
 @media (max-width:760px){
-  .es-page--setup .es-sidebar .es-progress{gap:0}
   .es-js .es-page--setup .es-done-panel>.es-step.es-done{grid-row:2;padding:1.5rem 1rem}
   .es-page--setup .es-done__foot .es-done__later,.es-page--setup .es-step .es-callout code{white-space:normal;overflow-wrap:anywhere}
   .es-page .es-callout__body{min-width:0}

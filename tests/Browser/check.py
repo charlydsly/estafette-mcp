@@ -41,6 +41,29 @@ def load(page, folder, name):
     page.set_content((folder / (name + ".html")).read_text(encoding="utf-8"))
 
 
+def check_progress(page, context):
+    aligned = page.locator(".es-progress__step").evaluate_all("""rows => {
+      const near = (a, b) => Math.abs(a - b) < 0.1;
+      const mobile = matchMedia('(max-width:760px)').matches;
+      return rows.every((row, i) => {
+        const box = row.getBoundingClientRect();
+        const disc = row.querySelector('.es-progress__number').getBoundingClientRect();
+        const before = getComputedStyle(row, '::before');
+        const after = getComputedStyle(row, '::after');
+        if (mobile) return before.content === 'none' && after.content === 'none'
+          && near(disc.left + disc.width / 2, box.left + box.width / 2);
+        const centered = line => near(box.left + parseFloat(line.left)
+          + parseFloat(line.width) / 2, disc.left + disc.width / 2);
+        return (i === 0 ? before.content === 'none' :
+          centered(before) && near(rows[i-1].getBoundingClientRect().bottom, box.top)
+          && near(box.top + parseFloat(before.top) + parseFloat(before.height), disc.top))
+          && (i === rows.length - 1 ? after.content === 'none' :
+          centered(after) && near(box.bottom - parseFloat(after.bottom) - parseFloat(after.height), disc.bottom));
+      });
+    }""")
+    assert aligned, (*context, "step connector alignment")
+
+
 def exercise(page, folder, width):
     page.set_viewport_size({"width": width, "height": 844})
     context = (folder.name, width)
@@ -89,6 +112,7 @@ def exercise(page, folder, width):
         page.wait_for_selector(f"#step-{step}.is-current, [data-step='{step}'].is-current")
         layout(page, (*context, step))
         assert page.locator("[data-progress]").count() == 4
+        check_progress(page, (*context, step))
         if step == "mailbox":
             page.fill("#email", "camille@example.com")
         if step == "owner":
