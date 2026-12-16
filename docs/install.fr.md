@@ -2,7 +2,7 @@
 
 [English version](install.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis cette révision installe la 1.0.0-rc.4 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
+**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis cette révision installe la 1.0.0-rc.5 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
 
 Une installation en moins de 15 minutes reste un objectif de validation. Prévoyez un délai supplémentaire pour le DNS et le HTTPS. Pour tester la RC sur mutualisé, [construisez le ZIP localement](validation.fr.md).
 
@@ -107,7 +107,7 @@ Ouvrez ensuite `https://estafette.example.com/setup` et suivez [Remplir la page 
 
 ## Remplir la page d'installation
 
-La RC4 propose quatre étapes après les vérifications de l’accueil. Les écrans du ZIP publié peuvent différer.
+La RC5 propose quatre étapes après les vérifications de l’accueil. Les écrans du ZIP publié peuvent différer.
 
 1. **Code d'installation.** Il prouve que l'hébergement est bien à vous. Si un agent a fait l'installation, il vous l'a donné. Sinon, ouvrez le fichier `estafette/storage/setup-code.txt` dans le gestionnaire de fichiers et copiez son contenu. Sous Docker, lancez `docker compose exec --user www-data estafette php bin/estafette setup-code` depuis le dossier contenant `compose.yml`.
 2. **Votre boîte mail.** Tapez l'adresse et son mot de passe. Estafette trouve tout seul les réglages de la boîte. S'il n'y arrive pas, ouvrez *Je veux régler les serveurs moi-même* et recopiez ce que votre hébergeur appelle « serveur entrant » (IMAP) et « serveur sortant » (SMTP). La connexion est testée avant que quoi que ce soit soit enregistré.
@@ -139,7 +139,7 @@ Plus de détails techniques : [remote.fr.md](remote.fr.md).
 | « Le serveur mail n'a pas été trouvé automatiquement » | Cherchez « IMAP » dans l'aide de votre hébergeur. C'est souvent `mail.example.com`. |
 | « La boîte a refusé la connexion » | Vérifiez le mot de passe en vous connectant à votre webmail. Après 10 essais ratés, la page attend une heure. |
 | ChatGPT ou Claude n'arrive pas à se connecter | Ouvrez `https://estafette.example.com/.well-known/oauth-protected-resource/mcp` : un court texte doit s'afficher, sans alerte de sécurité. |
-| Pas d'alerte quand un mail arrive | Vérifiez la tâche cron de l'étape 6. |
+| Pas d'alerte quand un mail arrive | Ouvrez **Alertes** et vérifiez le dernier signal du veilleur. |
 
 Toujours bloqué ? Ouvrez un [rapport de test](https://github.com/charlydsly/estafette-mcp/issues/new/choose) : ça aide aussi les autres.
 
@@ -154,6 +154,10 @@ Sur Docker ou une copie git, la page donne la commande à lancer sur le serveur.
 Ouvrez `https://estafette.example.com/settings` et tapez votre mot de passe Estafette. Vous y retrouvez les agents connectés (et pouvez les déconnecter), le niveau d'accès, votre nom, votre signature et les mots de passe.
 
 Dans la RC, vérifiez les droits par agent, les [règles d’envoi](try-it.fr.md#contrôler-les-envois) et le diagnostic. Relisez le rapport avant partage.
+
+Dans **Identité et signature**, saisissez le texte ou importez le HTML. Passer au texte simple remplace la mise en forme après confirmation. L’aperçu local ignore les images et les styles importés. Sans JavaScript, utilisez le volet HTML. Enregistrez avant de choisir **Tester la signature enregistrée**. Confirmez uniquement si vous souhaitez envoyer un vrai mail à votre propre adresse. Une acceptation SMTP ne prouve pas sa réception. Vérifiez la boîte avant de recommencer.
+
+Dans **Alertes**, vérifiez le dernier signal du veilleur, puis les abonnements webhook. La relève et le canal Claude Code peuvent fonctionner sans webhook. Envoyez-vous un message identifiable et vérifiez sa notification dans l’agent. Après une interruption, consultez aussi directement la boîte. Dans **Diagnostic**, lancez le test IMAP pour vérifier l’accès en lecture seule.
 
 Mot de passe Estafette oublié : dans le gestionnaire de fichiers, créez un fichier vide nommé `reset-password.txt` dans `estafette/storage`, puis rechargez `/settings` dans l'heure.
 

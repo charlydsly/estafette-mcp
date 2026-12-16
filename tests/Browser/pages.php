@@ -58,6 +58,17 @@ foreach (['fr', 'en'] as $lang) {
         'subject' => 'Meeting', 'text' => str_repeat('Test ', 50),
         'attachments' => [['name' => str_repeat('a', 100) . '.pdf', 'type' => 'application/pdf', 'bytes' => 12]],
     ], JSON_THROW_ON_ERROR));
+    file_put_contents($storage . '/signature.html', '<strong>Camille</strong><br>Atelier Exemple<br>camille@example.com');
     $save('settings', $page->handle($request('/settings', $cookie)));
+    $save('expired', $page->handle(new Request('POST', '/settings', [], [], ['action' => 'sending'])));
+    $events = $app->eventStore();
+    $events->watcherSeen('error', true, 'private detail');
+    $save('failure', $page->handle($request('/settings', $cookie)));
+    $events->watcherSeen('poll');
+    $events->saveState(\Estafette\Events\MailEvents::watchKey('INBOX'), 1, 1);
+    $events->saveSubscription('demo', 'agent', 'https://example.org/hook', 'mail', '{}', 'INBOX', bin2hex(random_bytes(16)), time() + 300);
+    $save('active', $page->handle($request('/settings', $cookie)));
     $save('saved', $page->handle($request('/settings', $cookie, ['saved' => 'access'])));
+    touch($storage . '/' . SettingsPage::RESET_FILE);
+    $save('reset', $page->handle($request('/settings')));
 }

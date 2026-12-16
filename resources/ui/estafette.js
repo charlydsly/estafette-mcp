@@ -172,22 +172,60 @@
 
   // Signature: drop or choose an .html file, or paste; preview in a closed box.
   $$('[data-signature]').forEach(function (box) {
-    var area = $('textarea', box), drop = $('[data-drop]', box), file = $('input[type=file]', box);
+    var area = $('#signature', box), drop = $('[data-drop]', box), file = $('input[type=file]', box);
     var preview = $('[data-preview]', box), frame = $('[data-preview-frame]', box);
     var shadow = frame.attachShadow ? frame.attachShadow({ mode: 'open' }) : frame;
     var error = $('.es-field__error', box);
     var fail = function (text) { $('span', error).textContent = text; error.hidden = !text; };
-    var render = function () {
+    var simple = $('#signature-simple', box), formatted = false;
+    $('[data-simple]', box).hidden = false;
+    function encode(text) {
+      var temp = document.createElement('div');
+      temp.textContent = text;
+      return temp.innerHTML.replace(/\r?\n/g, '<br>');
+    }
+    function render(event) {
       var html = area.value.trim();
       preview.hidden = html === '';
-      // innerHTML never runs scripts, and the page's policy blocks inline handlers.
-      shadow.innerHTML = html;
-    };
+      // Parse in an inert template. Only copy basic formatting, never URLs, styles or active elements.
+      var tpl = document.createElement('template');
+      tpl.innerHTML = html;
+      $$('script,style,title,template,object,iframe,svg,form', tpl.content).forEach(function (n) { n.remove(); });
+      $$('*', tpl.content).reverse().forEach(function (n) {
+        if (!/^(BR|P|DIV|STRONG|B|I|EM|U|SPAN|TABLE|TR|TD|TBODY|SMALL|HR)$/.test(n.tagName)) {
+          n.replaceWith.apply(n, Array.from(n.childNodes));
+        } else {
+          Array.from(n.attributes).forEach(function (a) { n.removeAttribute(a.name); });
+        }
+      });
+      shadow.replaceChildren(tpl.content);
+      if (!event || event.target !== simple) {
+        var copy = document.createElement('div');
+        Array.from(shadow.childNodes).forEach(function (n) { copy.appendChild(n.cloneNode(true)); });
+        $$('br', copy).forEach(function (n) { n.replaceWith('\n'); });
+        $$('p,div,tr', copy).forEach(function (n) { n.append('\n'); });
+        simple.value = copy.textContent.trim();
+        formatted = encode(simple.value) !== html;
+      }
+    }
+    simple.addEventListener('input', function (e) {
+      if (formatted && !window.confirm(simple.dataset.replace)) { render(); return; }
+      formatted = false;
+      area.value = encode(simple.value);
+      fail('');
+      render(e);
+    });
+    $$('[data-mode]', box).forEach(function (button) {
+      button.addEventListener('click', function () {
+        frame.classList.toggle('is-dark', button.dataset.mode === 'dark');
+        $$('[data-mode]', box).forEach(function (b) { b.setAttribute('aria-pressed', String(b === button)); });
+      });
+    });
     var read = function (f) {
       if (!f) { return; }
-      if (f.size > 100000) { fail(words.file_too_big); return; }
+      if (f.size > 100000) { fail(error.dataset.size); return; }
       f.text().then(function (t) {
-        if (t.indexOf('<') === -1) { fail(words.file_wrong); return; }
+        if (t.indexOf('<') === -1) { fail(error.dataset.type); return; }
         fail(''); area.value = t; area.dispatchEvent(new Event('input', { bubbles: true }));
       });
     };
@@ -196,14 +234,14 @@
     ['dragleave', 'drop'].forEach(function (n) { drop.addEventListener(n, function () { drop.classList.remove('is-over'); }); });
     drop.addEventListener('drop', function (e) { e.preventDefault(); read(e.dataTransfer.files[0]); });
     area.addEventListener('input', render);
-    $('[data-clear-signature]', box).addEventListener('click', function () { area.value = ''; area.dispatchEvent(new Event('input', { bubbles: true })); area.focus(); });
+    $('[data-clear-signature]', box).addEventListener('click', function () { area.value = ''; area.dispatchEvent(new Event('input', { bubbles: true })); simple.focus(); });
     render();
   });
 
   // Settings: the menu on the left shows one section at a time. Opens on the section named in the
   // address, else the one that has just been saved or has an error, else the first one.
   // Keep the intended section through the password prompt and its redirect.
-  var login = $('input[name="action"][value="login"]');
+  var login = $('input[name="action"][value="login"],input[name="action"][value="reset"]');
   if (login && /^#[a-z]+$/.test(location.hash)) {
     login.form.setAttribute('action', 'settings' + location.hash);
   }

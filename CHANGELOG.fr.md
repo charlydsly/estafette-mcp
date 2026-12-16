@@ -6,6 +6,12 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.5
+
+- L’éditeur de signature propose texte simple, HTML et aperçus clair et sombre. Un test séparé, à confirmer, envoie la signature enregistrée à la boîte du propriétaire.
+- Les alertes distinguent l’état du veilleur, les abonnements webhook et la réception à vérifier. Le diagnostic propose un test IMAP en lecture seule et un rapport technique replié.
+- L’écran de connexion distingue une session expirée d’un mauvais mot de passe. Les mises à jour distinguent une source indisponible, une absence d’archive compatible et une version vérifiée.
+
 ### 1.0.0-rc.4
 
 - Les réglages s’ouvrent sur **Vue d’ensemble**. La rubrique **À valider** conserve le lien `/settings#access`. Elle affiche les demandes par échéance, les copies cachées, les liens en texte et le temps restant. Après accord, l’agent doit répéter sa tentative avant l’échéance initiale.

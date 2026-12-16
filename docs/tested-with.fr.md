@@ -12,6 +12,10 @@ Ce tableau se remplit à partir d'installations réelles, une ligne par combinai
 | O2Switch | Mutualisé, cPanel, archive zip | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Tout fonctionne sauf les alertes, que Claude ne gère pas encore | mainteneur, déc. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Tout fonctionne, alertes comprises | mainteneur, déc. 2026 |
 
+## 1.0.0-rc.5
+
+Tests unitaires sous PHP 8.2 et 8.3, suite complète sous PHP 8.4 avec GreenMail jetable, dont un test HTTP du diagnostic IMAP. Test de signature avec transport simulé. Chromium vérifie les deux langues sur neuf largeurs. Les rendus des clients mail et la réception chez un agent réel restent à vérifier.
+
 ## 1.0.0-rc.4
 
 Tests locaux sous PHP 8.2 et 8.3 (unitaires), PHP 8.4 (GreenMail jetable) et Chromium. Vérifications des listes vides, des Cci, des liens inertes, de l’échéance et de la navigation sur neuf largeurs. Les essais sur téléphone physique restent à faire.

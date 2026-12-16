@@ -51,3 +51,9 @@ After `composer install`, install Playwright for Python and Chromium on a develo
 - **Agents and access** distinguishes mailbox ceiling, connection limits and effective access. **Sending rules** rejects an empty restricted list.
 
 Use `#overview`, `#access`, `#agents` and `#rules` for these views. Without JavaScript, sections appear in sequence with UTC deadlines. With JavaScript, the countdown uses server time and the deadline appears in local time. Refresh to see decisions made elsewhere. The server validates every decision.
+
+## Self-service · RC5
+
+- Signatures have plain text editing, HTML import and light and dark previews. A separately confirmed test sends the saved signature to the owner’s mailbox.
+- Alerts separate watcher health, webhook subscriptions and manual delivery confirmation. Diagnostics offers a read-only IMAP probe and a collapsible technical report.
+- Login distinguishes expired sessions from incorrect passwords. Updates distinguish an unavailable source, no compatible archive and a verified version.

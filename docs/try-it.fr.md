@@ -16,7 +16,7 @@ Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accè
 
 ## 1. Installer
 
-Ces commandes installent `main`. Pour tester la 1.0.0-rc.4, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
+Ces commandes installent `main`. Pour tester la 1.0.0-rc.5, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
@@ -82,7 +82,7 @@ php bin/estafette call update_draft '{"folder":"Drafts","uid":42,"uidvalidity":7
 
 Aucun envoi. Estafette préserve les en-têtes de réponse et range la version précédente dans `Estafette Versions` avec MOVE ou UIDPLUS. Le verrou couvre cette installation. Un autre client peut encore intervenir entre la création et le déplacement. Si `warning` apparaît, vérifiez les deux dossiers avant toute nouvelle action. Les erreurs des outils indiquent `code`, `retryable` et `suggestion` dans `structuredContent`. Après `draft_conflict`, relisez la version actuelle.
 
-Dans les réglages, **Diagnostic** affiche un rapport local sans adresses, hôtes, chemins ni contenu des mails. Le diagnostic en ligne de commande ajoute le temps et le nombre de commandes pour la connexion et l’ouverture de la réception en lecture seule. Il retourne 1 en cas d’échec IMAP, de stockage non accessible en écriture ou d’incident des alertes activées. Il ne teste pas SMTP et ne transmet aucun rapport.
+Dans les réglages, **Diagnostic** affiche un rapport local sans adresses, hôtes, chemins ni contenu des mails. Le bouton **Tester la connexion IMAP** ouvre la réception en lecture seule et ajoute la durée et le nombre de commandes au rapport. En ligne de commande, le diagnostic exécute ce test et retourne 1 en cas d’échec IMAP, de stockage non accessible en écriture ou d’incident des alertes activées. Il ne teste pas SMTP et ne transmet aucun rapport.
 
 ### Affiner une recherche
 

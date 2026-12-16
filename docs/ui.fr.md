@@ -47,3 +47,9 @@ Après `composer install`, installez Playwright pour Python et Chromium sur la m
 - **Agents et droits** distingue le plafond de la boîte, la limite de chaque connexion et ses droits effectifs. **Règles d’envoi** refuse une liste restreinte vide.
 
 Les liens `#overview`, `#access`, `#agents` et `#rules` ouvrent ces vues. Sans JavaScript, les rubriques se suivent et l’échéance est en UTC. Avec JavaScript, le décompte utilise l’heure du serveur et l’heure limite est locale. Actualisez pour voir les décisions prises ailleurs. Le serveur vérifie chaque décision.
+
+## Autonomie · RC5
+
+- L’éditeur de signature propose texte simple, HTML et aperçus clair et sombre. Un test séparé, à confirmer, envoie la signature enregistrée à la boîte du propriétaire.
+- Les alertes distinguent l’état du veilleur, les abonnements webhook et la réception à vérifier. Le diagnostic propose un test IMAP en lecture seule et un rapport technique replié.
+- L’écran de connexion distingue une session expirée d’un mauvais mot de passe. Les mises à jour distinguent une source indisponible, une absence d’archive compatible et une version vérifiée.

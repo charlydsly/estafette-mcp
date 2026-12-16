@@ -2,7 +2,7 @@
 
 Base étudiée — [1.0.0-rc.1, commit 1e90d27](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). [English](ux-plan.md) · [Jalons RC2 à stable](../ROADMAP.fr.md#plan-de-refonte-ux-et-interface)
 
-> Les mesures et anomalies ci-dessous décrivent la RC1. La RC2 corrige les blocages mobiles, le consentement, le retour après décision et la navigation. La RC3 implémente les quatre étapes et le guide de connexion. La RC4 ajoute la vue d’ensemble, les demandes, les limites et les règles. Les parcours restent à vérifier avec des utilisateurs. Les RC5 et RC6 restent à développer. La maquette exploratoire en français reste hors du produit.
+> Les mesures et anomalies ci-dessous décrivent la RC1. La RC2 corrige les blocages mobiles, le consentement, le retour après décision et la navigation. La RC3 implémente les quatre étapes et le guide de connexion. La RC4 ajoute la vue d’ensemble, les demandes, les limites et les règles. Les parcours restent à vérifier avec des utilisateurs. La RC5 couvre les signatures, les alertes, le diagnostic, la récupération et les mises à jour. La RC6 reste à développer. La maquette exploratoire en français reste hors du produit.
 
 ## Décision proposée
 
@@ -77,7 +77,7 @@ Ne jamais annoncer la livraison à partir de l’accord. Un suivi ultérieur d�
 
 L’écran actuel explique surtout la tâche cron. Les options de routine apparaissent si une URL existe déjà. Séparer les trois questions « La boîte est-elle surveillée ? », « Quel client est abonné ? » et « A-t-il reçu le test ? ». Selon la méthode, présenter webhook, relève, routine ou channel. Distinguer absence de preuve, erreur et succès. En cas d’interruption, donner la dernière observation et la marche à suivre, sans promettre le rattrapage de tous les événements.
 
-Le diagnostic web expose surtout du JSON. Montrer d’abord stockage, SQLite, ZIP et anomalies du veilleur, puis un rapport dépliable. Le test IMAP détaillé existe en CLI. Une action web équivalente demanderait du travail serveur. Pour les mises à jour, distinguer version installée, dernière publication et vérification indisponible. Expliquer la sauvegarde et la portée du retour arrière avant confirmation.
+Avant la RC5, le diagnostic web exposait surtout du JSON. Montrer d’abord stockage, SQLite, ZIP et anomalies du veilleur, puis un rapport dépliable. La RC5 reprend le test IMAP de la CLI à la demande dans les réglages. Pour les mises à jour, distinguer version installée, dernière publication et vérification indisponible. Expliquer la sauvegarde et la portée du retour arrière avant confirmation.
 
 Pour un mot de passe oublié, garder la preuve d’accès à l’hébergement. Expliquer où créer le fichier, le délai d’une heure et le retour à la page d’origine. Distinguer une session expirée d’un mauvais mot de passe. Sur la signature, conserver le dépôt de fichier et l’aperçu, proposer une édition simple et replier le HTML. Indiquer qu’un aperçu local ne garantit pas le rendu des clients mail.
 

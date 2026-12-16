@@ -587,8 +587,6 @@ final class Installer
             'signature' => $lang->t('setup.recap_signature'),
             'no_signature' => $lang->t('setup.recap_no_signature'),
             'preview' => $lang->t('setup.preview'),
-            'file_too_big' => $lang->t('setup.err_signature'),
-            'file_wrong' => $lang->t('setup.err_signature_file'),
         ], JSON_UNESCAPED_UNICODE)) . '</template></div>';
 
         return Html::page($lang, $lang->t('setup.title'), $body, 'setup', $status, true, $query);
@@ -613,7 +611,9 @@ final class Installer
         return '<div class="es-field es-signature' . ($error !== null ? ' es-field--invalid' : '') . '" data-field="signature" data-signature>'
             . '<label class="es-field__label" for="signature">' . $e($lang->t('setup.signature')) . '</label>'
             . '<p class="es-field__hint" id="signature-hint">' . $e($lang->t('setup.signature_hint')) . '</p>'
-            // On one line: a square to drop or choose the file, and beside it the box to paste the code.
+            . '<div data-simple hidden><label class="es-field__label" for="signature-simple">' . $e($lang->t('signature.simple')) . '</label>'
+            . '<textarea class="es-input" id="signature-simple" rows="3" data-replace="' . $e($lang->t('signature.replace')) . '"></textarea></div>'
+            . '<details class="es-more es-advanced"' . ($error !== null ? ' open' : '') . '><summary>' . $e($lang->t('signature.advanced')) . '</summary>'
             . '<div class="es-sig-row">'
             . '<div class="es-drop" data-drop>' . Html::icon('file')
             . '<p class="es-drop__text">' . $e($lang->t('setup.drop')) . '</p>'
@@ -621,9 +621,12 @@ final class Installer
             . '<input class="es-drop__input" type="file" id="signature_file" name="signature_file" accept=".html,.htm,text/html" aria-describedby="signature-hint"></div>'
             . '<div class="es-sig-paste"><label class="es-visually-hidden" for="signature">' . $e($lang->t('setup.paste')) . '</label>'
             . '<textarea class="es-input es-input--code" id="signature" name="signature" rows="5" spellcheck="false" placeholder="' . $e($lang->t('setup.paste')) . '" aria-describedby="signature-hint signature-error"' . ($error !== null ? ' aria-invalid="true"' : '') . '>' . $e($value) . '</textarea></div>'
-            . '</div>'
-            . '<p class="es-field__error" id="signature-error"' . ($error === null ? ' hidden' : '') . '>' . Html::icon('error') . '<span>' . $e((string) $error) . '</span></p>'
-            . '<div class="es-preview" data-preview hidden><p class="es-preview__label">' . $e($lang->t('setup.preview')) . '</p><div class="es-preview__frame" data-preview-frame></div>'
+            . '</div></details>'
+            . '<p class="es-field__error" data-size="' . $e($lang->t('setup.err_signature')) . '" data-type="' . $e($lang->t('setup.err_signature_file')) . '" id="signature-error"' . ($error === null ? ' hidden' : '') . '>' . Html::icon('error') . '<span>' . $e((string) $error) . '</span></p>'
+            . '<div class="es-preview" data-preview hidden><p class="es-preview__label">' . $e($lang->t('setup.preview')) . '</p>'
+            . '<div class="es-modes"><button type="button" aria-pressed="true" data-mode="light">' . $e($lang->t('signature.light')) . '</button>'
+            . '<button type="button" aria-pressed="false" data-mode="dark">' . $e($lang->t('signature.dark')) . '</button></div>'
+            . '<div class="es-preview__frame" data-preview-frame></div><p class="es-field__hint">' . $e($lang->t('signature.note')) . '</p>'
             . '<button type="button" class="es-button es-button--ghost" data-clear-signature>' . $e($lang->t('setup.remove_signature')) . '</button></div>'
             . '</div>';
     }

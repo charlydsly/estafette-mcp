@@ -6,7 +6,7 @@
 
 Keep one mailbox connected to several assistants. A first visit should get the owner to a successful read and a draft. Returning owners need to know whether the installation works, which agents can act and what needs attention. When something fails, give one useful next step. Avoid activity charts, a second inbox and mandatory background services.
 
-The exploration used six simulated views, including first use and consent. These last two belong in context, outside the settings menu. The prototype is separate from the product. The following findings describe [RC1](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). RC2 addresses immediate layout, consent, decision and navigation issues. RC3 implements four setup steps and the connection guide. First reads and drafts still need user testing. RC4 adds the overview, review queue, limits and rules. Field validation is pending. RC5 and RC6 remain proposals.
+The exploration used six simulated views, including first use and consent. These last two belong in context, outside the settings menu. The prototype is separate from the product. The following findings describe [RC1](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). RC2 addresses immediate layout, consent, decision and navigation issues. RC3 implements four setup steps and the connection guide. First reads and drafts still need user testing. RC4 adds the overview, review queue, limits and rules. Field validation is pending. RC5 covers signatures, alerts, diagnostics, recovery and updates. RC6 remains a proposal.
 
 ## Baseline and acceptance checks
 
@@ -55,7 +55,7 @@ Keep HTML import and preview. Add simple editing, plain text, advanced HTML, lig
 
 Separate watcher health, client subscription and test receipt. Explain webhook, polling, routine and channel options. Currently routine controls depend on a configured URL. Distinguish unknown, failed and verified states. After an interruption show last observation and recovery steps without promising complete catch-up.
 
-Summarize storage, SQLite, ZIP and watcher issues before expandable JSON. A web equivalent of the CLI IMAP probe needs server work. Show installed version, latest publication, unavailable checks, backup instructions and the scope of code rollback. Keep proof of hosting access for password recovery. Explain file location, one-hour deadline, return destination and session expiry.
+Summarize storage, SQLite, ZIP and watcher issues before expandable JSON. RC5 exposes the CLI IMAP probe on explicit request in Settings. Show installed version, latest publication, unavailable checks, backup instructions and the scope of code rollback. Keep proof of hosting access for password recovery. Explain file location, one-hour deadline, return destination and session expiry.
 
 ## RC6 · Visual and field validation
 

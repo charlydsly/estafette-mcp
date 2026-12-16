@@ -12,9 +12,9 @@ final class Diagnostics
     public static function report(Application $app, bool $probe = false): array
     {
         try {
-            $issues = EventHealth::report($app)['issues'];
+            $health = EventHealth::report($app);
         } catch (\Throwable) {
-            $issues = ['events_unavailable'];
+            $health = ['issues' => ['events_unavailable']];
         }
         $report = [
             'version' => Application::VERSION,
@@ -22,7 +22,8 @@ final class Diagnostics
             'storage_writable' => is_writable($app->storagePath()),
             'sqlite' => extension_loaded('pdo_sqlite'),
             'zip' => extension_loaded('zip'),
-            'event_issues' => $issues,
+            'event_issues' => $health['issues'],
+            'heartbeat_age_seconds' => $health['heartbeat_age_seconds'] ?? null,
             'imap' => null,
         ];
         if (!$probe) {

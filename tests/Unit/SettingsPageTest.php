@@ -20,6 +20,7 @@ final class SettingsPageTest extends TestCase
     private const PASSWORD = 'correct horse battery';
     private string $dir;
     private string $configPath;
+    private array $testsSent = [];
     private bool $imapAccepts = true;
     /** @var list<array<string, mixed>> releases GitHub answers with */
     private array $releases = [];
@@ -67,7 +68,9 @@ final class SettingsPageTest extends TestCase
         }, new ReleaseChecker(Application::VERSION, $this->dir . '/storage', fn (): array => ['status' => 200, 'body' => (string) json_encode($this->releases)]),
             new Updater($this->dir . '/code', $this->dir . '/storage', Application::VERSION, static function (): void {
                 throw new \Estafette\Update\UpdateException('download');
-            }));
+            }), function (\Symfony\Component\Mime\Email $mail): void {
+                $this->testsSent[] = $mail;
+            });
 
         return $page->handle(new Request($method, '/settings', $cookie !== null ? ['Cookie' => $cookie] : [], $query, $form, '', '198.51.100.4'));
     }
@@ -106,7 +109,8 @@ final class SettingsPageTest extends TestCase
     {
         $cookie = $this->login();
         $settings = $this->request('GET', [], $cookie)->body;
-        self::assertStringContainsString('Estafette is up to date.', $settings);
+        self::assertStringContainsString('No compatible archive found.', $settings);
+        self::assertStringNotContainsString('Estafette is up to date.', $settings);
         self::assertStringContainsString(Application::VERSION, $settings);
 
         $this->releases = [['tag_name' => 'v99.0.0-alpha', 'prerelease' => true, 'draft' => false, 'html_url' => 'https://github.com/charlydsly/estafette-mcp/releases/tag/v99.0.0-alpha',
@@ -281,6 +285,61 @@ final class SettingsPageTest extends TestCase
         self::assertStringContainsString('https://example.org/actual', $body);
         self::assertStringNotContainsString('href="https://example.org/actual"', $body);
         self::assertStringContainsString('data-expired=', $body);
+    }
+
+    public function testSignatureTestRequiresConfirmationAndCannotBeReplayedOrRedirected(): void
+    {
+        $cookie = $this->login();
+        $path = $this->dir . '/storage/signature.html';
+        file_put_contents($path, '<strong>Camille</strong>');
+        $page = $this->request('GET', [], $cookie)->body;
+        $form = ['token' => $this->token($cookie), 'action' => 'signature_test', 'to' => 'other@example.org'];
+        foreach (['nonce', 'proof'] as $name) {
+            self::assertSame(1, preg_match('/name="' . $name . '" value="([^"]+)"/', $page, $match));
+            $form[$name] = $match[1];
+        }
+        self::assertSame(400, $this->request('POST', $form, $cookie)->status);
+        $form['confirm'] = '1';
+        file_put_contents($path, 'Changed');
+        self::assertSame(400, $this->request('POST', $form, $cookie)->status);
+        self::assertCount(0, $this->testsSent);
+        file_put_contents($path, '<strong>Camille</strong>');
+        $result = $this->request('POST', $form, $cookie);
+        self::assertSame(302, $result->status);
+        self::assertSame(400, $this->request('POST', $form, $cookie)->status);
+        self::assertCount(1, $this->testsSent);
+        self::assertSame('you@example.com', $this->testsSent[0]->getTo()[0]->getAddress());
+        self::assertStringContainsString('<strong>Camille</strong>', $this->testsSent[0]->getHtmlBody());
+        parse_str(parse_url($result->headers['Location'], PHP_URL_QUERY), $query);
+        self::assertStringContainsString('SMTP server accepted', $this->request('GET', [], $cookie, $query)->body);
+        $query['proof'] = 'invalid';
+        self::assertStringNotContainsString('SMTP server accepted', $this->request('GET', [], $cookie, $query)->body);
+    }
+
+    public function testHealthSeparatesWatcherFromSubscriptionAndHidesPrivateDetails(): void
+    {
+        $cookie = $this->login();
+        $events = $this->app()->eventStore();
+        $events->watcherSeen('error', true, 'private detail');
+        $page = $this->request('GET', [], $cookie)->body;
+        self::assertStringContainsString('IMAP failed', $page);
+        self::assertStringNotContainsString('private detail', $page);
+        $events->watcherSeen('poll');
+        $events->saveState(\Estafette\Events\MailEvents::watchKey('INBOX'), 1, 1);
+        $page = $this->request('GET', [], $cookie)->body;
+        self::assertStringContainsString('Watcher active', $page);
+        self::assertStringContainsString('No active webhook', $page);
+        self::assertStringContainsString('Confirm in your agent', $page);
+        $store = $this->app()->oauthStore();
+        $store->saveClient('client', null, 'Desk agent', ['https://example.org/callback'], 'none', 'test');
+        $store->saveToken('demo', 'access', 'client', 'resource', 'mail', 'session', 300);
+        $events->saveSubscription('demo', 'client', 'https://example.org/private-hook', 'mail', '{}', 'INBOX', 'private-key', time() + 300);
+        $page = $this->request('GET', [], $cookie)->body;
+        self::assertStringContainsString('Active clients · Desk agent', $page);
+        self::assertStringNotContainsString('private-hook', $page);
+        self::assertStringNotContainsString('private-key', $page);
+        self::assertStringContainsString('Not tested on this page', $page);
+        self::assertStringContainsString('session expired', $this->request('POST', ['action' => 'probe'])->body);
     }
 
     public function testResetsAForgottenPasswordWithAFileOnTheHosting(): void

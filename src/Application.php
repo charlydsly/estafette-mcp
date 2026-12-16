@@ -53,7 +53,7 @@ use Estafette\Update\ReleaseChecker;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '1.0.0-rc.4';
+    public const VERSION = '1.0.0-rc.5';
 
     /**
      * What the agent may do, chosen at installation. Each level includes the

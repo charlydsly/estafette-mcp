@@ -44,6 +44,8 @@ final class HttpServerTest extends TestCase
                 'verify_peer' => false,
             ],
             'access' => 'draft',
+            'updates' => ['check' => false],
+            'language' => 'en',
             'public_url' => 'http://localhost:' . self::PORT,
             'storage_path' => self::$dir . '/storage',
         ];
@@ -76,6 +78,24 @@ final class HttpServerTest extends TestCase
             proc_terminate(self::$server);
             proc_close(self::$server);
         }
+    }
+
+    public function testOwnerCanRunReadOnlyProbeWithCsrf(): void
+    {
+        [$status, $headers] = self::request('POST', '/settings', http_build_query(['action' => 'login', 'password' => self::PASSWORD]));
+        self::assertSame(302, $status);
+        self::assertSame(1, preg_match('/Set-Cookie: (estafette_settings=[^;]+)/i', $headers, $match));
+        $cookie = ['Cookie: ' . $match[1]];
+        [, , $page] = self::request('GET', '/settings', null, $cookie);
+        self::assertStringContainsString('Not tested on this page', $page);
+        self::assertSame(1, preg_match('/name="token" value="([^"]+)"/', $page, $match));
+        [$status, , $invalid] = self::request('POST', '/settings', 'action=probe', $cookie);
+        self::assertSame(400, $status);
+        self::assertStringNotContainsString('Inbox opened for reading', $invalid);
+        [$status, , $result] = self::request('POST', '/settings', 'action=probe&token=' . $match[1], $cookie);
+        self::assertSame(200, $status);
+        self::assertStringContainsString('Inbox opened for reading', $result);
+        self::assertStringContainsString('data-initial="diagnostics"', $result);
     }
 
     public function testRealHttpFlowReachesTheMailbox(): void

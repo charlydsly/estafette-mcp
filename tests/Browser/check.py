@@ -67,9 +67,12 @@ def check_progress(page, context):
 def exercise(page, folder, width):
     page.set_viewport_size({"width": width, "height": 844})
     context = (folder.name, width)
-    for name in ("login", "consent", "done", "empty", "saved"):
+    for name in ("login", "expired", "reset", "consent", "done", "empty", "saved"):
         load(page, folder, name)
         layout(page, (*context, name))
+        if name == "login":
+            page.click(".es-forgotten summary")
+            layout(page, (*context, "forgotten"))
         if name == "done":
             page.click(".es-first summary")
             assert page.locator(".es-first input").count() == 3
@@ -91,6 +94,24 @@ def exercise(page, folder, width):
                 page.locator(f'button[value="{value}"]').click(trial=True)
             page.click(".es-decision summary")
             layout(page, (*context, "details"))
+        if section == "sending":
+            page.click('[data-mode=dark]')
+            assert page.is_visible(".es-preview__frame.is-dark")
+            page.click(".es-advanced summary")
+            page.fill("#signature", '<strong>Test</strong><img src="about:blank"><style>p{color:red}</style>')
+            assert page.locator(".es-preview__frame strong").inner_text() == "Test"
+            assert not page.locator(".es-preview__frame img,.es-preview__frame style").count()
+            page.once("dialog", lambda dialog: dialog.accept())
+            page.fill("#signature-simple", "One & two\n<Three>")
+            assert page.input_value("#signature") == "One &amp; two<br>&lt;Three&gt;", repr(page.input_value("#signature"))
+            layout(page, (*context, "signature"))
+        if section == "diagnostics":
+            page.click("#diagnostics summary")
+            layout(page, (*context, "technical report"))
+        if section == "alerts":
+            page.click("#alerts .es-more summary")
+            page.click("#alerts .es-cron summary")
+            layout(page, (*context, "alert options"))
         if section == "rules":
             page.check('[name=scope][value=all]')
             page.fill("#recipients", "alex@example.org")

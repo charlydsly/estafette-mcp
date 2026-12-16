@@ -16,7 +16,7 @@ On a Mac: `brew install php composer`. On shared hosting with SSH access, PHP an
 
 ## 1. Install
 
-These commands install `main`. To test 1.0.0-rc.4, switch to the corresponding revision before running Composer. The hosting ZIP includes dependencies and predates these changes.
+These commands install `main`. To test 1.0.0-rc.5, switch to the corresponding revision before running Composer. The hosting ZIP includes dependencies and predates these changes.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
@@ -82,7 +82,7 @@ php bin/estafette call update_draft '{"folder":"Drafts","uid":42,"uidvalidity":7
 
 Nothing is sent. Estafette preserves reply headers and moves the previous version to `Estafette Versions` using MOVE or UIDPLUS. The lock covers this installation. Another client can still intervene between saving and moving. If you see `warning`, check both folders before acting again. Tool errors include `code`, `retryable` and `suggestion` in `structuredContent`. After `draft_conflict`, read the current draft again.
 
-In settings, **Diagnostics** shows a local report without addresses, hosts, paths or email content. The CLI adds elapsed time and command count for login and opening the inbox read-only. It exits with 1 for IMAP failure, unwritable storage or issues with enabled alerts. It skips SMTP and never transmits the report.
+In settings, **Diagnostics** shows a local report without addresses, hosts, paths or email content. **Test IMAP connection** opens the inbox read-only and adds elapsed time and command count. The CLI runs this probe and exits with 1 for IMAP failure, unwritable storage or issues with enabled alerts. It skips SMTP and never transmits the report.
 
 ### Refine a search
 

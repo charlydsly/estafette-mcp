@@ -1,4 +1,4 @@
-# Validating 1.0.0-rc.4
+# Validating 1.0.0-rc.5
 
 [Français](validation.fr.md) · [Matrix](tested-with.md) · [Roadmap](../ROADMAP.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
@@ -6,11 +6,11 @@ Stable release approval remains open. Use dedicated test accounts. Keep EML file
 
 ## Installation and rollback
 
-**Preparing the candidate.** On a trusted machine with Git, PHP 8.2+, Composer, Bash, tar and zip, check out the intended revision. Run `scripts/build-archive.sh` from the repository root. The script packages the committed `HEAD`. Check the version and save the checksum of `dist/estafette-1.0.0-rc.4.zip`. Label it as a local build. Use a fresh directory for each installation.
+**Preparing the candidate.** On a trusted machine with Git, PHP 8.2+, Composer, Bash, tar and zip, check out the intended revision. Run `scripts/build-archive.sh` from the repository root. The script packages the committed `HEAD`. Check the version and save the checksum of `dist/estafette-1.0.0-rc.5.zip`. Label it as a local build. Use a fresh directory for each installation.
 
 On shared hosting (ZIP) and a VPS (Docker), have a non-programmer follow the [beta steps](beta.md). Time the process from opening the guide to reading the first message and confirming a draft in the mail app. Record elapsed time, assistance and blockers. The target is under 15 minutes without assistance. Record separate results for ChatGPT and Claude in the matrix.
 
-Check a clean install, upgrade from 0.9 and restore in isolation. From the repository with both trusted archives, run `scripts/verify-upgrade.sh 0.9.0-alpha 1.0.0-rc.4`. It runs each version’s updater and checks configuration, signature file, a marker file, a test token and the text and HTML signature in MIME. Network download and Docker volume restoration need separate checks.
+Check a clean install, upgrade from 0.9 and restore in isolation. From the repository with both trusted archives, run `scripts/verify-upgrade.sh 0.9.0-alpha 1.0.0-rc.5`. It runs each version’s updater and checks configuration, signature file, a marker file, a test token and the text and HTML signature in MIME. Network download and Docker volume restoration need separate checks.
 
 ## Signatures and independent review
 
@@ -52,7 +52,7 @@ The report counts losses and duplicates, median and 95th percentile seconds from
 On tag creation, GitHub Actions signs ZIP provenance and checks the bundle before drafting the release. For a published archive with a Sigstore bundle, use a recent GitHub CLI. Local development builds lack this attestation. The update button still checks SHA-256.
 
 ```sh
-zip=estafette-1.0.0-rc.4.zip
+zip=estafette-1.0.0-rc.5.zip
 sha256sum -c "$zip.sha256"
 gh attestation verify "$zip" --bundle "$zip.sigstore.json" --repo charlydsly/estafette-mcp --signer-workflow charlydsly/estafette-mcp/.github/workflows/release.yml
 ```
