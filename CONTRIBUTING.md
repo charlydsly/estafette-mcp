@@ -17,6 +17,12 @@ Rules for every contribution:
 - Never commit a real password, token, key, email address or email content. Use `example.com` and obvious placeholders.
 - Keep the core light: PHP 8.2, no framework, no dependency that would not run on shared hosting.
 
+### Privacy checks
+
+Copy your GitHub noreply address from [email settings](https://github.com/settings/emails). Set it in each clone with `git config --local user.email "YOUR_GITHUB_NOREPLY_ADDRESS"`, replacing the placeholder. Check the index with `python3 .github/privacy/check.py --staged`. Python 3 is only needed for development checks.
+
+The Privacy workflow checks new author and committer addresses, commit messages, added text and file names on branch pushes and pull requests. It flags personal addresses, home directories, session links and sensitive file names. Use example domains in fixtures. Email addresses in `composer.lock` are exempt because dependency metadata credits upstream authors. Gitleaks handles secrets separately. Review binaries and screenshots manually. CI runs after publication, so check locally before pushing.
+
 ## Français
 
 Estafette est en préversion. La version 1 est construite par son mainteneur ; **les contributions de code ouvriront une fois la v1 fonctionnelle de bout en bout.**
@@ -33,3 +39,9 @@ Règles pour toute contribution :
 - Les contributions sont acceptées sous la licence du projet, GNU AGPL-3.0.
 - Ne versionnez jamais de vrai mot de passe, jeton, clé, adresse mail ou contenu de mail. Utilisez `example.com` et des valeurs fictives évidentes.
 - Gardez le cœur léger : PHP 8.2, sans framework, sans dépendance qui ne tournerait pas en mutualisé.
+
+### Contrôles de confidentialité
+
+Copiez votre adresse noreply dans les [réglages GitHub](https://github.com/settings/emails). Dans chaque clone, remplacez la valeur fictive dans `git config --local user.email "VOTRE_ADRESSE_NOREPLY_GITHUB"`. Vérifiez les fichiers préparés avec `python3 .github/privacy/check.py --staged`. Python 3 sert uniquement aux contrôles de développement.
+
+Le contrôle Privacy examine les adresses de l’auteur et du validateur de chaque nouveau commit, les messages de commit, les ajouts de texte et les noms de fichiers sur les branches et les PR. Il signale les adresses personnelles, chemins de répertoires personnels, liens de session et noms de fichiers sensibles. Utilisez des domaines d’exemple dans les tests. Les adresses de `composer.lock` sont exemptées car elles identifient les auteurs des dépendances. Gitleaks vérifie séparément les secrets. Vérifiez manuellement les fichiers binaires et captures d’écran. Les contrôles GitHub ont lieu après publication, d’où l’intérêt de vérifier localement avant l’envoi.
