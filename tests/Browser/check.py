@@ -47,6 +47,10 @@ def exercise(page, folder, width):
     for name in ("login", "consent", "done", "empty", "saved"):
         load(page, folder, name)
         layout(page, (*context, name))
+        if name == "done":
+            page.click(".es-first summary")
+            assert page.locator(".es-first input").count() == 3
+            layout(page, (*context, "first use"))
         if name in ("empty", "saved"):
             expected = "agents" if name == "empty" else "access"
             assert page.locator(".is-current").get_attribute("id") == expected
@@ -81,10 +85,32 @@ def exercise(page, folder, width):
     # Only the navigation is simulated. PHP validation has separate tests.
     page.evaluate("window.fetch = async () => ({json: async () => ({ok:true})})")
     page.click(".es-step--welcome [data-next]")
-    for step in ("code", "mailbox", "access", "owner", "sending", "recap"):
+    for step in ("code", "mailbox", "owner", "access", "recap"):
         page.wait_for_selector(f"#step-{step}.is-current, [data-step='{step}'].is-current")
         layout(page, (*context, step))
-        if step != "recap":
+        assert page.locator("[data-progress]").count() == 4
+        if step == "mailbox":
+            page.fill("#email", "camille@example.com")
+        if step == "owner":
+            assert page.is_visible("[data-imap-ok]")
+        if step == "access":
+            assert page.is_checked("#access-draft")
+            page.click("label[for=access-read]")
+            assert page.is_checked("#access-read")
+            selected = page.inner_text("label[for=access-read] .es-choice__title")
+        if step == "recap":
+            assert page.inner_text("[data-recap=access]") == selected
+            assert not page.is_visible("#timezone")
+            page.focus(".es-preferences summary")
+            page.keyboard.press("Enter")
+            assert page.is_visible("#timezone")
+            assert page.input_value("input[name=name]") == ""
+            layout(page, (*context, "preferences"))
+            page.click(".es-recap [data-goto=mailbox]")
+            page.fill("#email", "new@example.com")
+            assert page.is_disabled("[data-progress=owner] button")
+            assert page.locator("[data-imap-ok]").get_attribute("hidden") is not None
+        else:
             page.click(".es-step.is-current [data-next]")
 
 
@@ -107,6 +133,10 @@ def main():
                         for name in ("setup", "settings", "done", "consent"):
                             load(page, folder, name)
                             layout(page, (lang, width, name, "no JS"))
+                            if name == "setup":
+                                page.click(".es-preferences summary")
+                                assert page.is_visible("#timezone")
+                                assert page.is_visible(".es-submit button")
                             assert not page.locator("[data-js-only]:visible").count()
             page.close()
         browser.close()

@@ -6,7 +6,7 @@
 
 Estafette connects **one IMAP/SMTP mailbox** to your assistants. Install it on your own hosting and keep using your usual email app. By default, the agent writes drafts for you to review and send.
 
-> **Which version will you install?** [`main`](https://github.com/charlydsly/estafette-mcp/tree/main) contains **1.0.0-rc.2**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
+> **Which version will you install?** This revision contains **1.0.0-rc.3**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
 
 ## Try a conversation
 

@@ -16,7 +16,7 @@ Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accè
 
 ## 1. Installer
 
-Ces commandes installent la 1.0.0-rc.2 depuis `main`. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
+Ces commandes installent `main`. Pour tester la 1.0.0-rc.3, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git

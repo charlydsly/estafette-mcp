@@ -30,7 +30,7 @@ final class Guide
             $panels .= '</ol>';
         }
 
-        return '<div class="es-guide"><p class="es-field__label">' . Html::e($lang->t('guide.address')) . '</p>'
+        return '<div class="es-guide" data-copy-failed="' . Html::e($lang->t('setup.copy_failed')) . '"><p class="es-field__label">' . Html::e($lang->t('guide.address')) . '</p>'
             . Html::copyable($mcpUrl, $lang->t('ui.copy'), $lang->t('ui.copied'))
             . '<fieldset class="es-tabs"><legend class="es-guide__pick">' . Html::e($lang->t('guide.pick')) . '</legend>'
             . '<div class="es-tabs__bar">' . $bar . '</div><div class="es-tabs__panels">' . $panels . '</div></fieldset></div>';
@@ -49,6 +49,22 @@ final class Guide
         }
 
         return '<span class="es-step-title">' . $format($parts[0]) . '</span><span class="es-step-text">' . $format($parts[1]) . '</span>';
+    }
+
+    /** Manual confirmations stay in this document. Copying an address proves no access. */
+    public static function firstUse(Lang $lang, string $access): string
+    {
+        $e = Html::e(...);
+        $items = '';
+        foreach ($access === 'read' ? ['auth', 'read'] : ['auth', 'read', 'draft'] as $step) {
+            $prompt = $step === 'auth' ? '' : '<blockquote>' . $e($lang->t('setup.prompt_' . $step)) . '</blockquote>';
+            $items .= '<li>' . $prompt . '<label><input type="checkbox" autocomplete="off">'
+                . $e($lang->t('setup.first_' . $step)) . '</label></li>';
+        }
+
+        return '<details class="es-first"><summary>' . Html::icon('check') . $e($lang->t('setup.first_title')) . '</summary>'
+            . '<p>' . $e($lang->t('setup.first_hint')) . '</p><ul>' . $items . '</ul>'
+            . '<p>' . $e($lang->t('setup.missing_client')) . '</p></details>';
     }
 
     /** New-mail alerts: an optional extra, folded in its own card; open, it gives three moves and the command. */

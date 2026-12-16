@@ -6,6 +6,11 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.3
+
+- L’installation passe à quatre étapes et un récapitulatif modifiable. Le nom, la signature, la langue et le fuseau sont facultatifs. Le niveau Brouillons reste sélectionné par défaut.
+- Le guide distingue le test IMAP, la copie de l’adresse, l’autorisation et la première lecture. Le test manuel du brouillon dépend des droits. En cas d’échec final, les secrets sont à ressaisir.
+
 ### 1.0.0-rc.2
 
 - Réglages sur une colonne sur téléphone, droits présentés en liste sur petit écran, contraste et focus renforcés. La navigation suit l’historique et les liens de rubrique. Sans script, l’installation masque les commandes inactives.

@@ -136,12 +136,29 @@
   $$('[data-copy]').forEach(function (b) {
     if (!navigator.clipboard) { return; }
     var label = $('span', b); var text = label.textContent;
+    var guide = b.closest('.es-guide');
+    label.setAttribute('aria-live', 'polite');
     b.hidden = false;
     b.addEventListener('click', function () {
+      var notice = guide && $('.es-copy-note', guide);
+      if (notice) { notice.remove(); }
       navigator.clipboard.writeText(b.getAttribute('data-copy')).then(function () {
         label.textContent = b.getAttribute('data-copied');
         b.classList.remove('is-copied'); void b.offsetWidth; b.classList.add('is-copied');
         setTimeout(function () { label.textContent = text; b.classList.remove('is-copied'); }, 2000);
+      }).catch(function () {
+        var value = $('.es-copy__value', b.parentNode);
+        var range = document.createRange();
+        range.selectNodeContents(value);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        if (guide) {
+          var hint = document.createElement('p');
+          hint.className = 'es-copy-note';
+          hint.setAttribute('role', 'status');
+          hint.textContent = guide.dataset.copyFailed;
+          b.parentNode.after(hint);
+        }
       });
     });
   });
@@ -260,16 +277,9 @@
   function show(step, focus, first) {
     var was = current ? section(current) : null, from = was ? was.offsetHeight : 0;
     current = step;
+    revision++;
     $$('.es-step', root).forEach(function (s) { s.classList.toggle('is-current', s.getAttribute('data-step') === step); });
-    // The menu remembers the furthest step reached: going back keeps the later ones ticked and reachable.
-    var items = $$('[data-progress]', root), at = -1;
-    items.forEach(function (p, i) { if (p.getAttribute('data-progress') === step) { at = i; } });
-    furthest = Math.max(furthest, at);
-    items.forEach(function (p, i) {
-      if (i === at) { p.setAttribute('aria-current', 'step'); } else { p.removeAttribute('aria-current'); }
-      p.classList.toggle('is-done', i !== at && i < furthest);
-      var link = $('button', p); if (link) { link.disabled = i === at || i > furthest; }
-    });
+    progress(step);
     var wasWelcome = root.classList.contains('is-welcome');
     root.classList.toggle('is-welcome', step === 'welcome');
     // Leaving the welcome card: the wide panel (menu + step) comes in as a whole.
@@ -282,7 +292,20 @@
     if (step === 'recap') { recap(); }
     var card = section(step);
     if (card !== was) { if (was) { resize(card, from); } arrive(card, first); }
+    if (focus !== false && card.getBoundingClientRect().top < 0) { form.scrollIntoView(); }
     if (focus !== false) { var t = $('.es-step__title', card); if (t) { t.focus({ preventScroll: true }); } }
+  }
+  function progress(step) {
+    // The menu remembers the furthest step reached: going back keeps the later ones ticked and reachable.
+    var items = $$('[data-progress]', root), at = -1;
+    items.forEach(function (p, i) { if (p.getAttribute('data-progress') === step) { at = i; } });
+    if (step === 'recap') { at = items.length; }
+    furthest = Math.max(furthest, at);
+    items.forEach(function (p, i) {
+      if (i === at) { p.setAttribute('aria-current', 'step'); } else { p.removeAttribute('aria-current'); }
+      p.classList.toggle('is-done', i !== at && i < furthest);
+      var link = $('button', p); if (link) { link.disabled = i === at || i > furthest; }
+    });
   }
   function move(delta) { show(order[Math.max(0, Math.min(order.length - 1, order.indexOf(current) + delta))]); }
 
@@ -292,22 +315,36 @@
     if (box) { $('span', box).textContent = text || ''; box.hidden = !text; }
   }
 
+  var revision = 0;
+  form.addEventListener('input', function (e) {
+    if (e.target.closest('[data-step="mailbox"]')) { $('[data-imap-ok]', form).hidden = true; }
+    if (current !== 'recap') {
+      furthest = -1;
+      progress(current);
+    }
+    revision++;
+  });
   function check(step) {
+    var started = revision;
     var s = section(step), status = $('[data-status]', s), button = $('[data-next]', s);
     $$('[aria-invalid]', s).forEach(function (i) { setError(i.name, ''); });
     status.className = 'es-step__status'; status.textContent = words.checking;
+    if (button.disabled) { return; }
     button.disabled = true;
     var data = new FormData(form); data.set('check', step);
-    if (step !== 'sending') { data.delete('signature_file'); }
+    data.delete('signature_file');
+    data.delete('signature');
     fetch(form.getAttribute('action'), { method: 'POST', body: data, headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
       .then(function (res) {
         button.disabled = false; status.textContent = '';
+        if (started !== revision) { return; }
         if (res.ok) {
-          if (res.message) { status.textContent = res.message; status.classList.add('is-ok'); setTimeout(function () { move(1); }, 700); } else { move(1); }
+          if (step === 'mailbox') { $('[data-imap-ok]', form).hidden = false; }
+          move(1);
           return;
         }
-        if (res.message) { status.textContent = res.message; }
+        if (res.message || res.detail) { status.textContent = res.message || res.detail; }
         if (res.servers) { $('[data-servers]', root).open = true; }
         if (res.step && res.step !== step) { show(res.step, false); }
         var first = null;
@@ -326,7 +363,7 @@
     var accessName = accessLabel ? ($('.es-levels__name', accessLabel) || $('.es-choice__title', accessLabel)) : null;
     set('access', accessName ? accessName.textContent : words.none);
     set('owner', v('owner_password') ? words.password_set : words.none);
-    set('sending', (v('name') || words.none) + ', ' + (v('signature') ? words.signature : words.no_signature));
+
   }
 
   form.addEventListener('submit', function (e) {
@@ -339,16 +376,7 @@
   var start = $('.es-step--welcome [data-next]', root);
   if (start) { start.addEventListener('click', function () { show('code'); }); }
 
-  // Guesses: the name from the address, the time zone from the browser.
-  var email = form.elements.email, name = form.elements.name;
-  if (email && name) {
-    email.addEventListener('change', function () {
-      if (name.value) { return; }
-      var local = email.value.split('@')[0] || '';
-      if (/^(contact|info|hello|bonjour|admin|mail)$/i.test(local)) { return; }
-      name.value = local.split(/[._-]+/).filter(Boolean).map(function (p) { return p.charAt(0).toUpperCase() + p.slice(1); }).join(' ');
-    });
-  }
+  // Keep the optional sender name empty unless the owner supplies it.
   var tz = $('[data-timezone]', form);
   try {
     var guess = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -358,5 +386,10 @@
   if (url && shown) { url.addEventListener('input', function () { shown.textContent = url.value; }); }
 
   show(root.getAttribute('data-start') || 'welcome', root.getAttribute('data-start') !== 'welcome', true);
-  var summary = $('[data-summary]', root); if (summary) { summary.focus(); }
+  var summary = $('[data-summary]', root);
+  if (summary) {
+    // The full POST clears secrets. Resume from the code before revisiting later fields.
+    $$('a', summary).forEach(function (a) { a.replaceWith(a.textContent); });
+    summary.focus();
+  }
 })();

@@ -2,7 +2,7 @@
 
 [English version](install.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis `main` installe la 1.0.0-rc.2 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
+**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis cette révision installe la 1.0.0-rc.3 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
 
 Une installation en moins de 15 minutes reste un objectif de validation. Prévoyez un délai supplémentaire pour le DNS et le HTTPS. Pour tester la RC sur mutualisé, [construisez le ZIP localement](validation.fr.md).
 
@@ -107,15 +107,14 @@ Ouvrez ensuite `https://estafette.example.com/setup` et suivez [Remplir la page 
 
 ## Remplir la page d'installation
 
-La page vous guide en cinq courtes étapes, avec la liste à gauche.
+La RC3 propose quatre étapes après les vérifications de l’accueil. Les écrans du ZIP publié peuvent différer.
 
-1. **Vérification de l'hébergement.** Tout doit être coché. S'il y a une croix, la page dit quoi corriger. Cliquez ensuite sur **Commencer**.
-2. **Code d'installation.** Il prouve que l'hébergement est bien à vous. Si un agent a fait l'installation, il vous l'a donné. Sinon, ouvrez le fichier `estafette/storage/setup-code.txt` dans le gestionnaire de fichiers et copiez son contenu. Sous Docker, lancez `docker compose exec --user www-data estafette php bin/estafette setup-code` depuis le dossier contenant `compose.yml`.
-3. **Votre boîte mail.** Tapez l'adresse et son mot de passe. Estafette trouve tout seul les réglages de la boîte. S'il n'y arrive pas, ouvrez *Je veux régler les serveurs moi-même* et recopiez ce que votre hébergeur appelle « serveur entrant » (IMAP) et « serveur sortant » (SMTP). La connexion est testée avant que quoi que ce soit soit enregistré.
+1. **Code d'installation.** Il prouve que l'hébergement est bien à vous. Si un agent a fait l'installation, il vous l'a donné. Sinon, ouvrez le fichier `estafette/storage/setup-code.txt` dans le gestionnaire de fichiers et copiez son contenu. Sous Docker, lancez `docker compose exec --user www-data estafette php bin/estafette setup-code` depuis le dossier contenant `compose.yml`.
+2. **Votre boîte mail.** Tapez l'adresse et son mot de passe. Estafette trouve tout seul les réglages de la boîte. S'il n'y arrive pas, ouvrez *Je veux régler les serveurs moi-même* et recopiez ce que votre hébergeur appelle « serveur entrant » (IMAP) et « serveur sortant » (SMTP). La connexion est testée avant que quoi que ce soit soit enregistré.
+3. **Votre mot de passe Estafette.** Choisissez-en un nouveau, d'au moins 12 caractères, différent de celui de la boîte. Vous le taperez une fois pour autoriser chaque agent.
 4. **Ce que vos agents ont le droit de faire.** Le niveau recommandé, *lire, trier et préparer des brouillons*, n'envoie jamais rien tout seul : les brouillons vous attendent dans votre messagerie.
-5. **Votre mot de passe Estafette.** Choisissez-en un nouveau, d'au moins 12 caractères, différent de celui de la boîte. Vous le taperez une fois pour autoriser chaque agent. Vous pouvez aussi ajouter votre signature mail (fichier `.html` ou code HTML collé), la langue et le fuseau horaire.
 
-Cliquez sur **Installer Estafette**. La dernière page donne l'adresse à coller dans votre agent. La page d'installation se verrouille ensuite ; tout reste modifiable dans les réglages.
+Au récapitulatif, vérifiez les droits. Vous pouvez ajouter votre nom, votre signature HTML, la langue et le fuseau horaire. Cliquez sur **Installer Estafette**. Copiez l’adresse dans votre assistant puis autorisez la connexion. Ouvrez **Tester la connexion** et comparez la réponse à votre boîte. Si le niveau choisi le permet, vérifiez aussi la présence du brouillon. Le test IMAP ne vérifie pas l’envoi SMTP.
 
 ## Connecter votre agent
 

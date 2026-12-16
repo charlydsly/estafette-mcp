@@ -6,6 +6,11 @@
 
 These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
 
+### 1.0.0-rc.3
+
+- Setup now has four steps and an editable review. Name, signature, language and time zone are optional. Drafts remains the default.
+- The guide separates the IMAP check, copying the URL, authorization and first read. The manual draft test depends on permissions. A failed final check requires entering secrets again.
+
 ### 1.0.0-rc.2
 
 - Single-column settings on phones, stacked permission choices on small screens, stronger contrast and keyboard focus. Browser history and section links work together. The script-free installer hides inactive controls.

@@ -67,7 +67,7 @@ final class Html
             . '<script nonce="' . $nonce . '">document.documentElement.classList.replace("es-nojs","es-js")</script>'
             . '</head><body class="es-page es-page--setup es-page--' . self::e($kind) . '">'
             . '<a class="es-skip" href="#main">' . self::e($lang->t('ui.skip')) . '</a>'
-            . '<header class="es-header"><span class="es-brand">Estafette</span>' . $menu . '</header>'
+            . '<header class="es-header"><span class="es-brand">' . self::icon('mail') . 'Estafette</span>' . $menu . '</header>'
             . '<main class="es-main" id="main" tabindex="-1">' . $body . '</main>'
             . '<script nonce="' . $nonce . '">' . $js . '</script>'
             . '</body></html>';

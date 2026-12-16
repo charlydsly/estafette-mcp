@@ -85,7 +85,7 @@ final class ConsentPage
         $body = '<section class="es-step es-solo es-consent"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('shield') . '</div>'
             . '<h1 class="es-step__title">' . $e($lang->t('consent.title', ['agent' => $name])) . '</h1>'
             . '<p class="es-step__intro">' . sprintf($e($lang->t('consent.mailbox')), '<strong>' . $e($this->mailbox) . '</strong>') . '</p></div>'
-            . '<div class="es-consent__abilities" aria-labelledby="es-abilities-title"><p class="es-consent__label" id="es-abilities-title">' . $e($lang->t('consent.abilities_title', ['agent' => $name])) . '</p>' . $abilities . '</div>'
+            . '<div class="es-consent__abilities" aria-labelledby="es-abilities-title"><p class="es-consent__label" id="es-abilities-title">' . $e($lang->t('consent.abilities_title', ['agent' => $name])) . '</p>' . $abilities . '<p class="es-consent-note">' . $e($lang->t('setup.consent_note')) . '</p></div>'
             . '<p class="es-return">' . sprintf($e($lang->t('consent.returns')), '<strong>' . $e($host) . '</strong>') . '</p>'
             . ($loopback ? Html::alert('warning', '<p>' . $e($lang->t('consent.loopback')) . '</p>') : '')
             . ($error === 'blocked' ? Html::alert('error', '<p>' . $e((string) $errorText) . '</p>', null, true) : '')

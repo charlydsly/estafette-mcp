@@ -39,3 +39,8 @@ Follow the [banner](images/banner.png) with faint envelopes on a light backgroun
 The [UX plan](ux-plan.md) separates shipped fixes from future journeys. Below 761 px the script switches the sidebar to a native picker. Without JavaScript, anchor links and forms stay in document order. Only a section ID may select a panel. Mail content remains inert.
 
 After `composer install`, install Playwright for Python and Chromium on a development machine. From the repository root run `python3 tests/Browser/check.py`. Set `CHROMIUM` to a custom executable if needed. No browser dependency ships with the web application. The suite generates temporary PHP pages, simulates intermediate setup responses and checks clipping inside panels, history, focus and unsaved edits. Repeat manually at 200% zoom and on real devices.
+
+## First use · RC3
+
+- Setup now has four steps and an editable review. Name, signature, language and time zone are optional. Drafts remains the default.
+- The guide separates the IMAP check, copying the URL, authorization and first read. The manual draft test depends on permissions. A failed final check requires entering secrets again.

@@ -35,3 +35,8 @@ Conserver le fond clair à enveloppes discrètes, les cartes blanches avec ombre
 Le [plan de refonte](ux-plan.fr.md) distingue les corrections intégrées des parcours à venir. Sous 761 px, le script remplace la navigation latérale par un sélecteur natif. Sans JavaScript, liens et formulaires restent dans l’ordre du document. Seul un identifiant de rubrique peut sélectionner un panneau. Le contenu des mails reste inerte.
 
 Après `composer install`, installez Playwright pour Python et Chromium sur la machine de développement. À la racine du dépôt, lancez `python3 tests/Browser/check.py`. Si besoin, indiquez le chemin de l’exécutable dans `CHROMIUM`. Aucune dépendance navigateur sur le serveur. Les tests produisent des pages PHP temporaires, simulent les réponses intermédiaires de l’installation et vérifient le débordement interne, l’historique, le focus et les modifications non enregistrées. Répétez manuellement à 200 % de zoom et sur des appareils physiques.
+
+## Premier usage · RC3
+
+- L’installation passe à quatre étapes et un récapitulatif modifiable. Le nom, la signature, la langue et le fuseau sont facultatifs. Le niveau Brouillons reste sélectionné par défaut.
+- Le guide distingue le test IMAP, la copie de l’adresse, l’autorisation et la première lecture. Le test manuel du brouillon dépend des droits. En cas d’échec final, les secrets sont à ressaisir.

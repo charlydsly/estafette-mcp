@@ -31,7 +31,7 @@ foreach (['fr', 'en'] as $lang) {
     $save = static fn ($page, $response) => file_put_contents("$dir/$page.html", $response->body);
     $setup = new Installer($path, $storage, static fn () => null, null, static fn () => [993 => true, 465 => true, 587 => true]);
     $save('setup', $setup->handle($request('/setup'), $url));
-    $save('done', (new ReflectionMethod($setup, 'done'))->invoke($setup, Lang::detect($request('/setup')), "$url/mcp", 'mail.example.com'));
+    $save('done', (new ReflectionMethod($setup, 'done'))->invoke($setup, Lang::detect($request('/setup')), "$url/mcp", 'mail.example.com', 'draft'));
 
     ConfigWriter::write($path, [
         'account' => ['email' => 'camille@example.com', 'name' => 'Camille'],

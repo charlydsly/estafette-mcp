@@ -2,7 +2,7 @@
 
 Base étudiée — [1.0.0-rc.1, commit 1e90d27](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). [English](ux-plan.md) · [Jalons RC2 à stable](../ROADMAP.fr.md#plan-de-refonte-ux-et-interface)
 
-> Les mesures et anomalies ci-dessous décrivent la RC1. La RC2 corrige les blocages mobiles, le consentement, le retour après décision et la navigation. Les parcours proposés pour les RC3 à RC6 restent à développer. La maquette exploratoire en français reste hors du produit.
+> Les mesures et anomalies ci-dessous décrivent la RC1. La RC2 corrige les blocages mobiles, le consentement, le retour après décision et la navigation. La RC3 implémente les quatre étapes et le guide de connexion. Il reste à observer une première lecture et un brouillon avec des utilisateurs, puis à développer les RC4 à RC6. La maquette exploratoire en français reste hors du produit.
 
 ## Décision proposée
 

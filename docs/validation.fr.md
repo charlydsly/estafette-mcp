@@ -1,4 +1,4 @@
-# Validation de la 1.0.0-rc.2
+# Validation de la 1.0.0-rc.3
 
 [English](validation.md) · [Matrice](tested-with.fr.md) · [Feuille de route](../ROADMAP.fr.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
@@ -6,11 +6,11 @@ La décision de publier la 1.0 stable reste ouverte. Utilisez des comptes de tes
 
 ## Installation et retour arrière
 
-**Préparer la candidate.** Sur une machine de confiance avec Git, PHP 8.2+, Composer, Bash, tar et zip, placez-vous sur la révision à tester. Lancez `scripts/build-archive.sh` à la racine du dépôt. Le script empaquette le commit `HEAD`. Vérifiez la version et conservez l’empreinte de `dist/estafette-1.0.0-rc.2.zip`. Identifiez cette archive comme une compilation locale. Utilisez un répertoire neuf pour chaque installation.
+**Préparer la candidate.** Sur une machine de confiance avec Git, PHP 8.2+, Composer, Bash, tar et zip, placez-vous sur la révision à tester. Lancez `scripts/build-archive.sh` à la racine du dépôt. Le script empaquette le commit `HEAD`. Vérifiez la version et conservez l’empreinte de `dist/estafette-1.0.0-rc.3.zip`. Identifiez cette archive comme une compilation locale. Utilisez un répertoire neuf pour chaque installation.
 
 Sur mutualisé (ZIP) et VPS (Docker), faites suivre le [parcours bêta](beta.fr.md) à une personne qui ne programme pas. Chronométrez du début du guide à la lecture du premier message et à la vérification du brouillon dans la messagerie. Notez le temps total, les interventions et les blocages. Objectif inférieur à 15 minutes en autonomie. Notez séparément les résultats de ChatGPT et de Claude dans la matrice.
 
-Sur une copie isolée, vérifiez l’installation vierge puis le passage de 0.9 à la RC et la restauration. Dans le dépôt avec les deux ZIP de confiance, lancez `scripts/verify-upgrade.sh 0.9.0-alpha 1.0.0-rc.2`. Le script utilise le programme de mise à jour de chaque version. Il vérifie la configuration, le fichier de signature, un fichier témoin, un jeton de test et le rendu MIME texte et HTML. Il ne valide pas le téléchargement réseau ni la restauration d’un volume Docker.
+Sur une copie isolée, vérifiez l’installation vierge puis le passage de 0.9 à la RC et la restauration. Dans le dépôt avec les deux ZIP de confiance, lancez `scripts/verify-upgrade.sh 0.9.0-alpha 1.0.0-rc.3`. Le script utilise le programme de mise à jour de chaque version. Il vérifie la configuration, le fichier de signature, un fichier témoin, un jeton de test et le rendu MIME texte et HTML. Il ne valide pas le téléchargement réseau ni la restauration d’un volume Docker.
 
 ## Signatures et revue indépendante
 
@@ -52,7 +52,7 @@ Le résultat mesure les manques, les doublons, la médiane et le 95e percentile 
 Lors de la création d’un tag, GitHub Actions signe la provenance du ZIP et vérifie le justificatif avant de préparer la publication. Pour une archive publiée avec son fichier Sigstore, utilisez une version récente de GitHub CLI. L’archive locale de développement ne dispose pas de cette attestation. Le bouton de mise à jour vérifie toujours le SHA-256.
 
 ```sh
-zip=estafette-1.0.0-rc.2.zip
+zip=estafette-1.0.0-rc.3.zip
 sha256sum -c "$zip.sha256"
 gh attestation verify "$zip" --bundle "$zip.sigstore.json" --repo charlydsly/estafette-mcp --signer-workflow charlydsly/estafette-mcp/.github/workflows/release.yml
 ```

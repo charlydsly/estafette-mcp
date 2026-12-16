@@ -16,7 +16,7 @@ On a Mac: `brew install php composer`. On shared hosting with SSH access, PHP an
 
 ## 1. Install
 
-These commands install 1.0.0-rc.2 from `main`. The hosting ZIP includes dependencies and predates these changes.
+These commands install `main`. To test 1.0.0-rc.3, switch to the corresponding revision before running Composer. The hosting ZIP includes dependencies and predates these changes.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
