@@ -1472,16 +1472,16 @@
         },
         {
             "name": "symfony/mailer",
-            "version": "v7.4.26",
+            "version": "v7.4.27",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mailer.git",
-                "reference": "dc460c773aee4ab0160d8cf538b48d70f6931061"
+                "reference": "e3d9a05f226a1359a1b711f5dd886572b058e5e5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mailer/zipball/dc460c773aee4ab0160d8cf538b48d70f6931061",
-                "reference": "dc460c773aee4ab0160d8cf538b48d70f6931061",
+                "url": "https://api.github.com/repos/symfony/mailer/zipball/e3d9a05f226a1359a1b711f5dd886572b058e5e5",
+                "reference": "e3d9a05f226a1359a1b711f5dd886572b058e5e5",
                 "shasum": ""
             },
             "require": {
@@ -1503,6 +1503,7 @@
             "require-dev": {
                 "symfony/console": "^6.4|^7.0|^8.0",
                 "symfony/http-client": "^6.4|^7.0|^8.0",
+                "symfony/http-kernel": "^6.4|^7.0|^8.0",
                 "symfony/messenger": "^6.4|^7.0|^8.0",
                 "symfony/twig-bridge": "^6.4|^7.0|^8.0"
             },
@@ -1532,7 +1533,7 @@
             "description": "Helps sending emails",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/mailer/tree/v7.4.26"
+                "source": "https://github.com/symfony/mailer/tree/v7.4.27"
             },
             "funding": [
                 {
@@ -1552,20 +1553,21 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T08:52:42+00:00"
+            "time": "2026-12-15T18:49:26+00:00",
+            "published-time": "2026-12-16T08:30:38+00:00"
         },
         {
             "name": "symfony/mime",
-            "version": "v7.4.26",
+            "version": "v7.4.27",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/mime.git",
-                "reference": "cc64e91dd05703483057b8d7e7d95c209d538065"
+                "reference": "002f430e3b99a6295979f32ea5b9c735d77ebcb9"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/mime/zipball/cc64e91dd05703483057b8d7e7d95c209d538065",
-                "reference": "cc64e91dd05703483057b8d7e7d95c209d538065",
+                "url": "https://api.github.com/repos/symfony/mime/zipball/002f430e3b99a6295979f32ea5b9c735d77ebcb9",
+                "reference": "002f430e3b99a6295979f32ea5b9c735d77ebcb9",
                 "shasum": ""
             },
             "require": {
@@ -1621,7 +1623,7 @@
                 "mime-type"
             ],
             "support": {
-                "source": "https://github.com/symfony/mime/tree/v7.4.26"
+                "source": "https://github.com/symfony/mime/tree/v7.4.27"
             },
             "funding": [
                 {
@@ -1641,7 +1643,8 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-10T08:56:23+00:00"
+            "time": "2026-12-16T07:05:10+00:00",
+            "published-time": "2026-12-16T08:30:26+00:00"
         },
         {
             "name": "symfony/polyfill-iconv",
@@ -4145,5 +4148,5 @@
     "platform-overrides": {
         "php": "8.2.0"
     },
-    "plugin-api-version": "2.6.0"
+    "plugin-api-version": "2.11.0"
 }
