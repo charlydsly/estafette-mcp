@@ -1,14 +1,19 @@
 # Estafette channel for Claude Code
 
-Pushes Estafette's new email alerts (`mail.received`) into a running Claude Code session, as a one-way [Claude Code channel](https://code.claude.com/docs/en/channels-reference). It polls your Estafette server (`events/poll`, OAuth like any other agent) and only reports arrivals.
+[Français](README.fr.md) · [Full guide](../docs/claude.md) · [Documentation](../docs/README.md)
 
-Setup: [docs/claude.md](../docs/claude.md#2-a-claude-code-channel) · Français : [docs/claude.fr.md](../docs/claude.fr.md#2-un-channel-claude-code)
+This one-way [channel](https://code.claude.com/docs/en/channels-reference) polls `events/poll` via OAuth and reports `mail.received` in an open session. Set up the [watcher](../docs/events.md) first. Reading messages requires a separate MCP connection.
+
+Use Node.js 20+ from the repository root on your computer. The hosting ZIP excludes this component. Replace the URL. Only load a development channel whose code you trust.
 
 ```bash
-npm install
+cd channel
+npm ci
 node estafette-channel.mjs login https://estafette.example.com/mcp
 claude mcp add --scope user estafette-channel -- node "$PWD/estafette-channel.mjs"
 claude --dangerously-load-development-channels server:estafette-channel
 ```
 
-Tests: `npm test`.
+In `channel/`, run `node estafette-channel.mjs status` to check the connection. `node estafette-channel.mjs logout` removes the local credentials. Also revoke access in `/settings`.
+
+Tests — `npm test`.

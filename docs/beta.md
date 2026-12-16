@@ -1,8 +1,8 @@
 # Become a beta tester
 
-[Version française](beta.fr.md)
+[Version française](beta.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Estafette runs today on two real installations: O2Switch shared hosting and a VPS with a Zimbra mailbox, with ChatGPT and Claude. That is a good start, but there are hundreds of web hosts and more and more AI agents. The only way to know where Estafette works is to install it, on your side.
+See [earlier field tests](tested-with.md). The RC still needs independent validation.
 
 If your email address is hosted by a web host or on your own server, and you use an AI agent, your test is valuable. Half an hour is enough, and you don't need to know how to code.
 
@@ -26,7 +26,7 @@ Gmail and Microsoft 365 are not concerned: official connectors already exist for
 
 ## The test run
 
-1. **Install the latest pre-release** by following the [installation guide](install.md). Note the time it took and where you hesitated.
+1. [Install](install.md) on a dedicated test mailbox. Note version, ZIP or commit, time, help and difficulties.
 2. **Connect your agent** with the address ending in `/mcp`, at the *Drafts* access level.
 3. **Ask it a few simple tasks**, for example:
    - "Which folders does my mailbox have?"
@@ -34,8 +34,8 @@ Gmail and Microsoft 365 are not concerned: official connectors already exist for
    - "Find the emails about invoices."
    - "Create an Estafette test folder and move the latest email into it."
    - "Draft a reply to the latest email saying I'll get back to them tomorrow."
-4. **Open your mail app**: the draft should be in the Drafts folder, with your signature if you added one.
-5. **Send yourself an email** from another address and see whether your agent is told. Today only ChatGPT receives these alerts; with another agent, just note what happens.
+4. **Open your mail app**: the draft should be in the Drafts folder, with your signature if you added one. On the RC, request an edit and check **Estafette Versions**.
+5. If [alerts](events.md) are enabled, send a test message and record the delay and method (subscription, [Claude routine or channel](claude.md)).
 
 Nothing works? That is a useful result too. Note the message shown and the step where you got stuck.
 
@@ -47,6 +47,8 @@ If an agent installed Estafette for you, it can also write the report, or propos
 
 
 ## What must never appear in a report
+
+Keep EML files and raw logs private.
 
 Reports are public. Never include:
 

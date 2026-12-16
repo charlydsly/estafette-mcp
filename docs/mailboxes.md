@@ -1,8 +1,8 @@
 # My mailbox
 
-[Français](mailboxes.fr.md)
+[Français](mailboxes.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Estafette opens any mailbox that offers IMAP and SMTP with a password. This page lists, provider by provider, what to prepare. The `/setup` page already recognises the addresses below and fills in the servers by itself.
+Check that your plan permits IMAP and SMTP password authentication. Enable both protocols and use an app password if needed. Test the servers suggested at `/setup`.
 
 Entries marked **to test** come from the providers' help pages but have not been confirmed with Estafette yet. If you try one, [send a report](beta.md): it will move to the [“Tested with”](tested-with.md) table.
 

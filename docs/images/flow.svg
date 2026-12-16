@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="464" viewBox="0 0 1000 464" role="img" aria-labelledby="title">
+<title id="title">One mailbox, two ways in</title>
+<defs>
+<pattern id="post" width="118" height="89" patternUnits="userSpaceOnUse">
+<g transform="translate(22 26) rotate(-12)" stroke="#e8e8e8" fill="none"><rect width="22" height="15" rx="3"/><path d="M1 2l10 7 10-7"/></g>
+</pattern>
+<radialGradient id="paper"><stop stop-color="#fff"/><stop offset="1" stop-color="#f6f6f6"/></radialGradient>
+<filter id="lift" x="-25%" y="-30%" width="150%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<rect width="1000" height="464" fill="url(#paper)"/>
+<rect width="1000" height="464" fill="url(#post)"/>
+<g font-family="Inter,Arial,sans-serif" fill="#171717">
+<text x="500" y="49" text-anchor="middle" font-weight="bold" letter-spacing="-1" font-size="32">One mailbox, two ways in</text>
+<g>
+<rect x="30" y="95" width="265" height="94" rx="16" fill="#111" opacity=".09" filter="url(#lift)"/>
+<rect x="30" y="86" width="265" height="94" rx="16" fill="#fff" stroke="#f1f1f1"/>
+<rect x="39" y="136" width="247" height="34" rx="9" fill="#f6f6f6"/>
+<circle cx="162.5" cy="86" r="6" fill="#12aa66" stroke="white" stroke-width="2"/>
+</g>
+<text x="162.5" y="124" text-anchor="middle" fill="#171717" font-size="21" font-weight="bold">Remote agent</text>
+<text x="162.5" y="153" text-anchor="middle" fill="#535353" font-size="17" font-weight="normal">MCP · HTTPS + OAuth</text>
+<g>
+<rect x="30" y="226" width="265" height="94" rx="16" fill="#111" opacity=".09" filter="url(#lift)"/>
+<rect x="30" y="217" width="265" height="94" rx="16" fill="#fff" stroke="#f1f1f1"/>
+<rect x="39" y="267" width="247" height="34" rx="9" fill="#f6f6f6"/>
+<circle cx="162.5" cy="217" r="6" fill="#12aa66" stroke="white" stroke-width="2"/>
+</g>
+<text x="162.5" y="255" text-anchor="middle" fill="#171717" font-size="21" font-weight="bold">Local agent</text>
+<text x="162.5" y="284" text-anchor="middle" fill="#535353" font-size="17" font-weight="normal">MCP · stdio</text>
+<g>
+<rect x="368" y="160" width="257" height="94" rx="16" fill="#111" opacity=".09" filter="url(#lift)"/>
+<rect x="368" y="151" width="257" height="94" rx="16" fill="#fff" stroke="#11ac67"/>
+<rect x="377" y="201" width="239" height="34" rx="9" fill="#f6f6f6"/>
+<circle cx="496.5" cy="151" r="6" fill="#12aa66" stroke="white" stroke-width="2"/>
+</g>
+<text x="496.5" y="189" text-anchor="middle" fill="#171717" font-size="21" font-weight="bold">Estafette</text>
+<text x="496.5" y="218" text-anchor="middle" fill="#535353" font-size="17" font-weight="normal">Permissions and rules</text>
+<g>
+<rect x="699" y="95" width="270" height="94" rx="16" fill="#111" opacity=".09" filter="url(#lift)"/>
+<rect x="699" y="86" width="270" height="94" rx="16" fill="#fff" stroke="#f1f1f1"/>
+<rect x="708" y="136" width="252" height="34" rx="9" fill="#f6f6f6"/>
+<circle cx="834.0" cy="86" r="6" fill="#12aa66" stroke="white" stroke-width="2"/>
+</g>
+<text x="834" y="124" text-anchor="middle" fill="#171717" font-size="21" font-weight="bold">Your mailbox</text>
+<text x="834" y="153" text-anchor="middle" fill="#535353" font-size="17" font-weight="normal">IMAP · read and sort</text>
+<g>
+<rect x="699" y="226" width="270" height="94" rx="16" fill="#111" opacity=".09" filter="url(#lift)"/>
+<rect x="699" y="217" width="270" height="94" rx="16" fill="#fff" stroke="#f1f1f1"/>
+<rect x="708" y="267" width="252" height="34" rx="9" fill="#f6f6f6"/>
+<circle cx="834.0" cy="217" r="6" fill="#12aa66" stroke="white" stroke-width="2"/>
+</g>
+<text x="834" y="255" text-anchor="middle" fill="#171717" font-size="21" font-weight="bold">Outgoing server</text>
+<text x="834" y="284" text-anchor="middle" fill="#535353" font-size="17" font-weight="normal">SMTP · TLS</text>
+<path d="M295 133H330V179H359" fill="none" stroke="#989898" stroke-width="2" stroke-dasharray="4 4"/><path d="M367 179l-10 -6v12z" fill="#10a762"/>
+<path d="M295 264H330V217H359" fill="none" stroke="#989898" stroke-width="2" stroke-dasharray="4 4"/><path d="M367 217l-10 -6v12z" fill="#10a762"/>
+<path d="M625 179H661V133H690" fill="none" stroke="#989898" stroke-width="2" stroke-dasharray="4 4"/><path d="M698 133l-10 -6v12z" fill="#10a762"/>
+<path d="M625 217H661V264H690" fill="none" stroke="#989898" stroke-width="2" stroke-dasharray="4 4"/><path d="M698 264l-10 -6v12z" fill="#10a762"/>
+<path d="M496 245V332H230V343M496 332H729V343" fill="none" stroke="#10a762" stroke-width="2.5" stroke-dasharray="6 4"/><g>
+<rect x="30" y="352" width="407" height="94" rx="16" fill="#111" opacity=".09" filter="url(#lift)"/>
+<rect x="30" y="343" width="407" height="94" rx="16" fill="#fff" stroke="#f1f1f1"/>
+<rect x="39" y="393" width="389" height="34" rx="9" fill="#f6f6f6"/>
+<circle cx="233.5" cy="343" r="6" fill="#12aa66" stroke="white" stroke-width="2"/>
+</g>
+<text x="233.5" y="381" text-anchor="middle" fill="#171717" font-size="21" font-weight="bold">Private storage</text>
+<text x="233.5" y="410" text-anchor="middle" fill="#535353" font-size="17" font-weight="normal">config.php · storage/ · SQLite</text>
+<g>
+<rect x="462" y="352" width="507" height="94" rx="16" fill="#111" opacity=".09" filter="url(#lift)"/>
+<rect x="462" y="343" width="507" height="94" rx="16" fill="#fff" stroke="#f1f1f1"/>
+<rect x="471" y="393" width="489" height="34" rx="9" fill="#f6f6f6"/>
+<circle cx="715.5" cy="343" r="6" fill="#12aa66" stroke="white" stroke-width="2"/>
+</g>
+<text x="715.5" y="381" text-anchor="middle" fill="#171717" font-size="21" font-weight="bold">Optional alerts · cron</text>
+<text x="715.5" y="410" text-anchor="middle" fill="#535353" font-size="17" font-weight="normal">MCP Events, Claude routine or channel</text>
+
+</g></svg>

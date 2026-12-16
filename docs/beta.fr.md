@@ -1,8 +1,8 @@
 # Devenir bêta-testeur
 
-[English version](beta.md)
+[English version](beta.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-Estafette fonctionne aujourd'hui sur deux installations réelles : un hébergement mutualisé O2Switch et un VPS avec une boîte Zimbra, avec ChatGPT et Claude. C'est un bon début, mais il existe des centaines d'hébergeurs et de plus en plus d'agents IA. La seule façon de savoir où Estafette fonctionne, c'est de l'installer, chez vous.
+Consultez les [essais sur le terrain](tested-with.fr.md). La RC reste à valider indépendamment.
 
 Si votre adresse mail est hébergée chez un hébergeur web ou sur votre propre serveur, et que vous utilisez un agent IA, votre essai est précieux. Une demi-heure suffit, et vous n'avez pas besoin de savoir coder.
 
@@ -26,7 +26,7 @@ Gmail et Microsoft 365 ne sont pas concernés : des connecteurs officiels existe
 
 ## Le parcours de test
 
-1. **Installez la dernière préversion** en suivant le [guide d'installation](install.fr.md). Notez le temps passé et les endroits où vous avez hésité.
+1. [Installez Estafette](install.fr.md) sur une boîte de test dédiée. Notez la version, le ZIP ou la révision, la durée, l’aide et les difficultés.
 2. **Connectez votre agent** avec l'adresse qui se termine par `/mcp`, au niveau d'accès *Brouillons*.
 3. **Demandez-lui quelques tâches simples**, par exemple :
    - « Quels dossiers a ma boîte mail ? »
@@ -34,8 +34,8 @@ Gmail et Microsoft 365 ne sont pas concernés : des connecteurs officiels existe
    - « Cherche les mails qui parlent de facture. »
    - « Crée un dossier Essai Estafette et ranges-y le dernier mail. »
    - « Prépare une réponse au dernier mail pour dire que je reviens vers lui demain. »
-4. **Ouvrez votre messagerie** : le brouillon doit être dans le dossier Brouillons, avec votre signature si vous en avez ajouté une.
-5. **Envoyez-vous un mail** depuis une autre adresse et regardez si votre agent est prévenu. Aujourd'hui, seul ChatGPT reçoit ces alertes ; avec un autre agent, notez simplement ce qui se passe.
+4. **Ouvrez votre messagerie** : le brouillon doit être dans le dossier Brouillons, avec votre signature si vous en avez ajouté une. Sur la RC, demandez une modification et vérifiez **Estafette Versions**.
+5. Si les [alertes](events.fr.md) sont activées, envoyez un message témoin et notez le délai et la méthode (abonnement, [routine ou channel Claude](claude.fr.md)).
 
 Rien ne marche ? C'est aussi un résultat utile. Notez le message affiché et l'étape où vous êtes bloqué.
 
@@ -47,6 +47,8 @@ Si un agent a installé Estafette pour vous, il peut aussi rédiger le rapport, 
 
 
 ## Ce qui ne doit jamais apparaître dans un rapport
+
+Gardez les fichiers EML et les journaux bruts confidentiels.
 
 Les rapports sont publics. N'y mettez jamais :
 

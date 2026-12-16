@@ -1,6 +1,6 @@
 # New email events (preview)
 
-[Version française](events.fr.md)
+[Version française](events.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
 Estafette can tell your agent that an email arrived, so it can react without being asked: summarize it, prepare a reply, sort it. Estafette only reports the arrival. What happens next is decided by you and your agent.
 
@@ -8,11 +8,11 @@ It follows the official MCP Events extension (`io.modelcontextprotocol/events`),
 
 ## How it works
 
-1. A **watcher** (`php bin/estafette watch`) keeps an IMAP connection open with IDLE, so a new email is seen within seconds. Without IDLE on the server, it checks every 30 seconds.
+1. The watcher (`php bin/estafette watch`) monitors configured folders (default `INBOX`) using IMAP IDLE or periodic checks.
 2. Cron starts it **every minute**. A lock keeps a single copy running, and each run lasts about 14 minutes, so shared hosting stays happy.
 3. Each new email becomes an event, kept for **7 days**. The watcher resumes each folder from its last stored UID. If a folder is unavailable, the others are still checked.
 4. Events reach the agent in two ways:
-   - **webhook**: Estafette sends a signed HTTPS request to the agent (Standard Webhooks, HMAC-SHA256). This is what ChatGPT uses.
+   - **webhook** via signed HTTPS requests (Standard Webhooks, HMAC-SHA256).
    - **poll**: the agent asks for new events from time to time (`events/poll`).
 
 Estafette commits each event, its queued deliveries and the folder cursor together. A lost acknowledgement can cause repeat webhook deliveries. Deduplicate using `eventId`. An unavailable folder is retried independently of the others.
@@ -52,6 +52,8 @@ The command prints one JSON line and exits with 0 when `ok` is true or 1 when it
 
 For end-to-end validation use a dedicated test mailbox. Each day compare numbered test messages with received events, deduplicating by `eventId`. Include a planned interruption and recovery. A healthy report alone cannot prove every event arrived.
 
+RC [validation protocol](validation.md) — `validation-deposit`, `validation-events`, `validation-report`.
+
 ## Settings
 
 In `config.php` (all optional):
@@ -66,8 +68,8 @@ In `config.php` (all optional):
 
 ## Connect your agent
 
-- **ChatGPT**: events are available in Work chats on ChatGPT web, in the desktop app with Cloud selected, and with dots. After updating Estafette, rescan the plugin so ChatGPT sees the new event, then ask in a Work chat, for example: "Subscribe to new emails from Estafette and summarize each one for me." ChatGPT registers its webhook and renews it on its own.
-- **Claude**: Claude does not receive MCP events yet. Estafette can start a Claude Code routine (claude.ai/code and the Claude app) or push alerts into Claude Code in your terminal through a channel: see [claude.md](claude.md).
+- **ChatGPT** — If your workspace supports MCP Events, refresh the plugin, request a subscription and send a test message.
+- **Claude** — [Configure a routine or channel](claude.md).
 - **Other clients**: any client that speaks the Events extension can poll (`events/poll`) or subscribe with a webhook (`events/subscribe`).
 
 ## Manage subscriptions

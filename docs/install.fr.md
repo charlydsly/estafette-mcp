@@ -1,8 +1,10 @@
 # Installer Estafette
 
-[English version](install.md)
+[English version](install.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-À la fin de ce guide, ChatGPT, Claude ou un autre agent IA pourra lire votre boîte mail, la trier et vous préparer des brouillons. Pas besoin de savoir coder. Comptez 15 minutes environ.
+**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis `main` installe la 1.0.0-rc.1 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
+
+Une installation en moins de 15 minutes reste un objectif de validation. Prévoyez un délai supplémentaire pour le DNS et le HTTPS. Pour tester la RC sur mutualisé, [construisez le ZIP localement](validation.fr.md).
 
 Il y a deux façons de faire :
 
@@ -17,7 +19,7 @@ Rassemblez trois choses :
 
 1. **Votre adresse mail et son mot de passe**, celui que vous tapez dans votre logiciel de messagerie ou votre webmail.
 2. **L'accès à votre hébergement** : l'identifiant du panneau d'administration (cPanel, Plesk ou celui de votre hébergeur), ou l'accès à votre serveur.
-3. **Un nom pour l'adresse d'Estafette**, par exemple `estafette.mon-domaine.fr`. C'est un sous-domaine de votre site : il ne change rien au site lui-même.
+3. **Un nom pour l'adresse d'Estafette**, par exemple `estafette.example.com`. C'est un sous-domaine de votre site : il ne change rien au site lui-même.
 
 Vérifiez aussi que votre boîte est compatible. Les boîtes de votre hébergeur web ou de votre propre serveur marchent. Orange, Free, SFR, La Poste, iCloud, Yahoo, GMX et Gmail marchent aussi, avec quelques réglages : voir [Ma boîte mail](mailboxes.fr.md). Outlook.com et Microsoft 365 ne marchent pas encore : utilisez leurs connecteurs officiels.
 
@@ -41,8 +43,8 @@ Copiez ce texte, remplacez ce qui est entre crochets et collez-le dans votre age
 ```text
 Installe Estafette (https://github.com/charlydsly/estafette-mcp) sur mon serveur.
 Suis le fichier AGENTS.md du dépôt, section « Installing Estafette for a user ».
-Mon hébergement : [o2switch, OVH, un VPS…]. Mon site : [mon-domaine.fr].
-Je veux utiliser l'adresse [estafette.mon-domaine.fr].
+Mon hébergement : [o2switch, OVH, un VPS…]. Mon site : [example.com].
+Je veux utiliser l'adresse [estafette.example.com].
 Explique-moi chaque étape simplement, et demande-moi avant de modifier quoi que ce soit en dehors d'Estafette.
 Ne me demande jamais le mot de passe de ma boîte mail : je le taperai moi-même sur la page d'installation.
 ```
@@ -74,7 +76,7 @@ Vous ne savez pas ? Connectez-vous à l'espace client de votre hébergeur : s'il
 
 Les noms des menus changent un peu d'un hébergeur à l'autre. Cherchez celui qui s'en approche le plus.
 
-**1. Créez le sous-domaine.** Dans le panneau, ouvrez *Domaines* ou *Sous-domaines*. Tapez le nom choisi, par exemple `estafette.mon-domaine.fr`. Dans le champ *Racine* ou *Dossier*, écrivez `estafette/public`. Ce dossier est séparé de votre site, qui ne sera pas touché.
+**1. Créez le sous-domaine.** Dans le panneau, ouvrez *Domaines* ou *Sous-domaines*. Tapez le nom choisi, par exemple `estafette.example.com`. Dans le champ *Racine* ou *Dossier*, écrivez `estafette/public`. Ce dossier est séparé de votre site, qui ne sera pas touché.
 
 **2. Activez le https.** Ouvrez *État SSL/TLS*, *Let's Encrypt* ou *Certificats SSL*, puis générez le certificat gratuit du sous-domaine. Sans le cadenas du https, ChatGPT et Claude refusent de se connecter. Le certificat peut mettre quelques minutes à arriver.
 
@@ -82,9 +84,9 @@ Les noms des menus changent un peu d'un hébergeur à l'autre. Cherchez celui qu
 
 **4. Déposez Estafette.** Téléchargez le fichier `estafette-x.y.z.zip` de la [dernière version](https://github.com/charlydsly/estafette-mcp/releases). Dans le panneau, ouvrez le *Gestionnaire de fichiers* et allez dans votre dossier personnel, celui qui contient `public_html`. Envoyez-y le zip, puis faites clic droit et *Extraire*. Un dossier `estafette` apparaît.
 
-**5. Ouvrez la page d'installation.** Dans votre navigateur, allez sur `https://estafette.mon-domaine.fr/setup` et suivez [Remplir la page d'installation](#remplir-la-page-dinstallation).
+**5. Ouvrez la page d'installation.** Dans votre navigateur, allez sur `https://estafette.example.com/setup` et suivez [Remplir la page d'installation](#remplir-la-page-dinstallation).
 
-**6. Facultatif : soyez prévenu des nouveaux mails.** La dernière page de l'installation affiche une commande. Dans le panneau, ouvrez *Tâches Cron*, choisissez « Une fois par minute » et collez la commande. Votre agent sera alors averti dès qu'un mail arrive. Plus de détails : [events.fr.md](events.fr.md).
+**6. Alertes facultatives.** Dans *Tâches cron*, planifiez chaque minute la commande indiquée en fin d’installation. Puis [connectez un client aux événements](events.fr.md).
 
 ### Sur un VPS
 
@@ -93,20 +95,22 @@ Il vous faut Docker et un sous-domaine qui pointe vers le serveur.
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
 cd estafette-mcp/docker
-cp compose.example.yml compose.yml      # remplacez estafette.example.com par votre adresse
+cp compose.example.yml compose.yml
+# Dans compose.yml, remplacez estafette.example.com par votre domaine
+${EDITOR:-vi} compose.yml
 docker compose up -d --build
 ```
 
 Le https se met en place tout seul. Si un autre site tourne déjà sur le serveur (Nginx, Caddy, Apache…), les ports 80 et 443 sont pris : branchez Estafette derrière lui plutôt que de l'arrêter.
 
-Ouvrez ensuite `https://estafette.mon-domaine.fr/setup` et suivez [Remplir la page d'installation](#remplir-la-page-dinstallation). Pour les alertes « nouveau mail », ajoutez au cron du serveur, une fois par minute : `docker compose exec -T --user www-data estafette php bin/estafette watch --quiet`.
+Ouvrez ensuite `https://estafette.example.com/setup` et suivez [Remplir la page d'installation](#remplir-la-page-dinstallation). Pour les alertes « nouveau mail », ajoutez au cron du serveur, une fois par minute : `cd /path/to/estafette-mcp/docker && docker compose exec -T --user www-data estafette php bin/estafette watch --quiet`. Adaptez le chemin absolu au répertoire de votre installation.
 
 ## Remplir la page d'installation
 
 La page vous guide en cinq courtes étapes, avec la liste à gauche.
 
 1. **Vérification de l'hébergement.** Tout doit être coché. S'il y a une croix, la page dit quoi corriger. Cliquez ensuite sur **Commencer**.
-2. **Code d'installation.** Il prouve que l'hébergement est bien à vous. Si un agent a fait l'installation, il vous l'a donné. Sinon, ouvrez le fichier `estafette/storage/setup-code.txt` dans le gestionnaire de fichiers et copiez son contenu.
+2. **Code d'installation.** Il prouve que l'hébergement est bien à vous. Si un agent a fait l'installation, il vous l'a donné. Sinon, ouvrez le fichier `estafette/storage/setup-code.txt` dans le gestionnaire de fichiers et copiez son contenu. Sous Docker, lancez `docker compose exec --user www-data estafette php bin/estafette setup-code` depuis le dossier contenant `compose.yml`.
 3. **Votre boîte mail.** Tapez l'adresse et son mot de passe. Estafette trouve tout seul les réglages de la boîte. S'il n'y arrive pas, ouvrez *Je veux régler les serveurs moi-même* et recopiez ce que votre hébergeur appelle « serveur entrant » (IMAP) et « serveur sortant » (SMTP). La connexion est testée avant que quoi que ce soit soit enregistré.
 4. **Ce que vos agents ont le droit de faire.** Le niveau recommandé, *lire, trier et préparer des brouillons*, n'envoie jamais rien tout seul : les brouillons vous attendent dans votre messagerie.
 5. **Votre mot de passe Estafette.** Choisissez-en un nouveau, d'au moins 12 caractères, différent de celui de la boîte. Vous le taperez une fois pour autoriser chaque agent. Vous pouvez aussi ajouter votre signature mail (fichier `.html` ou code HTML collé), la langue et le fuseau horaire.
@@ -119,11 +123,11 @@ Utilisez l'adresse affichée à la fin de l'installation. Elle se termine par `/
 
 - **ChatGPT** : *Plugins*, **+**, **Add custom MCP server**, collez l'adresse, choisissez **OAuth**.
 - **Claude** (site, application, mobile) : *Personnaliser*, *Connecteurs*, **Ajouter un connecteur personnalisé**, collez l'adresse.
-- **Claude Code** : `claude mcp add --transport http estafette https://estafette.mon-domaine.fr/mcp`, puis `/mcp`.
+- **Claude Code** : `claude mcp add --transport http estafette https://estafette.example.com/mcp`, puis `/mcp`.
 
 La première fois, une page d'Estafette s'ouvre : tapez votre mot de passe Estafette et cliquez sur **Autoriser**. C'est prêt. Essayez par exemple : « Qu'est-ce qui est arrivé dans ma boîte depuis hier ? »
 
-Alertes « nouveau mail » : ChatGPT s'abonne tout seul ([events.fr.md](events.fr.md)) ; pour Claude, voir [claude.fr.md](claude.fr.md).
+Pour les alertes, vérifiez si votre offre et votre client permettent les [abonnements MCP](events.fr.md). Pour Claude, choisissez une [routine ou un channel](claude.fr.md).
 
 Plus de détails techniques : [remote.fr.md](remote.fr.md).
 
@@ -133,26 +137,28 @@ Plus de détails techniques : [remote.fr.md](remote.fr.md).
 |---|---|
 | Une page blanche ou « erreur 500 » | La version de PHP est trop ancienne, ou le zip n'a pas été entièrement extrait. Revoyez les étapes 3 et 4. |
 | Une alerte de sécurité dans le navigateur | Le certificat https n'est pas encore prêt. Attendez quelques minutes, ou relancez sa création (étape 2). |
-| « Le serveur mail n'a pas été trouvé automatiquement » | Cherchez « IMAP » dans l'aide de votre hébergeur. C'est souvent `mail.mon-domaine.fr`. |
+| « Le serveur mail n'a pas été trouvé automatiquement » | Cherchez « IMAP » dans l'aide de votre hébergeur. C'est souvent `mail.example.com`. |
 | « La boîte a refusé la connexion » | Vérifiez le mot de passe en vous connectant à votre webmail. Après 10 essais ratés, la page attend une heure. |
-| ChatGPT ou Claude n'arrive pas à se connecter | Ouvrez `https://estafette.mon-domaine.fr/.well-known/oauth-protected-resource/mcp` : un court texte doit s'afficher, sans alerte de sécurité. |
+| ChatGPT ou Claude n'arrive pas à se connecter | Ouvrez `https://estafette.example.com/.well-known/oauth-protected-resource/mcp` : un court texte doit s'afficher, sans alerte de sécurité. |
 | Pas d'alerte quand un mail arrive | Vérifiez la tâche cron de l'étape 6. |
 
 Toujours bloqué ? Ouvrez un [rapport de test](https://github.com/charlydsly/estafette-mcp/issues/new/choose) : ça aide aussi les autres.
 
 ## Mettre à jour
 
-Ouvrez `/settings`, rubrique **Mises à jour**. Quand une nouvelle version existe, un avis l'annonce ; le bouton **Installer la version…** la télécharge depuis GitHub, vérifie son empreinte (SHA-256), garde une copie de la version actuelle et la remet en place si la nouvelle ne démarre pas. Vos réglages (`config.php`) et le dossier `storage` ne sont jamais touchés. Le bouton **Revenir à la version…** remet la précédente.
+Sauvegardez d’abord `config.php` et `storage/` en lieu sûr (volume Docker sous `/data`). Sur une installation ZIP accessible en écriture avec ZipArchive, ouvrez **Réglages → Mises à jour**. Estafette vérifie l’empreinte SHA-256 du téléchargement et conserve le code précédent. La restauration couvre uniquement le code. Vérifiez la connexion, la création de brouillons et le veilleur après chaque mise à jour ou restauration.
 
 Sur Docker ou une copie git, la page donne la commande à lancer sur le serveur. Sans le bouton (dossier en lecture seule, PHP sans zip), à la main : téléchargez le nouveau zip et extrayez-le par-dessus le dossier `estafette`, en gardant le fichier `config.php` et le dossier `storage`. Vos réglages et vos agents connectés restent en place. Un agent peut aussi le faire pour vous : demandez-lui de « mettre à jour Estafette en suivant AGENTS.md ».
 
 ## Changer vos réglages
 
-Ouvrez `https://estafette.mon-domaine.fr/settings` et tapez votre mot de passe Estafette. Vous y retrouvez les agents connectés (et pouvez les déconnecter), le niveau d'accès, votre nom, votre signature et les mots de passe.
+Ouvrez `https://estafette.example.com/settings` et tapez votre mot de passe Estafette. Vous y retrouvez les agents connectés (et pouvez les déconnecter), le niveau d'accès, votre nom, votre signature et les mots de passe.
+
+Dans la RC, vérifiez les droits par agent, les [règles d’envoi](try-it.fr.md#contrôler-les-envois) et le diagnostic. Relisez le rapport avant partage.
 
 Mot de passe Estafette oublié : dans le gestionnaire de fichiers, créez un fichier vide nommé `reset-password.txt` dans `estafette/storage`, puis rechargez `/settings` dans l'heure.
 
-Pour tout recommencer : supprimez `config.php` et le dossier `storage` dans `estafette`, puis rouvrez `/setup`.
+Pour repartir de zéro, utilisez un autre répertoire et un stockage distinct. Conservez une sauvegarde privée de l’installation initiale.
 
 ## Petit lexique
 
@@ -164,5 +170,5 @@ Pour tout recommencer : supprimez `config.php` et le dossier `storage` dans `est
 - **MCP** : le langage commun qui permet aux agents IA de se brancher sur des outils. L'adresse qui finit par `/mcp` est la prise d'Estafette.
 - **PHP** : le langage dans lequel Estafette est écrit. Presque tous les hébergeurs web le proposent.
 - **SSH** : un accès à votre serveur en ligne de commande. C'est par là qu'un agent de code travaille.
-- **Sous-domaine** : une adresse rattachée à votre domaine, comme `estafette.mon-domaine.fr` pour `mon-domaine.fr`.
+- **Sous-domaine** : une adresse rattachée à votre domaine, comme `estafette.example.com` pour `example.com`.
 - **VPS** : un serveur loué rien que pour vous, que vous gérez vous-même.

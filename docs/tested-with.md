@@ -1,8 +1,8 @@
 # Tested with
 
-[Version française](tested-with.fr.md)
+[Version française](tested-with.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-This table is filled in from real installations, one row per combination of hosting, mail server and agent. Tried another combination? [Become a beta tester](beta.md).
+This table is filled in from real installations, one row per combination of hosting, mail server and agent. Tried another combination? [Become a beta tester](beta.md). Each result applies only to the version shown.
 
 ✅ works · ⚠️ works with caveats · ❌ does not work
 

@@ -1,10 +1,12 @@
 # Validation de la 1.0.0-rc.1
 
-[English](validation.md) · [Matrice](tested-with.fr.md) · [Feuille de route](../ROADMAP.fr.md)
+[English](validation.md) · [Matrice](tested-with.fr.md) · [Feuille de route](../ROADMAP.fr.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-La décision de publier la 1.0 stable reste ouverte. Utilisez des comptes de test dédiés. Conservez les fichiers EML et les journaux hors du dossier web et de Git. Seuls les résultats agrégés et les anomalies anonymisées sont destinés au partage.
+La décision de publier la 1.0 stable reste ouverte. Utilisez des comptes de test dédiés. Conservez les fichiers EML et les journaux hors du dossier web et de Git. Seuls les résultats agrégés et les anomalies anonymisées sont destinés au partage. Notez `php bin/estafette version` et la révision ou l’empreinte de l’archive à chaque essai.
 
 ## Installation et retour arrière
+
+**Préparer la candidate.** Sur une machine de confiance avec Git, PHP 8.2+, Composer, Bash, tar et zip, placez-vous sur la révision à tester. Lancez `scripts/build-archive.sh` à la racine du dépôt. Le script empaquette le commit `HEAD`. Vérifiez la version et conservez l’empreinte de `dist/estafette-1.0.0-rc.1.zip`. Identifiez cette archive comme une compilation locale. Utilisez un répertoire neuf pour chaque installation.
 
 Sur mutualisé (ZIP) et VPS (Docker), faites suivre le [parcours bêta](beta.fr.md) à une personne qui ne programme pas. Chronométrez du début du guide à la lecture du premier message et à la vérification du brouillon dans la messagerie. Notez le temps total, les interventions et les blocages. Objectif inférieur à 15 minutes en autonomie. Notez séparément les résultats de ChatGPT et de Claude dans la matrice.
 

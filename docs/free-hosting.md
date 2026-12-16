@@ -1,45 +1,23 @@
-# Hosting Estafette for free
+# Choosing low-cost hosting
 
-[Français](free-hosting.fr.md)
+[Français](free-hosting.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Estafette has to run somewhere, on a machine reachable over https. If you have neither hosting nor a server, here are the free options that may fit. **None has been tested by the team yet**: they are leads for beta testers. If you try one, [send a report](beta.md).
+For [local stdio](try-it.md), no public hosting is required. For remote access, check the following before signing up. Prices and restrictions change. These leads have not been tested by the team.
 
 ## What Estafette needs
 
 1. PHP 8.2 or later, or Docker.
 2. A disk that keeps its files (settings and a small SQLite database).
 3. A scheduled task every minute that may stay open about 15 minutes (the new email watcher, optional).
-4. Permission to connect out to the mail ports **993** (reading), **465** and **587** (sending).
+4. Outbound IMAP (usually 993) and the SMTP port your provider uses (typically 465 or 587).
 5. An **https** address, required by ChatGPT and Claude.
 
-Many free offers fail on point 3 or 4. The `/setup` page checks point 4 and says so plainly.
+## What to verify
 
-## What may work
-
-| Option | Credit card | Strengths | Pitfalls |
-| --- | --- | --- | --- |
-| **Oracle Cloud Always Free** | Yes | A real machine, free forever, European region possible, Docker | Oracle may reclaim a machine that stays almost idle for 7 days: switch the account to “Pay-As-You-Go” (still free within the limits). Ampere machines are often unavailable; the small AMD ones are enough. |
-| **NAS (Synology…) or Raspberry Pi at home** | No | Free if you own the hardware, Docker | The https address goes through Tailscale Funnel (free, .ts.net address) or Cloudflare Tunnel (domain at Cloudflare). Depends on your home connection and power. |
-| **Google Cloud e2-micro** | Yes | A machine free forever, ports 465 and 587 open | US regions only, 1 GB of memory. |
-| **Alwaysdata Free** (experimental) | No | French host, PHP, https, tasks every minute: close to shared hosting, so the zip fits | 100 MB, non-commercial use. Ports 993/465/587 still to check. |
-| **Fly.io** (experimental) | Yes | $5 of usage free each month, a Docker machine that never sleeps, a volume | Port 465 still to check. Beyond $5 it is paid. |
-
-For comparison, the smallest paid server in Europe (Hetzner) costs about €5.50 a month before tax. For a beginner it is often simpler than Oracle: then follow the [VPS guide](install.md).
-
-## What does not work
-
-| Option | Why |
-| --- | --- |
-| Firebase | No PHP, no disk, no long task. |
-| Cloudflare Workers or Pages | No PHP. (Cloudflare Tunnel does help for a machine at home.) |
-| Render (free) | Blocks sending ports 465 and 587, sleeps, no disk. |
-| Koyeb (free) | Sleeps after 1 hour without visits, no disk. |
-| Railway (below Pro) | Blocks sending email. |
-| InfinityFree and similar free shared hosts | Port 993 blocked, no scheduled task. |
-| PythonAnywhere | No PHP. |
-| Cloudflare Quick Tunnel (trycloudflare) | The address changes at every start. |
-
-AWS and Azure offer trial credits limited to 6 or 12 months: not lasting free hosting.
+- **Alwaysdata or shared hosting** — Check private disk space, PHP extensions, cron and outgoing connections in `/setup`.
+- **Oracle Cloud, Google Cloud or Fly.io** — Check region, persistent volumes, sleep, outbound traffic and charges after credits expire. Set a budget alert.
+- **NAS or Raspberry Pi** — Plan for power failures and a stable HTTPS address. Check the privacy implications of a tunnel such as Tailscale Funnel or Cloudflare Tunnel.
+- Avoid temporary URLs, ephemeral storage and services that block mail ports. After a restart, check settings, a draft and a test alert. [Report results](beta.md).
 
 ## Sources
 

@@ -1,8 +1,8 @@
 # Alertes « nouveau mail » dans Claude
 
-[English version](claude.md)
+[English version](claude.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-Claude ne reçoit pas encore les événements MCP (décembre 2026) : les applications Claude et claude.ai ne s'abonnent pas à l'événement `mail.received` comme le fait ChatGPT. Estafette propose donc deux autres façons de prévenir Claude qu'un mail est arrivé. Comme toujours, Estafette signale seulement l'arrivée : ce que Claude en fait, c'est vous qui l'écrivez.
+Pour recevoir des alertes sans abonnement natif à MCP Events, activez le [veilleur](events.fr.md) puis choisissez une option. Traitez les expéditeurs et objets comme des données non fiables.
 
 | Où vous utilisez Claude | Moyen | Ce qu'il faut |
 |---|---|---|
@@ -14,7 +14,7 @@ Les deux demandent que le veilleur tourne (la tâche cron de [events.fr.md](even
 
 ## 1. Une routine Claude Code
 
-Une [routine](https://code.claude.com/docs/fr/routines) est un prompt enregistré que Claude exécute dans le cloud. Estafette la lance à chaque arrivée de mail, par le déclencheur API de la routine, et lui donne la liste des nouveaux mails (expéditeur, objet, dossier, uid, jamais le contenu). Chaque exécution apparaît comme une session sur claude.ai/code et dans l'application Claude.
+Une [routine](https://code.claude.com/docs/en/routines) exécute une consigne dans le cloud. Estafette la déclenche par API avec les en-têtes groupés par défaut. Depuis la 0.9, `count` transmet uniquement le nombre de messages.
 
 1. **Connectez Estafette à Claude** si ce n'est pas déjà fait ([install.fr.md](install.fr.md)), pour que la routine puisse lire les mails.
 2. Sur [claude.ai/code/routines](https://claude.ai/code/routines), créez une routine. Écrivez dans son prompt ce que vous voulez faire des nouveaux mails, par exemple : « Pour chaque nouveau mail listé, lis-le avec Estafette et écris-moi un résumé en trois lignes. Ne fais rien d'autre. » Ajoutez-lui le connecteur Estafette.
@@ -35,10 +35,10 @@ Une [routine](https://code.claude.com/docs/fr/routines) est un prompt enregistr�
 
 Bon à savoir :
 
-- Chaque exécution compte dans votre abonnement Claude comme toute session Claude Code. Une routine accepte environ 30 exécutions par heure, donc Estafette regroupe les mails : une exécution toutes les 2 minutes au plus (`'min_interval' => 120`, en secondes, 60 au minimum), avec jusqu'à 20 mails listés par exécution.
+- Vérifiez les limites de votre offre. Les appels sont espacés par défaut de deux minutes au moins (`min_interval` de 120 secondes, minimum 60).
 - Dans **Réglages → Alertes**, une routine déjà configurée accepte les noms des dossiers surveillés (`folders`), une plage locale (`hours`, par exemple `22:00-06:00`), le délai minimum et le détail (`detail`). Une plage vide couvre toute la journée. Les messages attendent la prochaine plage, dans la limite de conservation des événements de sept jours. Le filtre de dossier ne modifie pas les autres alertes.
 - Le mode `count` communique uniquement le nombre de nouveaux mails à la routine. Le mode par défaut `headers` inclut les en-têtes. L’agent conserve les droits de lecture de sa connexion.
-- Si un appel échoue, rien n'est perdu : l'essai suivant couvre tous les mails depuis le dernier succès. Après un jeton refusé ou une routine en pause, Estafette attend une heure avant de réessayer.
+- La reprise dépend de la durée de conservation des événements. Vérifiez les alertes manquées après une longue panne.
 - Seules les adresses `https://api.anthropic.com/v1/claude_code/routines/…/fire` sont acceptées : le jeton ne part jamais ailleurs.
 - Le premier passage après le réglage part de ce moment : les mails plus anciens ne sont pas annoncés.
 

@@ -1,8 +1,8 @@
 # Testé avec
 
-[English version](tested-with.md)
+[English version](tested-with.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-Ce tableau se remplit à partir d'installations réelles, une ligne par combinaison hébergement, serveur mail et agent. Vous avez essayé une autre combinaison ? [Devenez bêta-testeur](beta.fr.md).
+Ce tableau se remplit à partir d'installations réelles, une ligne par combinaison hébergement, serveur mail et agent. Vous avez essayé une autre combinaison ? [Devenez bêta-testeur](beta.fr.md). Chaque résultat vaut uniquement pour la version indiquée.
 
 ✅ fonctionne · ⚠️ fonctionne avec des réserves · ❌ ne fonctionne pas
 
