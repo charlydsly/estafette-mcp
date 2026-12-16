@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Estafette\Events;
 
+use Estafette\Mcp\JsonRpcError;
+use Estafette\OAuth\Store;
+
 /**
  * Events, watcher state, webhook subscriptions and deliveries, in the same
  * SQLite file as the OAuth data. Events are kept for 7 days, which is how
@@ -251,10 +254,11 @@ final class EventStore
     public function saveSubscription(string $id, string $principal, string $url, string $name, string $arguments, string $watch, string $secret, int $expiresAt): bool
     {
         $existed = $this->subscription($id) !== null;
-        $this->run(
-            'INSERT INTO event_subscriptions (id, principal, url, name, arguments, watch, secret, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON CONFLICT (id) DO UPDATE SET secret = excluded.secret, expires_at = excluded.expires_at',
+        $this->insertForClient(
+            $principal,
+            'INSERT INTO event_subscriptions (id, principal, url, name, arguments, watch, secret, expires_at, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?',
             [$id, $principal, $url, $name, $arguments, $watch, $secret, $expiresAt, time()],
+            ' ON CONFLICT (id) DO UPDATE SET secret = excluded.secret, expires_at = excluded.expires_at',
         );
 
         return !$existed;
@@ -299,19 +303,43 @@ final class EventStore
     /** Removes the subscriptions of one agent (or of all agents with null). */
     public function deleteSubscriptionsOf(?string $principal): int
     {
-        $ids = $principal === null
-            ? $this->all('SELECT id FROM event_subscriptions')
-            : $this->all('SELECT id FROM event_subscriptions WHERE principal = ?', [$principal]);
-        foreach ($ids as $row) {
-            $this->deleteSubscription((string) $row['id']);
-        }
-        if ($principal === null) {
-            $this->run('DELETE FROM verified_endpoints');
-        } else {
-            $this->run('DELETE FROM verified_endpoints WHERE principal = ?', [$principal]);
-        }
+        return self::disconnect($this->pdo, $principal);
+    }
 
-        return count($ids);
+    /** Use the OAuth writer's connection so revocation and cleanup commit together. */
+    public static function disconnect(\PDO $db, ?string $principal): int
+    {
+        if (!$db->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'event_subscriptions'")->fetchColumn()) {
+            return 0;
+        }
+        $where = $principal === null ? '' : ' WHERE principal = ?';
+        $args = $principal === null ? [] : [$principal];
+        $db->prepare('DELETE FROM event_deliveries WHERE subscription_id IN (SELECT id FROM event_subscriptions' . $where . ')')->execute($args);
+        $db->prepare('DELETE FROM verified_endpoints' . $where)->execute($args);
+        $delete = $db->prepare('DELETE FROM event_subscriptions' . $where);
+        $delete->execute($args);
+
+        return $delete->rowCount();
+    }
+
+    public function connected(string $principal): bool
+    {
+        return $this->one(Store::ACTIVE_CLIENT, [$principal, time()]) !== null;
+    }
+
+    /**
+     * Check authorization in the INSERT itself. The owner might have revoked
+     * access while the verification request was in flight.
+     *
+     * @param list<mixed> $values
+     */
+    private function insertForClient(string $principal, string $sql, array $values, string $onConflict = ''): void
+    {
+        $sql .= ' WHERE EXISTS (' . Store::ACTIVE_CLIENT . ')';
+        array_push($values, $principal, time());
+        if ($this->run($sql . $onConflict, $values)->rowCount() === 0) {
+            throw new JsonRpcError(-32024, 'The agent is no longer connected.');
+        }
     }
 
     public function isVerified(string $principal, string $url): bool
@@ -321,7 +349,11 @@ final class EventStore
 
     public function markVerified(string $principal, string $url): void
     {
-        $this->run('INSERT OR REPLACE INTO verified_endpoints (principal, url, verified_at) VALUES (?, ?, ?)', [$principal, $url, time()]);
+        $this->insertForClient(
+            $principal,
+            'INSERT OR REPLACE INTO verified_endpoints (principal, url, verified_at) SELECT ?, ?, ?',
+            [$principal, $url, time()],
+        );
     }
 
     // Deliveries ----------------------------------------------------------
@@ -389,6 +421,25 @@ final class EventStore
 
     public function prune(): void
     {
+        // A standalone watcher may run before OAuth has ever been configured.
+        if ($this->one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tokens'") !== null) {
+            $this->pdo->beginTransaction();
+            try {
+                // Take the writer lock before inspecting active connections.
+                $this->run('DELETE FROM verified_endpoints WHERE NOT EXISTS (
+                    SELECT 1 FROM tokens WHERE client_id = verified_endpoints.principal AND revoked = 0 AND expires_at > ?
+                )', [time()]);
+                foreach ($this->all('SELECT DISTINCT principal FROM event_subscriptions') as $row) {
+                    if (!$this->connected($row['principal'])) {
+                        self::disconnect($this->pdo, $row['principal']);
+                    }
+                }
+                $this->pdo->commit();
+            } catch (\Throwable $e) {
+                $this->pdo->rollBack();
+                throw $e;
+            }
+        }
         $limit = time() - self::RETENTION_SECONDS;
         $this->run('DELETE FROM mail_events WHERE occurred_at < ?', [$limit]);
         $this->run('DELETE FROM event_deliveries WHERE seq NOT IN (SELECT seq FROM mail_events)');

@@ -117,6 +117,7 @@ final class WatcherIntegrationTest extends TestCase
 
     public function testWebhooksAreSentByTheWatcher(): void
     {
+        $this->app->oauthStore()->saveToken(bin2hex(random_bytes(32)), 'access', 'client-a', 'https://example.org/mcp', 'mail', 'family', 3600);
         $webhooks = new FakeWebhooks();
         $events = $this->app->mailEvents($webhooks);
         $watcher = $this->app->watcher(null, $webhooks);

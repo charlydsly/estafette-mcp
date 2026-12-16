@@ -1,0 +1,31 @@
+name: Dependency audit
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: composer:v2
+      - name: Audit locked PHP dependencies
+        run: composer --no-plugins --no-scripts audit --locked --no-dev
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - name: Audit the Claude Code channel
+        working-directory: channel
+        run: npm audit --omit=dev

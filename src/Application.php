@@ -350,16 +350,43 @@ final class Application
     public function secretKey(): string
     {
         $path = $this->storagePath() . '/secret.key';
-        if (!is_file($path)) {
-            if (!is_dir(dirname($path))) {
-                mkdir(dirname($path), 0700, true);
-            }
-            $old = umask(0077);
-            file_put_contents($path, bin2hex(random_bytes(32)), LOCK_EX);
+        if (!is_dir(dirname($path)) && !@mkdir(dirname($path), 0700, true) && !is_dir(dirname($path))) {
+            throw new \RuntimeException('Cannot create the signing key directory.');
+        }
+        // Existing keys may be mounted read-only. Only lock for first use.
+        $existing = @file_get_contents($path, false, null, 0, 128);
+        if (is_string($existing) && preg_match('/^[a-f0-9]{64}\r?\n?$/D', $existing)) {
+            return trim($existing);
+        }
+        // Serialize first use without truncating a key another worker created.
+        $old = umask(0077);
+        try {
+            $file = @fopen($path, 'c+b');
+        } finally {
             umask($old);
         }
+        if ($file === false) {
+            throw new \RuntimeException('Cannot open the Estafette signing key.');
+        }
+        try {
+            if (!flock($file, LOCK_EX)) {
+                throw new \RuntimeException('Cannot lock the Estafette signing key.');
+            }
+            $raw = fread($file, 128);
+            if ($raw === '' && feof($file)) {
+                $raw = bin2hex(random_bytes(32));
+                if (fwrite($file, $raw) !== 64 || !fflush($file)) {
+                    throw new \RuntimeException('Cannot save the Estafette signing key.');
+                }
+            }
+            if (!is_string($raw) || !preg_match('/^[a-f0-9]{64}\r?\n?$/D', $raw)) {
+                throw new \RuntimeException('Invalid Estafette signing key.');
+            }
 
-        return trim((string) file_get_contents($path));
+            return trim($raw);
+        } finally {
+            fclose($file);
+        }
     }
 
     public function authorizationServer(?MetadataFetcher $fetcher = null): AuthorizationServer

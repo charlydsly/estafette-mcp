@@ -230,10 +230,7 @@ final class SettingsPage
         foreach ($store->connections() as $connection) {
             if (hash_equals($connection['family'], $family)) {
                 $store->revokeFamily($family);
-                $stillConnected = array_filter($store->connections(), static fn (array $c): bool => $c['client_id'] === $connection['client_id']);
-                if ($stillConnected === [] && $this->app->mailEvents() !== null) {
-                    $this->app->eventStore()->deleteSubscriptionsOf($connection['client_id']);
-                }
+                break;
             }
         }
 

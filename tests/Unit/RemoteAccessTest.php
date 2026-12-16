@@ -168,6 +168,14 @@ final class RemoteAccessTest extends TestCase
         $polled = $this->json($this->mcp($poll, $token, $modern + ['Mcp-Name' => 'mail.received']));
         self::assertSame('complete', $polled['result']['resultType']);
         self::assertSame(42, $polled['result']['events'][0]['data']['uid']);
+
+        $events->record('inbox', 1, ['folder' => 'INBOX', 'uid' => 43]);
+        $response = $this->http->handle($this->form('/revoke', ['client_id' => $clientId, 'token' => $token]));
+        self::assertSame(200, $response->status);
+        self::assertSame([], $this->app->eventStore()->subscriptions());
+        self::assertSame([], $this->app->eventStore()->deliveryCounts());
+        self::assertFalse($this->app->eventStore()->isVerified($clientId, 'https://hooks.example.org/in'));
+        self::assertSame(0, $events->deliverDue());
     }
 
     public function testRefreshTokensRotateAndAReplayCutsTheConnection(): void
@@ -181,15 +189,96 @@ final class RemoteAccessTest extends TestCase
         self::assertNotSame($first['refresh_token'], $second['refresh_token']);
         self::assertSame(200, $this->mcp(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], $second['access_token'])->status);
 
+        $events = $this->app->mailEvents($this->webhooks);
+        $events->subscribe($clientId, ['name' => 'mail.received', 'delivery' => [
+            'mode' => 'webhook', 'url' => 'https://hooks.example.org/in', 'secret' => 'whsec_' . base64_encode(random_bytes(32)),
+        ]]);
+        self::assertCount(1, $this->app->eventStore()->subscriptions());
+
         // The old refresh token comes back: everything of this connection is revoked.
         $replay = $this->http->handle($this->form('/token', ['grant_type' => 'refresh_token', 'refresh_token' => $first['refresh_token'], 'client_id' => $clientId, 'client_secret' => $secret]));
         self::assertSame(400, $replay->status);
         self::assertSame('invalid_grant', $this->json($replay)['error']);
         self::assertSame(401, $this->mcp(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'ping'], $second['access_token'])->status);
 
+        self::assertSame([], $this->app->eventStore()->subscriptions());
+
         // A wrong secret is refused.
         $wrong = $this->http->handle($this->form('/token', ['grant_type' => 'refresh_token', 'refresh_token' => $second['refresh_token'], 'client_id' => $clientId, 'client_secret' => 'nope']));
         self::assertSame(401, $wrong->status);
+    }
+
+    public function testDisconnectKeepsOtherConnectionsAndCancelsPendingCodesOnRevokeAll(): void
+    {
+        $auth = $this->app->oauthStore();
+        $store = $this->app->eventStore();
+        $client = $this->registerClient('none');
+        foreach (['first', 'second'] as $family) {
+            $auth->saveToken(bin2hex(random_bytes(32)), 'refresh', $client, self::URL . '/mcp', 'mail', $family, 300);
+        }
+        $url = 'https://hooks.example.org/in';
+        $store->markVerified($client, $url);
+        $auth->revokeFamily('first');
+        self::assertTrue($store->isVerified($client, $url));
+        [, $challenge] = self::pkce();
+        $code = $this->approve($client, self::REDIRECT, $challenge);
+        $auth->revokeAll();
+        self::assertFalse($store->isVerified($client, $url));
+        self::assertNull($auth->consumeCode($code));
+        self::assertSame([], $auth->connections());
+        $this->expectException(\Estafette\Mcp\JsonRpcError::class);
+        $store->markVerified($client, $url);
+    }
+
+    public function testExpiredClientReceivesNoPendingWebhook(): void
+    {
+        $client = $this->registerClient('none');
+        $this->app->oauthStore()->saveToken(bin2hex(random_bytes(32)), 'access', $client, self::URL . '/mcp', 'mail', 'first', 300);
+        $events = $this->app->mailEvents($this->webhooks);
+        $events->subscribe($client, ['name' => 'mail.received', 'delivery' => [
+            'mode' => 'webhook', 'url' => 'https://hooks.example.org/in', 'secret' => 'whsec_' . base64_encode(random_bytes(32)),
+        ]]);
+        $events->record('inbox', 1, ['folder' => 'INBOX', 'uid' => 44]);
+        $db = new \PDO('sqlite:' . $this->storage . '/estafette.sqlite');
+        $db->exec('UPDATE tokens SET expires_at = 0');
+        self::assertSame(0, $events->deliverDue());
+        self::assertSame([], $this->webhooks->events());
+        $this->app->eventStore()->prune();
+        self::assertSame([], $this->app->eventStore()->subscriptions());
+    }
+
+    public function testInterruptedTokenPairIsRolledBackWithTheGrant(): void
+    {
+        $auth = $this->app->oauthStore();
+        $client = $this->registerClient('none');
+        $resource = self::URL . '/mcp';
+        $code = bin2hex(random_bytes(32));
+        $auth->saveCode($code, $client, self::REDIRECT, 'challenge', $resource, 'mail', 300);
+        $access = bin2hex(random_bytes(32));
+        try {
+            $auth->transaction(function () use ($auth, $code, $client, $resource, $access): void {
+                $grant = $auth->consumeCode($code);
+                $auth->saveToken($access, 'access', $client, $resource, 'mail', $grant['code_hash'], 300);
+                throw new \RuntimeException('Interrupted');
+            });
+            self::fail('Expected interruption');
+        } catch (\RuntimeException $e) {
+            self::assertSame('Interrupted', $e->getMessage());
+        }
+        self::assertNull($auth->token($access, 'access'));
+        self::assertSame(0, $auth->consumeCode($code)['used']);
+    }
+
+    public function testSigningKeyIsStableAndRejectsPartialWrites(): void
+    {
+        $key = $this->app->secretKey();
+        self::assertSame(64, strlen($key));
+        self::assertSame($key, $this->app->secretKey());
+        $path = $this->storage . '/secret.key';
+        self::assertSame(0600, fileperms($path) & 0777);
+        file_put_contents($path, 'incomplete');
+        $this->expectException(\RuntimeException::class);
+        $this->app->secretKey();
     }
 
     public function testCodeIsSingleUseAndBoundToPkce(): void

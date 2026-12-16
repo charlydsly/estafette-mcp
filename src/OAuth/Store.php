@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Estafette\OAuth;
 
+use Estafette\Events\EventStore;
+
 /**
  * Everything the authorization server remembers, in one SQLite file in
  * storage/. Codes and tokens are kept as SHA-256 hashes only: a copy of the
@@ -11,7 +13,10 @@ namespace Estafette\OAuth;
  */
 final class Store
 {
+    public const ACTIVE_CLIENT = 'SELECT 1 FROM tokens WHERE client_id = ? AND revoked = 0 AND expires_at > ? LIMIT 1';
+
     private \PDO $pdo;
+    private bool $writing = false;
 
     public function __construct(string $path)
     {
@@ -71,6 +76,7 @@ final class Store
                 revoked INTEGER NOT NULL DEFAULT 0
             );
             CREATE INDEX IF NOT EXISTS tokens_family ON tokens (family);
+            CREATE INDEX IF NOT EXISTS tokens_client ON tokens (client_id, revoked, expires_at);
             CREATE TABLE IF NOT EXISTS events (
                 kind TEXT NOT NULL,
                 ip TEXT NOT NULL,
@@ -78,6 +84,34 @@ final class Store
             );
             CREATE INDEX IF NOT EXISTS events_kind_at ON events (kind, at);
             SQL);
+    }
+
+    /**
+     * Serialize OAuth writes before reading one-use grants. Nested operations
+     * (e.g. revocation on replay) share the outer transaction.
+     *
+     * @template T
+     * @param \Closure(): T $operation
+     * @return T
+     */
+    public function transaction(\Closure $operation): mixed
+    {
+        if ($this->writing) {
+            return $operation();
+        }
+        $this->pdo->exec('BEGIN IMMEDIATE');
+        $this->writing = true;
+        try {
+            $result = $operation();
+            $this->pdo->exec('COMMIT');
+
+            return $result;
+        } catch (\Throwable $e) {
+            $this->pdo->exec('ROLLBACK');
+            throw $e;
+        } finally {
+            $this->writing = false;
+        }
     }
 
     // Clients -------------------------------------------------------------
@@ -129,22 +163,20 @@ final class Store
      */
     public function consumeCode(string $code): ?array
     {
-        $hash = self::hash($code);
-        $this->pdo->beginTransaction();
-        $stmt = $this->pdo->prepare('SELECT * FROM codes WHERE code_hash = ?');
-        $stmt->execute([$hash]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row !== false) {
+        return $this->transaction(function () use ($code): ?array {
+            $hash = self::hash($code);
+            $stmt = $this->pdo->prepare('SELECT * FROM codes WHERE code_hash = ?');
+            $stmt->execute([$hash]);
+            $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+            if ($row === false) {
+                return null;
+            }
             $this->pdo->prepare('UPDATE codes SET used = 1 WHERE code_hash = ?')->execute([$hash]);
-        }
-        $this->pdo->commit();
-        if ($row === false) {
-            return null;
-        }
-        $row['expires_at'] = (int) $row['expires_at'];
-        $row['used'] = (int) $row['used'];
+            $row['expires_at'] = (int) $row['expires_at'];
+            $row['used'] = (int) $row['used'];
 
-        return $row;
+            return $row;
+        });
     }
 
     // Tokens --------------------------------------------------------------
@@ -182,12 +214,34 @@ final class Store
 
     public function revokeFamily(string $family): void
     {
-        $this->pdo->prepare('UPDATE tokens SET revoked = 1 WHERE family = ?')->execute([$family]);
+        $this->transaction(function () use ($family): void {
+            $this->pdo->prepare('UPDATE tokens SET revoked = 1 WHERE family = ?')->execute([$family]);
+            $client = $this->pdo->prepare('SELECT client_id FROM tokens WHERE family = ? LIMIT 1');
+            $client->execute([$family]);
+            $id = $client->fetchColumn();
+            if (is_string($id) && !self::hasConnection($this->pdo, $id)) {
+                EventStore::disconnect($this->pdo, $id);
+            }
+        });
+    }
+
+    private static function hasConnection(\PDO $db, string $clientId): bool
+    {
+        $stmt = $db->prepare(self::ACTIVE_CLIENT);
+        $stmt->execute([$clientId, time()]);
+
+        return $stmt->fetchColumn() !== false;
     }
 
     public function revokeAll(): int
     {
-        return $this->pdo->exec('UPDATE tokens SET revoked = 1 WHERE revoked = 0') ?: 0;
+        return $this->transaction(function (): int {
+            $count = $this->pdo->exec('UPDATE tokens SET revoked = 1 WHERE revoked = 0');
+            $this->pdo->exec('DELETE FROM codes');
+            EventStore::disconnect($this->pdo, null);
+
+            return (int) $count;
+        });
     }
 
     /**

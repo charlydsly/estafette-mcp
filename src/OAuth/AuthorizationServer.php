@@ -267,15 +267,23 @@ final class AuthorizationServer
         }
         try {
             $client = $this->authenticateClient($request);
-
-            return match ($request->input('grant_type')) {
-                'authorization_code' => $this->exchangeCode($request, $client),
-                'refresh_token' => $this->refresh($request, $client),
-                default => throw new OAuthError('unsupported_grant_type', 'Supported grant types: authorization_code, refresh_token.'),
-            };
         } catch (OAuthError $e) {
             return self::jsonError($e);
         }
+
+        // Client metadata may require HTTPS. Only lock after authentication.
+        return $this->store->transaction(function () use ($request, $client): Response {
+            try {
+                return match ($request->input('grant_type')) {
+                    'authorization_code' => $this->exchangeCode($request, $client),
+                    'refresh_token' => $this->refresh($request, $client),
+                    default => throw new OAuthError('unsupported_grant_type', 'Supported grant types: authorization_code, refresh_token.'),
+                };
+            } catch (OAuthError $e) {
+                // Commit deliberate invalidations, including replay revocations.
+                return self::jsonError($e);
+            }
+        });
     }
 
     /** @param array<string, mixed> $client */
@@ -291,7 +299,7 @@ final class AuthorizationServer
             $this->store->revokeFamily($row['code_hash']);
             throw new OAuthError('invalid_grant', 'This authorization code was already used.');
         }
-        if ($row['expires_at'] < time()) {
+        if ($row['expires_at'] <= time()) {
             throw new OAuthError('invalid_grant', 'The authorization code has expired.');
         }
         if (!hash_equals($row['client_id'], $client['client_id'])) {
@@ -325,7 +333,7 @@ final class AuthorizationServer
             $this->store->revokeFamily($row['family']);
             throw new OAuthError('invalid_grant', 'This refresh token is no longer valid.');
         }
-        if ($row['expires_at'] < time()) {
+        if ($row['expires_at'] <= time()) {
             throw new OAuthError('invalid_grant', 'The refresh token has expired.');
         }
         if (!$this->isOurResource($request->input('resource'))) {
