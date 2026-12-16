@@ -295,6 +295,8 @@ return [
     'settings.current_password' => 'Mot de passe actuel',
     'settings.new_password' => 'Nouveau mot de passe',
     'settings.change_password' => 'Changer le mot de passe',
+    'settings.short_diagnostics' => 'Diagnostic',
+    'settings.diagnostics_hint' => 'Vérifiez ce rapport local avant de le partager. Aucun envoi automatique. Lancez php bin/estafette diagnostics pour inclure un test IMAP en lecture seule.',
     'settings.title_alerts' => 'Alertes « nouveau mail »',
     'settings.short_update' => 'Mises à jour',
     'settings.title_update' => 'Mises à jour',

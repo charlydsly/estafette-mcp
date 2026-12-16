@@ -290,6 +290,8 @@ return [
     'settings.current_password' => 'Current password',
     'settings.new_password' => 'New password',
     'settings.change_password' => 'Change the password',
+    'settings.short_diagnostics' => 'Diagnostics',
+    'settings.diagnostics_hint' => 'Review this local report before sharing. Nothing is sent. Run php bin/estafette diagnostics to include a read-only IMAP check.',
     'settings.title_alerts' => 'New email alerts',
     'settings.short_update' => 'Updates',
     'settings.title_update' => 'Updates',

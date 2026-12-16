@@ -516,7 +516,7 @@ final class SettingsPage
         $form = static fn (string $action, string $inner, string $button, bool $files = false): string => '<form class="es-form es-settings__form" method="post" action="settings"' . ($files ? ' enctype="multipart/form-data"' : '') . '>'
             . '<input type="hidden" name="action" value="' . $action . '">' . $token . $inner
             . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . Html::e($button) . '</button></div></form>';
-        $icons = ['agents' => 'link', 'access' => 'shield', 'sending' => 'pen', 'mailbox' => 'mail', 'owner' => 'lock', 'alerts' => 'bell', 'update' => 'server'];
+        $icons = ['agents' => 'link', 'access' => 'shield', 'sending' => 'pen', 'mailbox' => 'mail', 'owner' => 'lock', 'alerts' => 'bell', 'diagnostics' => 'server', 'update' => 'server'];
         $section = static function (string $id, string $title, string $intro, string $inner) use ($e, $saved, $lang, $icons): string {
             return '<section class="es-step es-settings__section" id="' . $id . '" aria-labelledby="' . $id . '-title">'
                 . '<div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon($icons[$id]) . '</div>'
@@ -603,7 +603,12 @@ final class SettingsPage
         // Alerts
         $body .= $section('alerts', $lang->t('settings.title_alerts'), '', Guide::cron($lang, Installer::cronCommand(), 3, true));
 
-        // Updates
+        // Local diagnostics
+        $report = \Estafette\Diagnostics::report($this->app);
+        $body .= $section('diagnostics', $lang->t('settings.short_diagnostics'), $lang->t('settings.diagnostics_hint'),
+            '<textarea rows="14" readonly spellcheck="false" aria-labelledby="diagnostics-title">'
+            . $e(json_encode($report, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)) . '</textarea>');
+
         $body .= $section('update', $lang->t('settings.title_update'), $lang->t('settings.intro_update'),
             $this->updateSection($lang, $token, $errors['_update'] ?? null, $saved, $newer, $status));
         $body .= '</div>';

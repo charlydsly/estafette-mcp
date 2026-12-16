@@ -226,10 +226,16 @@ final class Server
         try {
             $result = $this->tools[$name]->call($arguments);
         } catch (ToolError $e) {
-            return $this->toolFailure($e->getMessage());
+            return $this->toolFailure($e->getMessage(), 'invalid_arguments', 'Check the tool input schema.');
         } catch (\Estafette\Imap\ImapException $e) {
             // IMAP messages are written to be shown and never contain secrets.
-            return $this->toolFailure($e->getMessage());
+            return match (true) {
+                $e instanceof \Estafette\Mail\DraftConflict => $this->toolFailure($e->getMessage(), 'draft_conflict', 'Read the latest draft before editing.'),
+                $e instanceof \Estafette\Mail\SendException => $this->toolFailure($e->getMessage(), 'delivery_error', 'Verify delivery before retrying.'),
+                $e instanceof \Estafette\Imap\ConnectionException => $this->toolFailure($e->getMessage(), 'connection_error', 'Check connectivity.', (bool) ($this->tools[$name]->annotations()['readOnlyHint'] ?? false)),
+                $e->getPrevious() instanceof \Estafette\Imap\ConnectionException => $this->toolFailure($e->getMessage(), 'write_uncertain', 'Check mailbox state before retrying.'),
+                default => $this->toolFailure($e->getMessage(), 'mail_error', 'Refresh the folder and verify the request.'),
+            };
         } catch (\Throwable $e) {
             $this->log('Tool ' . $name . ' failed: ' . $e::class . ': ' . $e->getMessage());
 
@@ -250,9 +256,13 @@ final class Server
     }
 
     /** @return array<string, mixed> */
-    private function toolFailure(string $message): array
+    private function toolFailure(string $message, string $code = 'internal_error', string $suggestion = 'Check server logs.', bool $retryable = false): array
     {
-        return ['content' => [['type' => 'text', 'text' => $message]], 'isError' => true];
+        return [
+            'content' => [['type' => 'text', 'text' => $message]],
+            'structuredContent' => compact('code', 'retryable', 'suggestion'),
+            'isError' => true,
+        ];
     }
 
     /** @return array<string, mixed> */

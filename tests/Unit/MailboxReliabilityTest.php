@@ -46,6 +46,21 @@ final class MailboxReliabilityTest extends TestCase
         self::assertSame(['SELECT "INBOX"', 'EXAMINE "INBOX"'], $fake->commands);
     }
 
+    public function testInterruptedHistoryMoveReportsSavedDraftWithoutReplaying(): void
+    {
+        $fake = (new FakeTransport("* OK [CAPABILITY IMAP4rev1 MOVE LITERAL+] ready\r\n"))
+            ->on('/^LIST /', "* LIST (\\Drafts) \"/\" Drafts\r\n* LIST () \"/\" \"Estafette Versions\"\r\n{tag} OK done\r\n")
+            ->on('/^SELECT /', "* OK [UIDVALIDITY 7] stable\r\n{tag} OK done\r\n")
+            ->on('/^UID FETCH 5 /', "* 1 FETCH (UID 5 FLAGS (\\Draft))\r\n{tag} OK done\r\n")
+            ->on('/^APPEND /', "{tag} OK [APPENDUID 7 6] done\r\n")
+            ->on('/^UID MOVE /', null);
+        $box = new Mailbox(fn () => new ImapClient($fake));
+        $result = $box->replaceDraft('Drafts', 5, 7, static fn () => 'new draft');
+        self::assertSame(6, $result['uid']);
+        self::assertArrayHasKey('warning', $result);
+        self::assertCount(1, preg_grep('/^APPEND /', $fake->commands));
+    }
+
     public function testLostAppendAcknowledgementIsNeverReplayed(): void
     {
         $connections = 0;

@@ -113,6 +113,7 @@ final class RemoteAccessTest extends TestCase
         $list = $this->json($this->mcp(['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $tokens['access_token'], ['MCP-Protocol-Version' => '2025-11-25']));
         $names = array_column($list['result']['tools'], 'name');
         self::assertContains('save_draft', $names);
+        self::assertContains('update_draft', $names);
         self::assertNotContains('trash_messages', $names);
 
         // Notifications are accepted without a body.

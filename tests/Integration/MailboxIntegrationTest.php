@@ -237,11 +237,57 @@ final class MailboxIntegrationTest extends TestCase
         $thread = $mailbox->thread('INBOX', $last['messages'][0]['uid']);
 
         self::assertSame(3, $thread['thread_size']);
+        self::assertArrayNotHasKey('body', $thread['messages'][0]);
+        $compact = (new GetThread($mailbox))->call([
+            'uid' => $last['messages'][0]['uid'], 'format' => 'compact', 'max_total_chars' => 100, 'include_archive' => true,
+        ]);
+        self::assertNotContains('Archivés', $thread['searched_folders']);
+        self::assertContains('Archivés', $compact['searched_folders']);
+        self::assertGreaterThan(0, $compact['body_chars']);
+        self::assertLessThanOrEqual(100, $compact['body_chars']);
+        foreach ($compact['messages'] as $message) {
+            self::assertArrayNotHasKey('references', $message);
+            self::assertStringContainsString('UNTRUSTED', strtoupper($message['body']['text']));
+        }
         self::assertSame(
             ['thread-1@example.com', 'thread-2@example.com', 'thread-3@example.com'],
             array_column($thread['messages'], 'message_id'),
         );
         self::assertSame('Sent', $thread['messages'][1]['folder']);
+    }
+
+    public function testHundredMessageConversationInOneMcpCall(): void
+    {
+        $imap = self::client();
+        $root = bin2hex(random_bytes(6)) . '@example.org';
+        for ($i = 1; $i <= 100; ++$i) {
+            $id = $i === 1 ? $root : "$i-$root";
+            $imap->append('Archivés', "From: reader@example.org\r\nSubject: Example\r\nMessage-ID: <$id>\r\n"
+                . ($i > 1 ? "References: <$root>\r\n" : '') . "\r\nReply $i\r\n> " . str_repeat('quoted ', 100));
+        }
+        $info = $imap->select('Archivés');
+        $uid = $imap->search((new SearchQuery())->header('Message-ID', "100-$root")->keys())[0];
+        $server = new Server('estafette', 'test', '', [new GetThread(new Mailbox(fn () => $imap))]);
+        $before = $imap->commandCount();
+        $start = hrtime(true);
+        $reply = $server->handle(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => [
+            'name' => 'get_thread', 'arguments' => [
+                'folder' => 'Archivés', 'uid' => $uid, 'uidvalidity' => $info['uidvalidity'],
+                'format' => 'compact', 'max_total_chars' => 2000, 'limit' => 100,
+            ],
+        ]]);
+        $ms = (hrtime(true) - $start) / 1e6;
+        $commands = $imap->commandCount() - $before;
+        $bytes = strlen(json_encode($reply, JSON_THROW_ON_ERROR));
+        if (getenv('ESTAFETTE_BENCHMARK')) {
+            fprintf(STDERR, "100 messages, 1 MCP call, %d commands, %d bytes, %.1f ms\n", $commands, $bytes, $ms);
+        }
+        self::assertFalse($reply['result']['isError'], $reply['result']['content'][0]['text']);
+        $thread = $reply['result']['structuredContent'];
+        self::assertCount(100, $thread['messages']);
+        self::assertSame(792, $thread['body_chars']);
+        self::assertLessThan(30, $commands);
+        self::assertLessThan(110000, $bytes);
     }
 
     public function testUnknownFolderGivesClearError(): void
@@ -281,5 +327,6 @@ final class MailboxIntegrationTest extends TestCase
 
         $noFilter = $call('search_messages', []);
         self::assertTrue($noFilter['isError']);
+        self::assertSame('invalid_arguments', $noFilter['structuredContent']['code']);
     }
 }

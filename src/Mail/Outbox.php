@@ -57,6 +57,19 @@ final class Outbox
         }) + $this->summary($message);
     }
 
+    public function updateDraft(string $folder, int $uid, int $generation, Outgoing $message): array
+    {
+        $this->validate($message);
+        $stored = $this->mailbox->replaceDraft($folder, $uid, $generation, function (array $source) use ($message): string {
+            $reply = new Outgoing($message->to, $message->subject, $message->markdown, $message->cc, $message->bcc,
+                $source['in_reply_to'], $source['references'], attachments: $message->attachments);
+
+            return self::raw($this->composer->compose($reply), $reply);
+        });
+
+        return ['mode' => 'draft'] + $stored + $this->summary($message);
+    }
+
     /**
      * Sends the message and keeps a copy in Sent.
      *

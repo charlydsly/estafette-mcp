@@ -60,7 +60,23 @@ php bin/estafette call search_messages '{"larger_than": 1048576, "include_attach
 php bin/estafette call check_updates
 php bin/estafette call get_message '{"folder": "INBOX", "uid": 1234}'
 php bin/estafette call get_thread '{"folder": "INBOX", "uid": 1234}'
+php bin/estafette call get_thread '{"uid":1234,"format":"compact","max_total_chars":6000,"include_archive":true}'
+php bin/estafette diagnostics
 ```
+
+### Read a thread and revise a draft
+
+`get_thread` returns summaries by default. `compact` shortens headers and removes trailing lines quoted with `>` from complete bodies. `full` keeps quotations and summary headers. Both split the character budget across messages, excluding headers and safety markers. Check `truncated`, `unavailable` and `searched_folders`. Use `get_message` for more detail. Archive search is optional. Matching by message identifiers may miss replies with changed headers.
+
+After `get_message`, reuse the exact `folder`, `uid` and `uidvalidity`. `update_draft` replaces all supplied fields, including any quoted text in the body. Confirm hidden recipients with the author. Empty lists clear previous entries. Use `from_message` to retain files. Replace the sample values before running this example.
+
+```sh
+php bin/estafette call update_draft '{"folder":"Drafts","uid":42,"uidvalidity":7,"to":["alice@example.org"],"cc":[],"bcc":[],"subject":"Meeting","body":"Hello","attachments":[]}'
+```
+
+Nothing is sent. Estafette preserves reply headers and moves the previous version to `Estafette Versions` using MOVE or UIDPLUS. The lock covers this installation. Another client can still intervene between saving and moving. If you see `warning`, check both folders before acting again. Tool errors include `code`, `retryable` and `suggestion` in `structuredContent`. After `draft_conflict`, read the current draft again.
+
+In settings, **Diagnostics** shows a local report without addresses, hosts, paths or email content. The CLI adds elapsed time and command count for login and opening the inbox read-only. It exits with 1 for IMAP failure, unwritable storage or issues with enabled alerts. It skips SMTP and never transmits the report.
 
 ### Refine a search
 
@@ -111,6 +127,7 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | `create_folder` | Create a folder, following the server layout (`INBOX.Prospects` on cPanel) |
 | `trash_messages` | Move to Trash, never a permanent deletion |
 | `save_draft` | Write a new email and keep it in Drafts |
+| `update_draft` | Replace a draft and keep the previous version |
 | `send_message` | Write a new email: a draft by default, sent if direct sending is enabled |
 | `reply_message` | Reply (or reply all) in the same conversation, original quoted below |
 | `forward_message` | Forward with the original attachments (or without), plus other files |

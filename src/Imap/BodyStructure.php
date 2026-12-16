@@ -12,6 +12,38 @@ namespace Estafette\Imap;
  */
 final class BodyStructure
 {
+    /** Prefer plain text, never descend into attached messages or named documents. */
+    public static function readable(array $part, string $path = ''): ?array
+    {
+        if (is_array($part[0] ?? null)) {
+            $n = 0;
+            while (is_array($part[$n] ?? null)) {
+                ++$n;
+            }
+            if (strtolower((string) ($part[$n + 2][0] ?? '')) === 'attachment') {
+                return null;
+            }
+            $html = null;
+            for ($i = 0; $i < $n; ++$i) {
+                $child = self::readable($part[$i], ($path === '' ? '' : "$path.") . ($i + 1));
+                if (($child['type'] ?? '') === 'plain') {
+                    return $child;
+                }
+                $html ??= $child;
+            }
+
+            return $html;
+        }
+        $type = strtolower((string) ($part[1] ?? ''));
+        if (strtolower((string) ($part[0] ?? '')) !== 'text' || !in_array($type, ['plain', 'html'], true)
+            || strtolower((string) ($part[9][0] ?? '')) === 'attachment'
+            || isset(self::pairs($part[2] ?? null)['name']) || isset(self::pairs($part[9][1] ?? null)['filename'])) {
+            return null;
+        }
+
+        return ['part' => $path ?: '1', 'type' => $type, 'size' => (int) ($part[6] ?? 0)];
+    }
+
     /**
      * @param list<mixed> $structure the BODYSTRUCTURE value from FETCH
      * @return list<array{part: string, filename: string, content_type: string, size: int, inline: bool}>

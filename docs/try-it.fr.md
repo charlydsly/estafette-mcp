@@ -60,7 +60,23 @@ php bin/estafette call search_messages '{"larger_than": 1048576, "include_attach
 php bin/estafette call check_updates
 php bin/estafette call get_message '{"folder": "INBOX", "uid": 1234}'
 php bin/estafette call get_thread '{"folder": "INBOX", "uid": 1234}'
+php bin/estafette call get_thread '{"uid":1234,"format":"compact","max_total_chars":6000,"include_archive":true}'
+php bin/estafette diagnostics
 ```
+
+### Lire un fil et réviser un brouillon
+
+`get_thread` conserve les résumés par défaut. `compact` réduit les en-têtes et retire les dernières lignes citées avec `>` si le corps est complet. `full` conserve les citations et les en-têtes du résumé. Les deux modes répartissent le budget de caractères entre les messages, hors en-têtes et balises de sécurité. Consultez `truncated`, `unavailable` et `searched_folders`. Utilisez `get_message` pour approfondir un extrait. Les archives sont facultatives. La recherche par identifiants peut manquer des réponses dont les en-têtes ont changé.
+
+Après `get_message`, reprenez exactement `folder`, `uid` et `uidvalidity`. `update_draft` remplace entièrement les champs indiqués, y compris les citations du corps. Vérifiez les destinataires cachés avec la personne qui rédige. Un tableau vide retire les éléments précédents. Pour conserver un fichier, utilisez `from_message`. Exemple avec des valeurs fictives à remplacer avant exécution.
+
+```sh
+php bin/estafette call update_draft '{"folder":"Drafts","uid":42,"uidvalidity":7,"to":["alice@example.org"],"cc":[],"bcc":[],"subject":"Réunion","body":"Bonjour","attachments":[]}'
+```
+
+Aucun envoi. Estafette préserve les en-têtes de réponse et range la version précédente dans `Estafette Versions` avec MOVE ou UIDPLUS. Le verrou couvre cette installation. Un autre client peut encore intervenir entre la création et le déplacement. Si `warning` apparaît, vérifiez les deux dossiers avant toute nouvelle action. Les erreurs des outils indiquent `code`, `retryable` et `suggestion` dans `structuredContent`. Après `draft_conflict`, relisez la version actuelle.
+
+Dans les réglages, **Diagnostic** affiche un rapport local sans adresses, hôtes, chemins ni contenu des mails. Le diagnostic en ligne de commande ajoute le temps et le nombre de commandes pour la connexion et l’ouverture de la réception en lecture seule. Il retourne 1 en cas d’échec IMAP, de stockage non accessible en écriture ou d’incident des alertes activées. Il ne teste pas SMTP et ne transmet aucun rapport.
 
 ### Affiner une recherche
 
@@ -111,6 +127,7 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | `create_folder` | Créer un dossier, en respectant l'organisation du serveur (`INBOX.Prospects` chez cPanel) |
 | `trash_messages` | Mettre à la corbeille, jamais de suppression définitive |
 | `save_draft` | Rédiger un nouveau mail et le ranger dans les Brouillons |
+| `update_draft` | Remplacer un brouillon en conservant la version précédente |
 | `send_message` | Écrire un nouveau mail : brouillon par défaut, envoi si l'envoi direct est activé |
 | `reply_message` | Répondre (ou répondre à tous) dans la même conversation, original cité dessous |
 | `forward_message` | Transférer avec les pièces jointes d'origine (ou sans), plus d'autres fichiers |
@@ -127,7 +144,7 @@ Le réglage `access` de `config.php` fixe ce que l'agent a le droit de faire. Un
 
 | Niveau | Outils |
 |---|---|
-| `read` | Les 5 outils de lecture |
+| `read` | Les outils de lecture |
 | `draft` (par défaut) | Lecture, tri, et écriture en brouillons uniquement : rien ne part sans vous |
 | `send` | Idem, plus l'envoi direct (l'agent peut encore choisir un brouillon), plafonné à 20 mails par heure |
 | `delete` | Tout, plus la mise à la corbeille |

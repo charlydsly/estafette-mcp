@@ -53,7 +53,7 @@ use Estafette\Update\ReleaseChecker;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '0.7.1-alpha';
+    public const VERSION = '0.8.0-alpha';
 
     /**
      * What the agent may do, chosen at installation. Each level includes the
@@ -223,7 +223,9 @@ final class Application
             $tools[] = new MarkMessages($mailbox, $audit);
             $tools[] = new MoveMessages($mailbox, $audit);
             $tools[] = new CreateFolder($mailbox, $audit);
-            $tools[] = new SaveDraft($mailbox, $outbox, $audit, $canSend);
+            $draft = new SaveDraft($mailbox, $outbox, $audit, false);
+            $tools[] = $draft;
+            $tools[] = new Tools\UpdateDraft($mailbox, $outbox, $audit, $draft, $this->storagePath());
             $tools[] = new SendMessage($mailbox, $outbox, $audit, $canSend);
             $tools[] = new ReplyMessage($mailbox, $outbox, $audit, $canSend);
             $tools[] = new ForwardMessage($mailbox, $outbox, $audit, $canSend);
