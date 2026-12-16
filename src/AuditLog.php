@@ -6,7 +6,7 @@ namespace Estafette;
 
 /**
  * Append-only journal of every action that changes the mailbox: what, when,
- * where and on which message UIDs. Never the content of a message.
+ * mode and counts. No addresses, subjects, folder names or message IDs.
  * One JSON object per line, in storage/audit.log by default.
  */
 final class AuditLog
@@ -25,11 +25,18 @@ final class AuditLog
         if (!is_dir($dir)) {
             @mkdir($dir, 0700, true);
         }
+        if (isset($details['uids'])) {
+            $details['messages'] = count($details['uids']);
+        }
+        $details = array_intersect_key($details, array_flip(['mark', 'mode', 'messages', 'recipients', 'attachments']));
         $line = json_encode(
             ['time' => $this->now(), 'action' => $action] + $details,
             JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE,
         );
-        @file_put_contents($this->path, $line . "\n", FILE_APPEND | LOCK_EX);
+        if (@file_put_contents($this->path, $line . "\n", FILE_APPEND | LOCK_EX) !== strlen($line) + 1) {
+            error_log('Estafette: could not write the audit log.');
+        }
+        @chmod($this->path, 0600);
     }
 
     private function now(): string

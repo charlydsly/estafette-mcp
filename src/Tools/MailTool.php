@@ -13,6 +13,12 @@ use Estafette\Mcp\ToolError;
  */
 abstract class MailTool implements Tool
 {
+    protected const GENERATION = [
+        'type' => 'integer',
+        'minimum' => 1,
+        'description' => 'Pass the folder uidvalidity from the listing or event to reject stale message identifiers.',
+    ];
+
     public const UNTRUSTED_START = '<<<EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>';
     public const UNTRUSTED_END = '<<<END_EXTERNAL_UNTRUSTED_EMAIL_CONTENT>>>';
     /** Result key for extra MCP content blocks (images, files), kept out of structuredContent. */

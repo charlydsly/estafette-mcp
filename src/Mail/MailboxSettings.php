@@ -18,6 +18,7 @@ final class MailboxSettings
         public readonly int $maxListLimit = 100,
         /** Time zone of the dates returned to the agent (e.g. "Europe/Paris"); null keeps PHP's default. */
         public readonly ?string $timezone = null,
+        public readonly bool $allowTrash = true,
     ) {
     }
 }

@@ -196,7 +196,7 @@ final class MailEvents
      *
      * @param array<string, mixed> $summary
      */
-    public function record(string $watch, ?int $uidvalidity, array $summary): ?int
+    public function record(string $watch, ?int $uidvalidity, array $summary, bool $checkpoint = false): ?int
     {
         $uid = (int) $summary['uid'];
         $eventId = 'mail_' . substr(hash('sha256', $watch . "\n" . $uidvalidity . "\n" . $uid), 0, 32);
@@ -213,12 +213,16 @@ final class MailEvents
             'size' => (int) ($summary['size'] ?? 0),
         ];
 
-        return $this->store->write(function () use ($eventId, $watch, $data): ?int {
+        return $this->store->write(function () use ($eventId, $watch, $data, $checkpoint, $uidvalidity, $uid): ?int {
             $seq = $this->store->addEvent($eventId, self::NAME, $watch, time(), $data);
             if ($seq !== null) {
                 foreach ($this->store->activeSubscriptions(self::NAME, $watch) as $subscription) {
                     $this->store->enqueue((string) $subscription['id'], $seq);
                 }
+            }
+
+            if ($checkpoint) {
+                $this->store->saveState($watch, $uidvalidity, $uid);
             }
 
             return $seq;

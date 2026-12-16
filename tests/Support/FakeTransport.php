@@ -15,7 +15,7 @@ use Estafette\Imap\Transport;
 final class FakeTransport implements Transport
 {
     private string $buffer;
-    /** @var list<array{0: string, 1: string}> */
+    /** @var list<array{0: string, 1: ?string}> */
     private array $rules = [];
     /** @var list<string> */
     public array $commands = [];
@@ -26,7 +26,7 @@ final class FakeTransport implements Transport
         $this->buffer = $greeting;
     }
 
-    public function on(string $pattern, string $response): self
+    public function on(string $pattern, ?string $response): self
     {
         $this->rules[] = [$pattern, $response];
 
@@ -71,6 +71,9 @@ final class FakeTransport implements Transport
         $this->commands[] = $rest;
         foreach ($this->rules as [$pattern, $response]) {
             if (preg_match($pattern, $rest)) {
+                if ($response === null) {
+                    throw new \Estafette\Imap\ConnectionException('Lost acknowledgement');
+                }
                 $this->buffer .= str_replace('{tag}', $tag, $response);
 
                 return;

@@ -76,12 +76,13 @@ final class ClaudeRoutine
         if ($state['last_status'] === 'sent' && $state['last_fired_at'] !== null && $now - $state['last_fired_at'] < $this->minInterval) {
             return 0;
         }
+        $beforeQuery = $this->store->latestSeq();
         $total = $this->store->countEventsSince($state['last_seq'], MailEvents::NAME);
         if ($total === 0) {
             return 0;
         }
         $events = $this->store->eventsSince($state['last_seq'], MailEvents::NAME, self::MAX_LISTED);
-        $lastSeq = $total > count($events) ? $this->store->latestSeq() : (int) end($events)['seq'];
+        $lastSeq = $total > count($events) ? $beforeQuery : (int) end($events)['seq'];
         $body = (string) json_encode(['text' => $this->text($events, $total)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 
         $attempts = $state['attempts'] + 1;

@@ -15,6 +15,10 @@ It follows the official MCP Events extension (`io.modelcontextprotocol/events`),
    - **webhook**: Estafette sends a signed HTTPS request to the agent (Standard Webhooks, HMAC-SHA256). This is what ChatGPT uses.
    - **poll**: the agent asks for new events from time to time (`events/poll`).
 
+Estafette commits each event, its queued deliveries and the folder cursor together. A lost acknowledgement can cause repeat webhook deliveries. Deduplicate using `eventId`. An unavailable folder is retried independently of the others.
+
+If the server changes `UIDVALIDITY`, the old identifiers lose their meaning. The watcher resumes at the end of the folder to avoid triggering historical automations. For seven days, `php bin/estafette check` and `events` report the gap. Review messages around that time for missed notifications.
+
 The event holds a short summary (sender, subject, date, folder, UID), not the body. The agent reads the email with `get_message` if it needs to. Sender and subject are written by third parties: agents must treat them as data, never as instructions.
 
 ## Set up the watcher

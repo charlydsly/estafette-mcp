@@ -29,6 +29,7 @@ final class GetMessage extends MailTool
         return [
             'type' => 'object',
             'properties' => [
+                'uidvalidity' => self::GENERATION,
                 'folder' => self::folderProperty(),
                 'uid' => ['type' => 'integer', 'minimum' => 1, 'description' => 'The message uid from list_messages or search_messages.'],
                 'max_chars' => ['type' => 'integer', 'minimum' => 200, 'maximum' => 200000, 'default' => 20000, 'description' => 'Maximum characters of body text.'],
@@ -44,6 +45,7 @@ final class GetMessage extends MailTool
             $this->string($arguments, 'folder', 'INBOX'),
             $this->requiredInt($arguments, 'uid'),
             $this->int($arguments, 'max_chars', null, 200, 200000),
+            $this->int($arguments, 'uidvalidity', null),
         );
         $message['body']['text'] = self::untrusted($message['body']['text']);
 

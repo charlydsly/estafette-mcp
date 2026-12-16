@@ -163,6 +163,10 @@ final class WritingIntegrationTest extends TestCase
         self::assertStringContainsString("-- \nTest Exemple", str_replace("\r\n", "\n", (string) $parsed->getTextContent()));
         self::assertSame('Test Exemple', $parsed->getHeader('From')->getAddresses()[0]->getName());
         self::assertFileExists(self::$storage . '/audit.log');
+        $log = file_get_contents(self::$storage . '/audit.log');
+        self::assertStringNotContainsString('@', $log);
+        self::assertStringNotContainsString('Proposition', $log);
+        self::assertStringContainsString('"recipients"', $log);
     }
 
     public function testReplyAllDraftKeepsThreadAndLeavesOutOwnAddress(): void
@@ -233,11 +237,16 @@ final class WritingIntegrationTest extends TestCase
         }
         $app = $this->app('send');
         $subject = 'Envoi réel ' . bin2hex(random_bytes(3));
-        $result = $this->call($app, 'send_message', [
+        $request = [
             'to' => ['test@example.com'],
             'subject' => $subject,
             'body' => 'Message **envoyé** par Estafette.',
-        ]);
+            'idempotency_key' => bin2hex(random_bytes(16)),
+        ];
+        $result = $this->call($app, 'send_message', $request);
+        $replay = $this->call($this->app('send'), 'send_message', $request);
+        self::assertTrue($replay['replayed']);
+        self::assertSame($result['message_id'], $replay['message_id']);
         self::assertSame('sent', $result['mode']);
         self::assertSame('Sent', $result['sent_copy']['folder']);
 

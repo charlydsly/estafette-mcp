@@ -26,6 +26,7 @@ final class TrashMessages extends SortingTool
         return [
             'type' => 'object',
             'properties' => [
+                'uidvalidity' => self::GENERATION,
                 'folder' => self::folderProperty(),
                 'uids' => self::uidsProperty(),
             ],
@@ -36,7 +37,7 @@ final class TrashMessages extends SortingTool
 
     public function call(array $arguments): array
     {
-        $result = $this->mailbox->trash($this->string($arguments, 'folder', 'INBOX'), $this->uids($arguments));
+        $result = $this->mailbox->trash($this->string($arguments, 'folder', 'INBOX'), $this->uids($arguments), $this->int($arguments, 'uidvalidity', null));
         $this->audit->record('trash_messages', [
             'from' => $result['from'],
             'to' => $result['to'],

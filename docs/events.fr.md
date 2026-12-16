@@ -15,6 +15,10 @@ Il suit l'extension officielle MCP Events (`io.modelcontextprotocol/events`), av
    - **webhook** : Estafette envoie une requête HTTPS signée à l'agent (Standard Webhooks, HMAC-SHA256). C'est ce qu'utilise ChatGPT.
    - **relève** : l'agent demande de temps en temps les nouveaux événements (`events/poll`).
 
+Estafette enregistre ensemble l’événement, les livraisons à programmer et le curseur du dossier. Un webhook peut être reçu plusieurs fois si sa réponse est perdue. Dédupliquez avec `eventId`. Un dossier indisponible sera réessayé sans bloquer les autres.
+
+Si le serveur change `UIDVALIDITY`, les anciens identifiants perdent leur sens. Le veilleur repart de la fin du dossier pour éviter de déclencher les anciennes automatisations. Pendant sept jours, `php bin/estafette check` et `events` signalent la rupture. Vérifiez les messages autour de cette date, certains peuvent ne pas avoir été signalés.
+
 L'événement contient un court résumé (expéditeur, objet, date, dossier, UID), pas le contenu. L'agent lit le mail avec `get_message` s'il en a besoin. L'expéditeur et l'objet sont écrits par des tiers : les agents doivent les traiter comme des données, jamais comme des instructions.
 
 ## Mettre en place le veilleur

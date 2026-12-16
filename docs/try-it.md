@@ -132,7 +132,14 @@ The `access` setting in `config.php` sets what the agent may do. Tools above the
 | `send` | Same, plus direct sending (the agent can still choose a draft), capped at 20 emails per hour |
 | `delete` | Everything, plus moving to Trash |
 
-Every action that changes the mailbox is written to `storage/audit.log` (time, action, folders, uids, recipients and subject of written emails), never an email body.
+Since 0.7.1, `storage/audit.log` records time, action, mode and relevant counts. New entries omit recipients, subjects, message IDs and folder names. Earlier entries remain in place. Keep this file private and apply your retention policy.
+
+### Retrying an operation
+
+- Pass the `uidvalidity` returned by a listing or event with the folder and UIDs. Search again if the generation changes. Older clients omitting this field do not receive this check.
+- Generate a unique `idempotency_key` such as a UUID for each draft, send, reply or forward. After a disconnect, reuse the key with the same client and message for up to 24 hours. Known successes return a receipt with `replayed: true`. When the outcome is uncertain, check the mailbox and delivery before retrying. SMTP cannot guarantee exactly-once delivery.
+- Local installations without pdo_sqlite use a locked quota file. Enable the extension for retry keys and receipts.
+- The hourly cap is shared. Uncertain submissions occupy a slot for one hour. On first use, `storage/sends.sqlite` imports recent submissions from `sends.json`. Avoid running both versions together. After rollback, older versions cannot see the new reservations.
 
 ## Security
 

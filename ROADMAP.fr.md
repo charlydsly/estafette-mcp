@@ -13,7 +13,26 @@ Chaque étape livre quelque chose d'utilisable et se ferme sur un critère véri
 | 4 · Événements | v0.3 | MCP Events (webhook, relève, flux) ; écoute IMAP IDLE relancée par cron | Aucun mail manqué sur 7 jours |
 | 5 · Grand public | v1.0 | Assistant d'installation par type d'hébergement, documentation, installation par un agent | Installé en moins de 15 minutes par des personnes qui ne codent pas |
 
-**Où on en est (v0.7.0-alpha) :** les étapes 1 à 5 sont construites et utilisables en préversion, avec la page d'installation guidée et la page des réglages. Nouveau en 0.7 : les pièces jointes (lire et joindre), la mise à jour en un clic depuis la page des réglages, et les alertes « nouveau mail » dans Claude par une routine ou un channel Claude Code. La page d'installation reconnaît maintenant les boîtes des fournisseurs d'accès (Orange, Free, SFR…), iCloud, Yahoo et GMX, et distingue un hébergement qui bloque les ports d'un mauvais mot de passe. Validé sur un mutualisé (O2Switch, cPanel) et sur un VPS (Docker, boîte Zimbra), avec ChatGPT et Claude. Reste avant la v1.0 : vérifier la signature dans Gmail, Outlook et Apple Mail, une revue de sécurité par un tiers, 7 jours sans mail manqué, et des installations par des personnes qui ne codent pas.
+**Où on en est (v0.7.1-alpha) :** les étapes 1 à 5 sont construites et utilisables en préversion, avec la page d'installation guidée et la page des réglages. Nouveau en 0.7 : les pièces jointes (lire et joindre), la mise à jour en un clic depuis la page des réglages, et les alertes « nouveau mail » dans Claude par une routine ou un channel Claude Code. La page d'installation reconnaît maintenant les boîtes des fournisseurs d'accès (Orange, Free, SFR…), iCloud, Yahoo et GMX, et distingue un hébergement qui bloque les ports d'un mauvais mot de passe. Validé sur un mutualisé (O2Switch, cPanel) et sur un VPS (Docker, boîte Zimbra), avec ChatGPT et Claude. Reste avant la v1.0 : vérifier la signature dans Gmail, Outlook et Apple Mail, une revue de sécurité par un tiers, 7 jours sans mail manqué, et des installations par des personnes qui ne codent pas.
+
+## Versions à venir et décisions
+
+L’[analyse comparative de la 0.7.0](docs/comparatif.fr.md) conserve les observations, les mesures initiales et les liens vers les quatre révisions étudiées. Ce tableau donne l’ordre de travail proposé. Les critères de la v1 restent prioritaires.
+
+| Version | Travaux | Validation |
+|---|---|---|
+| 0.7.1-alpha · correctifs | Droit de mise à la corbeille sur le dossier réel, UIDVALIDITY, quota partagé, clés de répétition des envois et brouillons, journal minimal, reprise IMAP, événements et livraisons atomiques, recherche par fenêtres | Coupures, doublons, concurrence, migration de quota, dossiers localisés, reprise de plus de 100 événements, boîte simulée de 250 000 messages |
+| 0.8 · performances et usage | Mesurer la latence et les commandes IMAP sur serveurs réels, PARTIAL si disponible, LIST-STATUS, lecture MIME ciblée, fils compacts avec budget de texte et archives en option, modification de brouillons avec contrôle de version, erreurs structurées, diagnostic de santé et rapport anonymisé prévisualisable | Boîtes denses et clairsemées, 100 dossiers, 100 échanges, documents volumineux, édition concurrente depuis un téléphone, nombre d’appels et volume MCP |
+| 0.9 · contrôle | Droits par connexion sous le plafond global, accord explicite lié au message final, règles sur les destinataires et transferts, historique minimal avec rotation, réglages des routines par dossier, horaires, fréquence et niveau de détail | Deux agents aux droits distincts, révocation, refus et expiration de l’accord, repli en brouillon, relance après incident |
+| 1.0 · validation | Signatures Gmail, Outlook et Apple Mail, revue externe, suivi pendant 7 jours, installation autonome en moins de 15 minutes | Actualiser la matrice hébergeur, boîte, agent et version, sur mutualisé et VPS |
+| Après 1.0 | OAuth fournisseur Google et Microsoft personnel, multi-comptes, alias et signatures multiples, envoi programmé et annulation avant départ, invitations ICS en lecture seule, libellés selon les capacités du serveur, modèles et rappels | Vérifier les cas d’usage avec les bêta-testeurs et documenter les coûts de support |
+
+### Vérifications à conserver
+
+- Comparer sur sept jours les mails témoins effectivement déposés, les événements uniques et les accusés de chaque consommateur. Mesurer pertes, répétitions, retard médian, 95e percentile et rattrapage. Inclure arrêt du cron, dossier indisponible, webhook en échec, lots de 51 messages, renouvellement de jeton et réinitialisation de dossier. Documenter les messages retirés avant observation.
+- Tester le ZIP livré dans un répertoire vierge, le passage de la version précédente et le retour arrière. Ajouter la signature indépendante des livrables et la provenance, puis des tests génératifs sur MIME, encodages, pièces jointes et réponses IMAP.
+- Explorer selon les retours les contacts, statistiques, annulation des déplacements, lecture de formats supplémentaires, alertes de contenu sensible, documentation MCP à la demande et cache facultatif avec purge. Mesurer avant de stocker une copie locale du courrier.
+- Garder PHP 8.2+, SQLite, le ZIP, Docker, cron et les outils MCP séparés. Préserver la limite entre signaler une arrivée et lancer un agent. Le tri intelligent reste chez l’agent. Éviter les dépendances obligatoires à un service externe, un modèle ou un processus permanent.
 
 ## Stratégie de test
 

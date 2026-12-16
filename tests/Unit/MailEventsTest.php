@@ -77,6 +77,42 @@ final class MailEventsTest extends TestCase
         self::fail('Expected a JSON-RPC error');
     }
 
+    public function testFailureDuringSecondDeliveryRollsBackEventAndCursor(): void
+    {
+        $this->subscribe();
+        $this->subscribe([], 'client-b');
+        $this->store->saveState('inbox', 7, 9);
+        $db = new \PDO('sqlite:' . $this->dir . '/estafette.sqlite');
+        $db->exec("CREATE TRIGGER interrupt BEFORE INSERT ON event_deliveries
+            WHEN (SELECT COUNT(*) FROM event_deliveries) = 1
+            BEGIN SELECT RAISE(ABORT, 'interrupted'); END");
+        try {
+            $this->events->record('inbox', 7, $this->mail(10), checkpoint: true);
+            self::fail('Expected interruption');
+        } catch (\PDOException $e) {
+            self::assertStringContainsString('interrupted', $e->getMessage());
+        }
+        self::assertSame(0, $this->store->latestSeq());
+        self::assertSame(9, $this->store->state('inbox')['last_uid']);
+        self::assertSame([], $this->store->dueDeliveries());
+        $db->exec('DROP TRIGGER interrupt');
+        self::assertSame(1, $this->events->record('inbox', 7, $this->mail(10), checkpoint: true));
+        self::assertNull($this->events->record('inbox', 7, $this->mail(10), checkpoint: true));
+        self::assertSame(10, $this->store->state('inbox')['last_uid']);
+        self::assertCount(2, $this->store->dueDeliveries());
+    }
+
+    public function testSubscriptionReplaysMoreThanOnePageAndRejectsBadCursorAtomically(): void
+    {
+        for ($uid = 1; $uid <= 105; ++$uid) {
+            $this->events->record('inbox', 7, $this->mail($uid));
+        }
+        self::assertSame(-32602, self::code(fn () => $this->subscribe(['cursor' => 'c106'])));
+        self::assertSame([], $this->store->subscriptions());
+        $this->subscribe(['cursor' => 'c0']);
+        self::assertCount(105, $this->store->dueDeliveries(200));
+    }
+
     public function testListDescribesTheEvent(): void
     {
         $event = $this->events->list()['events'][0];

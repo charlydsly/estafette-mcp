@@ -40,6 +40,7 @@ final class GetAttachment extends MailTool
         return [
             'type' => 'object',
             'properties' => [
+                'uidvalidity' => self::GENERATION,
                 'folder' => self::folderProperty(),
                 'uid' => ['type' => 'integer', 'minimum' => 1, 'description' => 'The message uid.'],
                 'part' => ['type' => 'string', 'description' => 'The attachment\'s "part" value from get_message, e.g. "2" or "1.3".'],
@@ -59,7 +60,7 @@ final class GetAttachment extends MailTool
         if ($part === null) {
             throw new \Estafette\Mcp\ToolError('"part" is required: use the "part" value listed by get_message.');
         }
-        $attachment = $this->mailbox->attachment((string) $folder, $uid, $part, self::MAX_BYTES);
+        $attachment = $this->mailbox->attachment((string) $folder, $uid, $part, self::MAX_BYTES, $this->int($arguments, 'uidvalidity', null));
         $data = $attachment['data'];
         $read = AttachmentReader::read($data, $attachment['content_type'], $attachment['filename'], $attachment['charset']);
 

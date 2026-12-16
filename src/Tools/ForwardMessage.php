@@ -26,6 +26,7 @@ final class ForwardMessage extends WritingTool
         return [
             'type' => 'object',
             'properties' => [
+                'uidvalidity' => self::GENERATION,
                 'folder' => self::folderProperty(),
                 'uid' => ['type' => 'integer', 'minimum' => 1, 'description' => 'The message to forward.'],
                 'to' => self::addressesProperty('Recipients.'),
@@ -52,8 +53,9 @@ final class ForwardMessage extends WritingTool
             $body,
             $this->addresses($arguments, 'cc'),
             $this->bool($arguments, 'include_attachments', true),
+            $this->int($arguments, 'uidvalidity', null),
         )->withAttachments($attachments);
 
-        return $this->deliver($message, $arguments, 'forward_message', ['forwarded' => ['folder' => $folder, 'uid' => $uid]]);
+        return $this->deliver($message, $arguments, 'forward_message');
     }
 }

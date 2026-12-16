@@ -28,6 +28,7 @@ final class MarkMessages extends SortingTool
         return [
             'type' => 'object',
             'properties' => [
+                'uidvalidity' => self::GENERATION,
                 'folder' => self::folderProperty(),
                 'uids' => self::uidsProperty(),
                 'action' => ['type' => 'string', 'enum' => ['read', 'unread', 'flagged', 'unflagged']],
@@ -43,7 +44,7 @@ final class MarkMessages extends SortingTool
         if (!in_array($action, ['read', 'unread', 'flagged', 'unflagged'], true)) {
             throw new ToolError('"action" must be read, unread, flagged or unflagged.');
         }
-        $result = $this->mailbox->mark($this->string($arguments, 'folder', 'INBOX'), $this->uids($arguments), $action);
+        $result = $this->mailbox->mark($this->string($arguments, 'folder', 'INBOX'), $this->uids($arguments), $action, $this->int($arguments, 'uidvalidity', null));
         $this->audit->record('mark_messages', [
             'folder' => $result['folder'],
             'mark' => $action,

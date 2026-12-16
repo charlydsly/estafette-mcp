@@ -28,6 +28,7 @@ final class MoveMessages extends SortingTool
         return [
             'type' => 'object',
             'properties' => [
+                'uidvalidity' => self::GENERATION,
                 'folder' => self::folderProperty() + ['description' => 'Folder the messages are in.'],
                 'uids' => self::uidsProperty(),
                 'destination' => ['type' => 'string', 'description' => 'Destination folder name or role (archive, junk, inbox…).'],
@@ -43,7 +44,7 @@ final class MoveMessages extends SortingTool
         if ($destination === null) {
             throw new ToolError('"destination" is required.');
         }
-        $result = $this->mailbox->move($this->string($arguments, 'folder', 'INBOX'), $this->uids($arguments), $destination);
+        $result = $this->mailbox->move($this->string($arguments, 'folder', 'INBOX'), $this->uids($arguments), $destination, $this->int($arguments, 'uidvalidity', null));
         $this->audit->record('move_messages', [
             'from' => $result['from'],
             'to' => $result['to'],

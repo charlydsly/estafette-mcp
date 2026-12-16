@@ -48,27 +48,36 @@ abstract class WritingTool extends MailTool
     /** @return array<string, mixed> */
     protected function modeProperties(): array
     {
-        return $this->canSend
-            ? ['draft_only' => ['type' => 'boolean', 'default' => false, 'description' => 'Save as a draft instead of sending.']]
-            : [];
+        $properties = extension_loaded('pdo_sqlite') ? ['idempotency_key' => [
+            'type' => 'string', 'minLength' => 1, 'maxLength' => 128,
+            'description' => 'Unique key for one operation. Reuse for retries within 24 hours to prevent duplicates.',
+        ]] : [];
+        if ($this->canSend && $this->name() !== 'save_draft') {
+            $properties['draft_only'] = ['type' => 'boolean', 'default' => false, 'description' => 'Save as a draft instead of sending.'];
+        }
+
+        return $properties;
     }
 
     /**
      * @param array<string, mixed> $arguments
      * @return array<string, mixed>
      */
-    protected function deliver(Outgoing $message, array $arguments, string $tool, array $context = []): array
+    protected function deliver(Outgoing $message, array $arguments, string $tool): array
     {
-        $send = $this->canSend && !$this->bool($arguments, 'draft_only');
-        $result = $send ? $this->outbox->send($message) : $this->outbox->saveDraft($message);
-        $this->audit->record($tool, $context + [
-            'mode' => $result['mode'],
-            'to' => $message->to,
-            'cc' => $message->cc,
-            'bcc' => $message->bcc,
-            'subject' => $message->subject,
-            'message_id' => $result['message_id'],
-        ]);
+        $send = $tool !== 'save_draft' && $this->canSend && !$this->bool($arguments, 'draft_only');
+        $key = $arguments['idempotency_key'] ?? null;
+        if ($key !== null && (!is_string($key) || trim($key) === '' || strlen($key) > 128)) {
+            throw new ToolError('Provide a non-empty idempotency_key of at most 128 bytes.');
+        }
+        $result = $send ? $this->outbox->send($message, $key) : $this->outbox->saveDraft($message, $key);
+        if (empty($result['replayed'])) {
+            $this->audit->record($tool, [
+                'mode' => $result['mode'],
+                'recipients' => count($message->allRecipients()),
+                'attachments' => count($message->attachments),
+            ]);
+        }
         if ($result['mode'] === 'draft') {
             $result['note'] = 'Draft saved. Nothing was sent: the user can review and send it from their mail app.';
         }
@@ -135,6 +144,7 @@ abstract class WritingTool extends MailTool
                     'from_message' => [
                         'type' => 'object',
                         'properties' => [
+                            'uidvalidity' => self::GENERATION,
                             'folder' => self::folderProperty(),
                             'uid' => ['type' => 'integer', 'minimum' => 1],
                             'part' => ['type' => 'string', 'description' => 'The attachment\'s "part" value from get_message.'],
@@ -185,7 +195,7 @@ abstract class WritingTool extends MailTool
                 if ($part === null) {
                     throw new ToolError(sprintf('Attachment %d: "from_message" needs "part", from get_message.', $n));
                 }
-                $file = $this->mailbox->attachment((string) $this->string($source, 'folder', 'INBOX'), $uid, $part, Outbox::MAX_ATTACHMENT_BYTES - $total);
+                $file = $this->mailbox->attachment((string) $this->string($source, 'folder', 'INBOX'), $uid, $part, Outbox::MAX_ATTACHMENT_BYTES - $total, $this->int($source, 'uidvalidity', null));
                 $data = $file['data'];
                 $filename = $filename !== '' ? $filename : self::safeFilename($file['filename']);
                 $type = $type !== '' ? $type : $file['content_type'];

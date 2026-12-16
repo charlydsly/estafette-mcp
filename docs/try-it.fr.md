@@ -132,7 +132,14 @@ Le réglage `access` de `config.php` fixe ce que l'agent a le droit de faire. Un
 | `send` | Idem, plus l'envoi direct (l'agent peut encore choisir un brouillon), plafonné à 20 mails par heure |
 | `delete` | Tout, plus la mise à la corbeille |
 
-Chaque action qui modifie la boîte est notée dans `storage/audit.log` (date, action, dossiers, identifiants, destinataires et objet des mails écrits), sans aucun corps de mail.
+Depuis la 0.7.1, `storage/audit.log` indique la date, l’action, le mode et les quantités utiles. Les nouvelles lignes excluent destinataires, objets, identifiants de messages et noms de dossiers. Les anciennes lignes restent en place. Conservez ce fichier dans un répertoire privé et appliquez votre durée de conservation.
+
+### Réessayer une opération
+
+- Transmettez le `uidvalidity` fourni par la liste ou l’événement avec le dossier et les UID. Si la génération du dossier change, relancez la recherche. Les anciens clients qui omettent ce champ ne bénéficient pas de ce contrôle.
+- Pour chaque nouveau brouillon ou envoi, réponse ou transfert, créez une `idempotency_key` unique, par exemple un UUID. En cas de coupure, réutilisez cette clé avec le même client et le même message pendant 24 heures. Un succès connu renvoie le reçu avec `replayed: true`. Si le résultat est incertain, vérifiez la boîte et la remise avant toute nouvelle tentative. SMTP ne garantit pas une livraison unique.
+- En local sans pdo_sqlite, le plafond reste actif avec un fichier verrouillé et les clés de répétition sont indisponibles. Activez cette extension pour bénéficier des reçus.
+- Le plafond horaire est partagé. Les envois incertains occupent une place pendant une heure. Au premier usage, `storage/sends.sqlite` importe les envois récents de `sends.json`. Évitez de faire tourner les deux versions ensemble. Une ancienne version ignore les nouvelles réservations en cas de retour arrière.
 
 ## Sécurité
 
