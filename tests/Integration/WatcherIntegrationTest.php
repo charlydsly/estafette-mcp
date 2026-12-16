@@ -129,6 +129,20 @@ final class WatcherIntegrationTest extends TestCase
         self::assertStringContainsString('First batch', $receiver->requests[0]['body']);
     }
 
+    public function testGenerationChangeIsVisibleAndDoesNotTriggerHistoricalMail(): void
+    {
+        $watcher = $this->app->watcher();
+        $store = $this->app->eventStore();
+        $this->deliver('Restored history');
+        $store->saveState('veille', 0, 900);
+        self::assertSame(0, $watcher->check());
+        self::assertSame(['veille'], array_column($store->recentResets(), 'watch'));
+        $this->deliver('After restore');
+        self::assertSame(1, $watcher->check());
+        self::assertSame(0, $watcher->check());
+        self::assertCount(1, $store->recentResets());
+    }
+
     public function testTheLockKeepsASingleWatcher(): void
     {
         if (!is_dir($this->storage)) {

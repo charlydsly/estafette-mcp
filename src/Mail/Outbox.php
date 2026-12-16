@@ -40,18 +40,21 @@ final class Outbox
      *
      * @return array{mode: string, folder: string, uid: ?int, message_id: ?string, to: list<string>, cc: list<string>, bcc: list<string>, subject: string}
      */
-    public function saveDraft(Outgoing $message): array
+    public function saveDraft(Outgoing $message, ?string $key = null): array
     {
         $this->validate($message);
-        $email = $this->composer->compose($message);
-        $stored = $this->mailbox->append('drafts', self::raw($email, $message), ['\\Draft', '\\Seen']);
 
-        return [
-            'mode' => 'draft',
-            'folder' => $stored['folder'],
-            'uid' => $stored['uid'],
-            'message_id' => MessageComposer::messageId($email),
-        ] + $this->summary($message);
+        return $this->limiter->run(false, $message, $key, function () use ($message): array {
+            $email = $this->composer->compose($message);
+            $stored = $this->mailbox->append('drafts', self::raw($email, $message), ['\\Draft', '\\Seen']);
+
+            return [
+                'mode' => 'draft',
+                'folder' => $stored['folder'],
+                'uid' => $stored['uid'],
+                'message_id' => MessageComposer::messageId($email),
+            ];
+        }) + $this->summary($message);
     }
 
     /**
@@ -59,38 +62,39 @@ final class Outbox
      *
      * @return array<string, mixed>
      */
-    public function send(Outgoing $message): array
+    public function send(Outgoing $message, ?string $key = null): array
     {
         if ($this->sender === null) {
             throw new SendException('Sending is not configured.');
         }
         $this->validate($message);
-        $this->limiter->check();
-        $email = $this->composer->compose($message);
-        ($this->sender)()->send($email);
-        $this->limiter->record();
 
-        $copy = null;
-        try {
-            $copy = $this->mailbox->append('sent', self::raw($email, $message), ['\\Seen']);
-        } catch (ImapException) {
-            // Sent anyway; only the copy failed.
-        }
+        return $this->limiter->run(true, $message, $key, function () use ($message): array {
+            $email = $this->composer->compose($message);
+            ($this->sender)()->send($email);
 
-        return [
-            'mode' => 'sent',
-            'message_id' => MessageComposer::messageId($email),
-            'sent_copy' => $copy,
-        ] + $this->summary($message);
+            $copy = null;
+            try {
+                $copy = $this->mailbox->append('sent', self::raw($email, $message), ['\\Seen']);
+            } catch (ImapException) {
+                // Sent anyway; only the copy failed.
+            }
+
+            return [
+                'mode' => 'sent',
+                'message_id' => MessageComposer::messageId($email),
+                'sent_copy' => $copy,
+            ];
+        }) + $this->summary($message);
     }
 
     /**
      * A reply to an existing message, with threading headers and the
      * original text quoted below.
      */
-    public function reply(string $folder, int $uid, string $markdown, bool $replyAll = false, array $extraCc = [], bool $withAttachments = false): Outgoing
+    public function reply(string $folder, int $uid, string $markdown, bool $replyAll = false, array $extraCc = [], bool $withAttachments = false, ?int $uidvalidity = null): Outgoing
     {
-        $original = $this->mailbox->getMessage($folder, $uid, 50_000);
+        $original = $this->mailbox->getMessage($folder, $uid, 50_000, $uidvalidity);
         $replyTo = $original['reply_to'] !== [] ? $original['reply_to'] : array_filter([$original['from']]);
         $to = array_values(array_unique(array_map(static fn (array $a): string => $a['email'], $replyTo)));
         $cc = [];
@@ -123,7 +127,7 @@ final class Outbox
             inReplyTo: $original['message_id'],
             references: array_values(array_unique($references)),
             quoted: ['header' => $this->attribution($original), 'text' => self::stripMarkers($original['body']['text'])],
-            attachments: $withAttachments && $original['attachments'] !== [] ? $this->originalAttachments($folder, $uid) : [],
+            attachments: $withAttachments && $original['attachments'] !== [] ? $this->originalAttachments($folder, $uid, $original['uidvalidity']) : [],
         );
     }
 
@@ -134,10 +138,10 @@ final class Outbox
      * @param list<string> $to
      * @param list<string> $cc
      */
-    public function forward(string $folder, int $uid, array $to, string $markdown, array $cc = [], bool $withAttachments = true): Outgoing
+    public function forward(string $folder, int $uid, array $to, string $markdown, array $cc = [], bool $withAttachments = true, ?int $uidvalidity = null): Outgoing
     {
-        $original = $this->mailbox->getMessage($folder, $uid, 50_000);
-        $attachments = $withAttachments && $original['attachments'] !== [] ? $this->originalAttachments($folder, $uid) : [];
+        $original = $this->mailbox->getMessage($folder, $uid, 50_000, $uidvalidity);
+        $attachments = $withAttachments && $original['attachments'] !== [] ? $this->originalAttachments($folder, $uid, $original['uidvalidity']) : [];
         $from = $original['from'];
         $header = sprintf(
             $this->french()
@@ -164,9 +168,9 @@ final class Outbox
      *
      * @return list<array{filename: string, content_type: string, data: string}>
      */
-    private function originalAttachments(string $folder, int $uid): array
+    private function originalAttachments(string $folder, int $uid, ?int $uidvalidity): array
     {
-        $raw = $this->mailbox->rawMessage($folder, $uid, self::MAX_FORWARD_BYTES);
+        $raw = $this->mailbox->rawMessage($folder, $uid, self::MAX_FORWARD_BYTES, $uidvalidity);
         $parsed = Message::from($raw, false);
         $attachments = [];
         foreach ($parsed->getAllAttachmentParts() as $i => $part) {

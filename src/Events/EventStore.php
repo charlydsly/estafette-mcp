@@ -47,6 +47,10 @@ final class EventStore
                 occurred_at INTEGER NOT NULL,
                 data TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS watch_resets (
+                watch TEXT PRIMARY KEY,
+                reset_at INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS watch_state (
                 watch TEXT PRIMARY KEY,
                 uidvalidity INTEGER,
@@ -178,6 +182,21 @@ final class EventStore
             'overdue' => (int) $row['overdue'],
             'failed' => (int) $row['failed'],
         ];
+    }
+
+    /** Keep generation changes visible even after the next successful poll. */
+    public function resetWatch(string $watch, int $generation, int $lastUid): void
+    {
+        $this->write(function () use ($watch, $generation, $lastUid): void {
+            $this->run('INSERT OR REPLACE INTO watch_resets (watch, reset_at) VALUES (?, ?)', [$watch, time()]);
+            $this->saveState($watch, $generation, $lastUid);
+        });
+    }
+
+    /** @return list<array{watch: string, reset_at: int}> */
+    public function recentResets(): array
+    {
+        return $this->all('SELECT watch, reset_at FROM watch_resets WHERE reset_at >= ?', [time() - self::RETENTION_SECONDS]);
     }
 
     public function watcherSeen(string $mode, bool $starting = false, ?string $error = null): void
@@ -504,6 +523,7 @@ final class EventStore
             }
         }
         $limit = time() - self::RETENTION_SECONDS;
+        $this->run('DELETE FROM watch_resets WHERE reset_at < ?', [$limit]);
         $this->run('DELETE FROM mail_events WHERE occurred_at < ?', [$limit]);
         $this->run('DELETE FROM event_deliveries WHERE seq NOT IN (SELECT seq FROM mail_events)');
         // Expired subscriptions are kept a day, so a late refresh still finds its key.

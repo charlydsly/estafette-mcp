@@ -18,7 +18,7 @@ final class GetThread extends MailTool
 
     public function description(): string
     {
-        return 'Finds the whole conversation a message belongs to (replies and sent answers, via Message-ID and References), oldest first, without bodies. Use get_message to read any of them.';
+        return 'Finds related messages in the source folder, Inbox and Sent (replies and sent answers, via Message-ID and References), oldest first, without bodies. Use get_message to read any of them.';
     }
 
     public function inputSchema(): array
@@ -26,6 +26,7 @@ final class GetThread extends MailTool
         return [
             'type' => 'object',
             'properties' => [
+                'uidvalidity' => self::GENERATION,
                 'folder' => self::folderProperty(),
                 'uid' => ['type' => 'integer', 'minimum' => 1, 'description' => 'Any message of the conversation.'],
                 'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100, 'default' => 50],
@@ -41,6 +42,7 @@ final class GetThread extends MailTool
             $this->string($arguments, 'folder', 'INBOX'),
             $this->requiredInt($arguments, 'uid'),
             $this->int($arguments, 'limit', 50, 1, 100),
+            $this->int($arguments, 'uidvalidity', null),
         );
     }
 }

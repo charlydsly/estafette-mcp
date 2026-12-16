@@ -35,7 +35,7 @@ final class SaveDraft extends WritingTool
                 'subject' => ['type' => 'string'],
                 'body' => self::bodyProperty(),
                 'attachments' => self::attachmentsProperty(),
-            ],
+            ] + $this->modeProperties(),
             'required' => ['to', 'subject', 'body'],
             'additionalProperties' => false,
         ];
@@ -43,11 +43,7 @@ final class SaveDraft extends WritingTool
 
     public function call(array $arguments): array
     {
-        $result = $this->outbox->saveDraft($this->message($arguments));
-        $this->audit->record('save_draft', ['mode' => 'draft', 'to' => $result['to'], 'cc' => $result['cc'], 'bcc' => $result['bcc'], 'subject' => $result['subject'], 'message_id' => $result['message_id']]);
-        $result['note'] = 'Draft saved. Nothing was sent.';
-
-        return $result;
+        return $this->deliver($this->message($arguments), $arguments, 'save_draft');
     }
 
     /** @param array<string, mixed> $arguments */

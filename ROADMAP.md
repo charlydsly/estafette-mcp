@@ -13,7 +13,26 @@ Each phase delivers something usable and ends with a verifiable exit criterion. 
 | 4 · Events | v0.3 | MCP Events (webhook, poll, stream); IMAP IDLE listener restarted by cron | No missed email over 7 days |
 | 5 · General availability | v1.0 | Setup assistant per hosting type, docs, agent-driven install | Installed in under 15 minutes by people who don't code |
 
-**Where we are (v0.7.0-alpha):** phases 1 to 5 are built and usable as a preview, including the guided setup page and the settings page. New in 0.7: attachments (read and attach), one-click updates from the settings page, and new email alerts in Claude through a Claude Code routine or channel. The setup page now recognises internet provider mailboxes (Orange, Free, SFR…), iCloud, Yahoo and GMX, and tells blocked hosting ports from wrong passwords. Validated on a shared host (O2Switch, cPanel) and on a VPS (Docker, Zimbra mailbox), with ChatGPT and Claude. Still open before v1.0: signature check in Gmail, Outlook and Apple Mail, a third-party security review, 7 days without a missed email, and installs by people who don't code.
+**Where we are (v0.7.1-alpha):** phases 1 to 5 are built and usable as a preview, including the guided setup page and the settings page. New in 0.7: attachments (read and attach), one-click updates from the settings page, and new email alerts in Claude through a Claude Code routine or channel. The setup page now recognises internet provider mailboxes (Orange, Free, SFR…), iCloud, Yahoo and GMX, and tells blocked hosting ports from wrong passwords. Validated on a shared host (O2Switch, cPanel) and on a VPS (Docker, Zimbra mailbox), with ChatGPT and Claude. Still open before v1.0: signature check in Gmail, Outlook and Apple Mail, a third-party security review, 7 days without a missed email, and installs by people who don't code.
+
+## Release plan and decisions
+
+The [0.7.0 comparison](docs/comparatif.md) records the findings, baseline measurements and four source revisions. This is the proposed order of work. The v1 exit criteria take priority.
+
+| Release | Work | Validation |
+|---|---|---|
+| 0.7.1-alpha · fixes | Check the actual Trash destination, guard UIDVALIDITY, reserve shared quota, support retry keys for sends and drafts, minimize logs, handle lost IMAP replies, commit events and deliveries together, window searches | Disconnects, duplicates, concurrent quota use, upgrades, localized folders, replay over 100 events, simulated 250,000-message folder |
+| 0.8 · performance and usability | Measure IMAP commands and latency on real hosts, PARTIAL where supported, LIST-STATUS, targeted MIME reads, compact threads with a text budget and optional archives, conflict-aware draft editing, structured errors, health check and previewable redacted report | Dense and sparse mailboxes, 100 folders, 100-message threads, large documents, concurrent mobile edits, MCP calls and bytes |
+| 0.9 · control | Per-connection rights capped by global settings, approval bound to the final message, recipient and forwarding rules, minimal history with rotation, routine controls for folders, time, frequency and detail | Two agents with distinct rights, revocation, expired and denied approvals, draft fallback, recovery |
+| 1.0 · validation | Gmail, Outlook and Apple Mail signatures, external review, seven days of observation and self-service setup in under 15 minutes | Refresh the host, mailbox, agent and version matrix on shared hosting and VPS |
+| After 1.0 | Google and personal Microsoft mailbox OAuth, multiple accounts, aliases and signatures, scheduled sending with cancellation, read-only ICS invitations, provider-aware labels, templates and reminders | Validate demand with beta testers and document support costs |
+
+### Checks to retain
+
+- Compare test mail deposited, unique events and acknowledgements per consumer over seven days. Measure losses, duplicates, median and 95th percentile latency and catch-up time. Include stopped cron, missing folders, failed webhooks, bursts of 51 messages, token rotation and generation resets. Document messages removed before observation.
+- Install the shipped ZIP in a clean directory, upgrade and roll back. Add independent artifact signatures, provenance and fuzz tests for MIME, encodings, files and IMAP responses.
+- Consider contacts, analytics, undoing moves, more file formats, sensitive-content warnings, on-demand MCP documentation and optional caching with expiry. Measure before mirroring mail.
+- Keep PHP 8.2+, SQLite, ZIP, Docker, cron and separate MCP tools. Keep notification and agent activation separate. Leave intelligent triage to the agent. Avoid mandatory external services, models and long-running processes.
 
 ## Testing strategy
 

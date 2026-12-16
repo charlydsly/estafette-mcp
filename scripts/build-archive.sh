@@ -7,11 +7,11 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-version="${1:-$(php -r 'require "'"$root"'/vendor/autoload.php"; echo Estafette\Application::VERSION;' 2>/dev/null || echo dev)}"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 git -C "$root" archive --format=tar --prefix=estafette/ HEAD | tar -x -C "$work"
+version="${1:-$(php -r 'require $argv[1]; echo Estafette\Application::VERSION;' "$work/estafette/src/Application.php")}"
 (cd "$work/estafette" && composer install --no-dev --no-interaction --no-progress --prefer-dist --optimize-autoloader --classmap-authoritative)
 rm -rf "$work/estafette/tests" "$work/estafette/.github" "$work/estafette/scripts" "$work/estafette/docker" \
        "$work/estafette/Dockerfile" "$work/estafette/channel" "$work/estafette/phpunit.xml.dist" "$work/estafette/.gitattributes" "$work/estafette/.dockerignore"

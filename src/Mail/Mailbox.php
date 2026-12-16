@@ -119,9 +119,9 @@ final class Mailbox
                 if ($beforeUid !== null) {
                     $paged->uidBelow($beforeUid);
                 }
-                $uids = $info['exists'] === 0 || $beforeUid === 1 ? [] : $imap->search($paged->keys(), $paged->needsUtf8());
-                $total = count($uids);
-                $page = array_reverse(array_slice($uids, -$limit));
+                [$total, $page] = $beforeUid === 1
+                    ? [0, []]
+                    : $this->searchPage($imap, $info['exists'], $paged, $limit);
                 $messages = $this->summaries($imap, $name, $page, $withAttachments);
             }
 
@@ -148,15 +148,56 @@ final class Mailbox
     }
 
     /**
+     * UID SEARCH accepts a sequence-number range as a criterion and returns
+     * UIDs. Sequence windows bound memory even for very sparse UID spaces.
+     * With no filters EXISTS already gives the total. Otherwise count all
+     * matches one window at a time to preserve the pagination contract.
+     *
+     * @return array{int, list<int>}
+     */
+    private function searchPage(ImapClient $imap, int $exists, SearchQuery $query, int $limit): array
+    {
+        $page = [];
+        $total = 0;
+        $ceiling = null;
+        for ($end = $exists; $end > 0; $end = $start - 1) {
+            $start = max(1, $end - ($query->isEmpty() ? $limit : 10000) + 1);
+            $keys = $query->keys();
+            if ($start > 1 || $end < $exists) {
+                array_unshift($keys, "$start:$end");
+            }
+            $uids = $imap->search($keys, $query->needsUtf8());
+            if ($ceiling !== null) {
+                // EXPUNGE between windows can shift messages into the next page.
+                $uids = array_values(array_filter($uids, static fn (int $uid): bool => $uid < $ceiling));
+            }
+            if ($uids !== []) {
+                $ceiling = $uids[0];
+            }
+            $total += count($uids);
+            $needed = $limit - count($page);
+            if ($needed > 0) {
+                array_push($page, ...array_reverse(array_slice($uids, -$needed)));
+            }
+            if ($query->isEmpty()) {
+                return [$exists, $page];
+            }
+        }
+
+        return [$total, $page];
+    }
+
+    /**
      * One message with its readable body and attachment list.
      *
      * @return array<string, mixed>
      */
-    public function getMessage(string $folder, int $uid, ?int $maxChars = null): array
+    public function getMessage(string $folder, int $uid, ?int $maxChars = null, ?int $uidvalidity = null): array
     {
-        return $this->run(function (ImapClient $imap) use ($folder, $uid, $maxChars): array {
+        return $this->run(function (ImapClient $imap) use ($folder, $uid, $maxChars, $uidvalidity): array {
             $name = $this->resolve($imap, $folder);
-            $imap->select($name);
+            $info = $imap->select($name);
+            self::checkGeneration($info, $uidvalidity);
             $limit = $this->settings->maxFetchBytes;
             $data = $imap->fetch([$uid], sprintf('(UID FLAGS INTERNALDATE RFC822.SIZE BODYSTRUCTURE BODY.PEEK[]<0.%d>)', $limit));
             if (!isset($data[$uid])) {
@@ -185,6 +226,7 @@ final class Mailbox
             return [
                 'folder' => $name,
                 'uid' => $uid,
+                'uidvalidity' => $info['uidvalidity'],
                 ...$this->headerFields($headers, $item),
                 'flags' => $this->flags($item),
                 'unread' => !$this->hasFlag($item, '\\Seen'),
@@ -208,15 +250,17 @@ final class Mailbox
      *
      * @return array{thread_size: int, messages: list<array<string, mixed>>}
      */
-    public function thread(string $folder, int $uid, int $limit = 50): array
+    public function thread(string $folder, int $uid, int $limit = 50, ?int $uidvalidity = null): array
     {
-        return $this->run(function (ImapClient $imap) use ($folder, $uid, $limit): array {
+        return $this->run(function (ImapClient $imap) use ($folder, $uid, $limit, $uidvalidity): array {
             $name = $this->resolve($imap, $folder);
-            $imap->select($name);
+            $info = $imap->select($name);
+            self::checkGeneration($info, $uidvalidity);
             $start = $this->summaries($imap, $name, [$uid], true);
             if ($start === []) {
                 throw new ImapException(sprintf('No message with UID %d in folder "%s".', $uid, $name));
             }
+            $start[0]['uidvalidity'] = $info['uidvalidity'];
             $ids = array_values(array_filter(array_unique(array_merge(
                 $start[0]['references'],
                 [$start[0]['in_reply_to'], $start[0]['message_id']],
@@ -247,9 +291,13 @@ final class Mailbox
 
             $byId = [];
             foreach ($folders as $searchFolder) {
-                $imap->select($searchFolder);
-                $uids = $imap->search($query->keys(), $query->needsUtf8());
-                foreach ($this->summaries($imap, $searchFolder, array_slice(array_reverse($uids), 0, $limit), true) as $summary) {
+                $selected = $imap->select($searchFolder);
+                if ($searchFolder === $name) {
+                    self::checkGeneration($selected, $info['uidvalidity']);
+                }
+                [, $page] = $this->searchPage($imap, $selected['exists'], $query, $limit);
+                foreach ($this->summaries($imap, $searchFolder, $page, true) as $summary) {
+                    $summary['uidvalidity'] = $selected['uidvalidity'];
                     $key = $summary['message_id'] ?? ($searchFolder . '#' . $summary['uid']);
                     $byId[$key] ??= $summary;
                 }
@@ -267,7 +315,7 @@ final class Mailbox
      * @param list<int> $uids
      * @return array{folder: string, action: string, updated: list<int>, not_found: list<int>}
      */
-    public function mark(string $folder, array $uids, string $action): array
+    public function mark(string $folder, array $uids, string $action, ?int $uidvalidity = null): array
     {
         [$add, $flag] = match ($action) {
             'read' => [true, '\\Seen'],
@@ -277,9 +325,10 @@ final class Mailbox
             default => throw new ImapException('Unknown action "' . $action . '": use read, unread, flagged or unflagged.'),
         };
 
-        return $this->run(function (ImapClient $imap) use ($folder, $uids, $add, $flag, $action): array {
+        return $this->write(function (ImapClient $imap) use ($folder, $uids, $add, $flag, $action, $uidvalidity): array {
             $name = $this->resolve($imap, $folder);
-            $imap->select($name, false);
+            $info = $imap->select($name, false);
+            self::checkGeneration($info, $uidvalidity);
             [$found, $missing] = $this->existing($imap, $uids);
             $imap->store($found, $add, [$flag]);
 
@@ -293,16 +342,17 @@ final class Mailbox
      * @param list<int> $uids
      * @return array{from: string, to: string, moved: list<array{uid: int, new_uid: ?int}>, not_found: list<int>}
      */
-    public function move(string $folder, array $uids, string $destination): array
+    public function move(string $folder, array $uids, string $destination, ?int $uidvalidity = null): array
     {
-        return $this->run(function (ImapClient $imap) use ($folder, $uids, $destination): array {
+        return $this->write(function (ImapClient $imap) use ($folder, $uids, $destination, $uidvalidity): array {
+            $this->folderList($imap, true);
             $from = $this->resolve($imap, $folder);
             $to = $this->resolve($imap, $destination);
             if ($from === $to) {
                 throw new ImapException(sprintf('The messages are already in "%s".', $to));
             }
 
-            return $this->moveResolved($imap, $from, $to, $uids);
+            return $this->moveResolved($imap, $from, $to, $uids, $uidvalidity);
         });
     }
 
@@ -312,9 +362,10 @@ final class Mailbox
      * @param list<int> $uids
      * @return array{from: string, to: string, moved: list<array{uid: int, new_uid: ?int}>, not_found: list<int>}
      */
-    public function trash(string $folder, array $uids): array
+    public function trash(string $folder, array $uids, ?int $uidvalidity = null): array
     {
-        return $this->run(function (ImapClient $imap) use ($folder, $uids): array {
+        return $this->write(function (ImapClient $imap) use ($folder, $uids, $uidvalidity): array {
+            $this->folderList($imap, true);
             $from = $this->resolve($imap, $folder);
             $trash = $this->roleFolder($imap, 'trash');
             if ($trash === null) {
@@ -324,7 +375,7 @@ final class Mailbox
                 throw new ImapException('These messages are already in the Trash. Permanent deletion is not available.');
             }
 
-            return $this->moveResolved($imap, $from, $trash, $uids);
+            return $this->moveResolved($imap, $from, $trash, $uids, $uidvalidity);
         });
     }
 
@@ -341,7 +392,7 @@ final class Mailbox
             throw new ImapException('Invalid folder name.');
         }
 
-        return $this->run(function (ImapClient $imap) use ($name, $parent): array {
+        return $this->write(function (ImapClient $imap) use ($name, $parent): array {
             $folders = $this->folderList($imap, true);
             $delimiter = $folders[0]['delimiter'] ?? '/';
             $delimiter = $delimiter === null || $delimiter === '' ? '/' : $delimiter;
@@ -375,9 +426,17 @@ final class Mailbox
      * @param list<int> $uids
      * @return array{from: string, to: string, moved: list<array{uid: int, new_uid: ?int}>, not_found: list<int>}
      */
-    private function moveResolved(ImapClient $imap, string $from, string $to, array $uids): array
+    private function moveResolved(ImapClient $imap, string $from, string $to, array $uids, ?int $uidvalidity): array
     {
-        $imap->select($from, false);
+        if (!$this->settings->allowTrash) {
+            // Check every matching LIST entry. Display roles are de-duplicated.
+            foreach ($this->folderList($imap) as $item) {
+                if ($item['name'] === $to && Folders::role($to, $item['delimiter'], $item['attributes']) === 'trash') {
+                    throw new ImapException('Moving messages to Trash requires delete access.');
+                }
+            }
+        }
+        self::checkGeneration($imap->select($from, false), $uidvalidity);
         [$found, $missing] = $this->existing($imap, $uids);
         $map = $imap->move($found, $to);
         $moved = array_map(static fn (int $uid): array => ['uid' => $uid, 'new_uid' => $map[$uid] ?? null], $found);
@@ -412,7 +471,7 @@ final class Mailbox
      */
     public function append(string $folder, string $raw, array $flags): array
     {
-        return $this->run(function (ImapClient $imap) use ($folder, $raw, $flags): array {
+        return $this->write(function (ImapClient $imap) use ($folder, $raw, $flags): array {
             $name = $this->resolve($imap, $folder);
 
             return ['folder' => $name, 'uid' => $imap->append($name, $raw, $flags)];
@@ -431,15 +490,16 @@ final class Mailbox
      * @return array{part: string, filename: string, content_type: string, size: int, inline: bool, charset: ?string, data: string}
      * @throws ImapException when the part is unknown or larger than $maxBytes
      */
-    public function attachment(string $folder, int $uid, string $part, int $maxBytes): array
+    public function attachment(string $folder, int $uid, string $part, int $maxBytes, ?int $uidvalidity = null): array
     {
         if (!preg_match('/^[1-9][0-9]{0,3}(\.[1-9][0-9]{0,3}){0,9}$/', $part)) {
             throw new ImapException(sprintf('"%s" is not a valid part number: use the "part" value listed by get_message.', $part));
         }
 
-        return $this->run(function (ImapClient $imap) use ($folder, $uid, $part, $maxBytes): array {
+        return $this->run(function (ImapClient $imap) use ($folder, $uid, $part, $maxBytes, $uidvalidity): array {
             $name = $this->resolve($imap, $folder);
-            $imap->select($name);
+            $info = $imap->select($name);
+            self::checkGeneration($info, $uidvalidity);
             $structure = $imap->fetch([$uid], '(UID BODYSTRUCTURE)')[$uid]['BODYSTRUCTURE'] ?? null;
             if (!is_array($structure)) {
                 throw new ImapException(sprintf('No message with UID %d in folder "%s".', $uid, $name));
@@ -473,11 +533,12 @@ final class Mailbox
      *
      * @throws ImapException when the message is larger than $maxBytes
      */
-    public function rawMessage(string $folder, int $uid, int $maxBytes): string
+    public function rawMessage(string $folder, int $uid, int $maxBytes, ?int $uidvalidity = null): string
     {
-        return $this->run(function (ImapClient $imap) use ($folder, $uid, $maxBytes): string {
+        return $this->run(function (ImapClient $imap) use ($folder, $uid, $maxBytes, $uidvalidity): string {
             $name = $this->resolve($imap, $folder);
-            $imap->select($name);
+            $info = $imap->select($name);
+            self::checkGeneration($info, $uidvalidity);
             $size = $imap->fetch([$uid], '(UID RFC822.SIZE)')[$uid]['RFC822.SIZE'] ?? null;
             if ($size === null) {
                 throw new ImapException(sprintf('No message with UID %d in folder "%s".', $uid, $name));
@@ -509,18 +570,36 @@ final class Mailbox
             if ($lastUid === null || $uidvalidity === null || $info['uidvalidity'] !== $uidvalidity) {
                 $end = $info['uidnext'] !== null ? $info['uidnext'] - 1 : null;
                 if ($end === null) {
-                    $all = $info['exists'] === 0 ? [] : $imap->search(['UID', '1:*']);
-                    $end = $all === [] ? 0 : max($all);
+                    [, $last] = $this->searchPage($imap, $info['exists'], new SearchQuery(), 1);
+                    $end = $last[0] ?? 0;
                 }
 
                 return ['folder' => $name, 'uidvalidity' => $info['uidvalidity'], 'last_uid' => max(0, $end), 'reset' => true, 'more' => false, 'messages' => []];
             }
-            // "n:*" always matches the last message, even below n: filter.
-            $uids = $info['exists'] === 0 ? [] : $imap->search(['UID', ($lastUid + 1) . ':*']);
-            $fresh = array_values(array_filter($uids, static fn (int $uid): bool => $uid > $lastUid));
-            sort($fresh);
-            $page = array_slice($fresh, 0, max(1, $limit));
 
+            // For a large backlog, collect only the oldest page plus one UID.
+            // "n:*" can also match the last UID below n, so filter the result.
+            $limit = max(1, $limit);
+            $fresh = [];
+            $large = $info['exists'] > 10000 && ($info['uidnext'] === null || $info['uidnext'] - $lastUid > 10001);
+            for ($start = 1; $start <= $info['exists']; $start += 10000) {
+                $keys = ['UID', ($lastUid + 1) . ':*'];
+                if ($large) {
+                    array_unshift($keys, $start . ':' . min($start + 9999, $info['exists']));
+                }
+                foreach ($imap->search($keys) as $uid) {
+                    if ($uid > $lastUid) {
+                        $fresh[] = $uid;
+                        if (count($fresh) > $limit) {
+                            break 2;
+                        }
+                    }
+                }
+                if (!$large) {
+                    break;
+                }
+            }
+            $page = array_slice($fresh, 0, $limit);
             $messages = $this->summaries($imap, $name, $page);
             if (count($messages) !== count($page)) {
                 // Retry SEARCH on the next pass. Expunged UIDs will be gone,
@@ -563,6 +642,25 @@ final class Mailbox
             $this->folderCache = null;
 
             return $operation($this->client());
+        }
+    }
+
+    private static function checkGeneration(array $info, ?int $expected): void
+    {
+        if ($expected !== null && $info['uidvalidity'] !== $expected) {
+            throw new ImapException('Folder UIDVALIDITY changed or is unavailable. List the messages again before continuing.');
+        }
+    }
+
+    /** Never replay APPEND, COPY, MOVE or other mutations after a lost acknowledgement. */
+    private function write(callable $operation): mixed
+    {
+        try {
+            return $operation($this->client());
+        } catch (ConnectionException $e) {
+            $this->client = null;
+            $this->folderCache = null;
+            throw new ImapException('IMAP connection lost. The change may already have been applied. Check the mailbox before retrying.', 0, $e);
         }
     }
 

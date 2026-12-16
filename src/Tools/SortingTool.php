@@ -24,7 +24,7 @@ abstract class SortingTool extends MailTool
         return [
             'readOnlyHint' => false,
             'destructiveHint' => false,
-            'idempotentHint' => true,
+            'idempotentHint' => $this instanceof MarkMessages,
             'openWorldHint' => true,
         ];
     }

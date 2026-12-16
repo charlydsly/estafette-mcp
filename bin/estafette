@@ -563,6 +563,10 @@ function watcherStatus(Estafette\Events\EventStore $store): string
     $ago = time() - $run['seen_at'];
     $state = $ago <= Estafette\Events\EventHealth::MAX_AGE ? 'running' : 'NOT RUNNING for ' . intdiv($ago, 60) . ' min (check the cron job)';
     $line = sprintf('Watcher: %s, mode %s, last seen %s.', $state, $run['mode'] ?? '?', date('Y-m-d H:i:s', $run['seen_at']));
+    foreach ($store->recentResets() as $reset) {
+        $line .= "\n  UIDVALIDITY changed on " . date('Y-m-d H:i:s', $reset['reset_at'])
+            . ' for ' . $reset['watch'] . '. Review recent messages for missed notifications.';
+    }
     if ($run['last_error'] !== null && $run['last_error'] !== '') {
         $line .= "\n  Last error: " . $run['last_error'];
     }

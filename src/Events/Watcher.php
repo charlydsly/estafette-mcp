@@ -85,12 +85,17 @@ final class Watcher
                 do {
                     $state = $this->store->state($watch);
                     $result = $this->mailbox->newMessages($folder, $state['uidvalidity'] ?? null, $state['last_uid'] ?? null);
+                    if ($result['reset'] && $state !== null) {
+                        $this->store->resetWatch($watch, $result['uidvalidity'], $result['last_uid']);
+                        $this->log('UIDVALIDITY changed. Review recent messages in ' . $folder);
+                        break;
+                    }
                     foreach ($result['messages'] as $summary) {
-                        if ($this->events->record($watch, $result['uidvalidity'], $summary) !== null) {
+                        if ($this->events->record($watch, $result['uidvalidity'], $summary, checkpoint: true) !== null) {
                             ++$recorded;
                         }
                     }
-                    // A replay after a crash is safe because event IDs are stable.
+                    // Update the health timestamp even when no messages arrived.
                     $this->store->saveState($watch, $result['uidvalidity'], $result['last_uid']);
                 } while ($result['more']);
             } catch (ImapException $e) {

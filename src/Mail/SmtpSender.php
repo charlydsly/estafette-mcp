@@ -53,6 +53,9 @@ final class SmtpSender
         try {
             $transport->send($email);
         } catch (TransportExceptionInterface $e) {
+            if (!SendException::refused($e)) {
+                throw new SendException('SMTP outcome unknown. Check delivery before retrying.', 0, $e);
+            }
             throw new SendException('The SMTP server refused the message: ' . $this->clean($e->getMessage()), 0, $e);
         } finally {
             try {
