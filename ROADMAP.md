@@ -59,25 +59,31 @@ The [comparison](docs/comparatif.md) preserves the baseline and four source revi
 | 1.0.0-rc.5 · self-service implemented, field validation pending | Signatures, alert setup and health, recovery, diagnostics, updates | Recover from a stopped watcher, missing subscription, bad credentials and unavailable update source |
 | 1.0.0-rc.6 · UI implemented, field validation pending | Usability sessions, cross-browser and assistive technology tests, final translations, documentation and screenshots | Record remaining friction and repeat corrected journeys |
 | 1.0.0-rc.7 · consolidation | Security, recovery, reliability and guides | Internal review and regression tests |
+| 1.0.0-rc.7.1 · planned | [Three sending modes](docs/ux-plan.md#rc71), confirmation in chat and retirement of web approvals | Preserve permissions on upgrade and test ChatGPT and Claude |
 | 1.0.0-rc.8 · planned public preview | Distribution and field sessions | Evidence by build, host and assistant |
 | 1.0.0-rc.9 · if needed | Targeted fixes | Repeat affected journeys and measurements |
 | 1.0.0 · stable | All prior functional and security criteria remain required | [Field protocol](docs/validation.md) and [evidence](docs/tested-with.md) |
 
 ## Deciding when to ship 1.0
 
-Freeze features. Record each revision and digest in the [matrix](docs/tested-with.md). Local simulations cannot close field checks. Leave boxes open until evidence is complete.
+Freeze features after RC7.1. Record each revision and digest in the [matrix](docs/tested-with.md). Local simulations cannot close field checks. Leave boxes open until evidence is complete.
 
 - [ ] **RC7** — review trust boundaries, permissions and approvals, MIME and IMAP tests, dependencies, memory, performance, errors, updates and backups. Check PHP 8.2–8.4, Docker, channel, both languages, keyboard and WebKit. [Review brief](docs/review.md).
+- [ ] **RC7.1** — offer Drafts, Send with confirmation (default for new installations) and Send without confirmation. Delegate confirmation to the assistant. Check restrictions, upgrades and removal of web requests before public preview.
 - [ ] **RC8** — publish a verified preview. Install the ZIP on shared hosting and Docker on a VPS. Check network upgrades from the latest public build, rollback and volumes. Test ChatGPT and Claude on both, two connections with different rights and a Claude routine. Measure large mailboxes and concurrent editing on a phone.
 - [ ] **Reliability** — on each host track control messages for seven days without loss or duplicates, including incidents. Measure delays and recovery using the [protocol](docs/validation.md). Check signatures received in Gmail, Outlook and Apple Mail in light and dark modes, including replies and forwards.
 - [ ] **Security** — obtain independent review of the revision, fix and retest. No known high or critical issues open. Document residual risks.
-- [ ] **Usability** — [five sessions](docs/ux-plan.md#rc6-sessions), independent first read and draft in under fifteen minutes, Bcc, approval versus sending, revocation, recovery and diagnostics. Include iPhone, Android, Safari, VoiceOver, NVDA, actual 200% zoom and reduced motion.
+- [ ] **Usability** — [five sessions](docs/ux-plan.md#rc6-sessions), independent first read and draft in under fifteen minutes, Bcc, drafts, confirmation and actual delivery, revocation, recovery and diagnostics. Include iPhone, Android, Safari, VoiceOver, NVDA, actual 200% zoom and reduced motion.
 - [ ] **RC9 if needed** — correct findings and rerun affected checks, including seven days if monitoring changes. Refresh guides, screenshots, limitations, migration, changelog and release notes in both languages.
 - [ ] **Stable** — validate the final commit, bump to 1.0.0, merge, tag `v1.0.0`, check the ZIP, SHA-256 and Sigstore provenance in the GitHub draft. Install that ZIP, publish and monitor incidents. Decide separately on signing independently of the build service.
 
 ## Later
 
 - **OAuth sign-in to mailboxes** (“Sign in with Microsoft / Google”) for Outlook.com, Hotmail and Gmail Workspace.
+
+### Guides
+
+After 1.0, let users and authorized assistants create and update versioned rule files in Estafette. A main guide directs each task to the relevant rules, including identity, style, prospecting and AI model preferences. [User journeys, examples and acceptance checks](docs/guides-plan.md).
 
 ## Out of scope
 

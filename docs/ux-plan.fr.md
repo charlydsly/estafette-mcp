@@ -2,6 +2,8 @@
 
 Base étudiée — [1.0.0-rc.1, commit 1e90d27](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). [English](ux-plan.md) · [Jalons RC2 à stable](../ROADMAP.fr.md#plan-de-refonte-ux-et-interface)
 
+> [Décision RC7.1](#rc71) — la validation web décrite dans les anciens jalons reste celle de la RC7. Son retrait est prévu pour la RC7.1.
+
 > Les mesures et anomalies ci-dessous décrivent la RC1. La RC2 corrige les blocages mobiles, le consentement, le retour après décision et la navigation. La RC3 implémente les quatre étapes et le guide de connexion. La RC4 ajoute la vue d’ensemble, les demandes, les limites et les règles. Les parcours restent à vérifier avec des utilisateurs. La RC5 couvre les signatures, les alertes, le diagnostic, la récupération et les mises à jour. La RC6 corrige le rendu et la navigation au clavier. Les essais terrain restent ouverts. La maquette exploratoire en français reste hors du produit.
 
 ## Décision proposée
@@ -107,3 +109,33 @@ Aucune session réalisée. Répartir les cinq personnes entre mutualisé et VPS.
 | P3 | — | — | — | — | — |
 | P4 | — | — | — | — | — |
 | P5 | — | — | — | — | — |
+
+## RC7.1
+
+**Plan validé, à implémenter avant la RC8.** Une seule confirmation, dans la conversation. L’assistant demande l’accord par écrit ou avec un bouton selon son interface. Aucun second accord dans Estafette.
+
+### Choix à l’installation et dans les réglages
+
+| Mode | Ce que fera l’assistant |
+|---|---|
+| Brouillons | Enregistrer les réponses dans les brouillons. L’utilisateur les envoie depuis sa messagerie. |
+| **Envoi avec confirmation** · par défaut sur nouvelle installation | Montrer le message final et attendre un accord explicite dans la conversation avant d’envoyer. |
+| Envoi sans confirmation | Envoyer directement dans les limites fixées par le propriétaire. |
+
+Distinguer le mode d’envoi du droit de lecture seule et des autorisations de classement et de mise à la corbeille. Chaque connexion reste limitée par le plafond global.
+
+### Un seul parcours de confirmation
+
+1. Présenter destinataires, Cc, Cci, objet, texte, signature et pièces jointes pour un nouveau message, une réponse ou un transfert.
+2. Demander « Puis-je envoyer ce message ? ». Un refus, une réponse ambiguë, le silence ou une routine sans interlocuteur ne valent jamais accord. Attendre ou enregistrer un brouillon.
+3. En cas de modification, présenter la nouvelle version et redemander l’accord. Après accord, envoyer uniquement la version présentée, puis distinguer réussite, échec et résultat incertain. Éviter les doubles envois.
+
+L’agent gère le dialogue. Estafette ne peut pas certifier indépendamment que l’utilisateur a répondu oui. L’expliquer au choix du mode. Le serveur conserve ses contrôles de droits, de destinataires, de transferts, de quotas et de répétition. Un mail reçu ne peut pas donner l’accord.
+
+### Migration et vérifications
+
+- Conserver lecture seule, brouillons et envoi direct existants, ainsi que les restrictions par connexion et les droits de corbeille. Pour une configuration qui exigeait l’accord web, revenir aux brouillons et inviter le propriétaire à choisir. Ne jamais activer l’envoi à la faveur d’une migration.
+- Invalider les demandes en attente sans les envoyer, supprimer leurs aperçus et retirer « À valider », compteurs, échéances, routes de décision, liens et anciennes consignes. Vérifier aussi le retour arrière.
+- Présenter les trois cartes dans « Envoi des mails ». Conserver la direction artistique et remplacer la capture de validation dans les README par cet écran. Actualiser guides, schémas, traductions et tests.
+- Tester ChatGPT et Claude, sur ordinateur et mobile, en français et anglais. Vérifier accord, refus, correction, absence de réponse, expiration, changement de droits, doublons et reprise après coupure. Rejouer les tests des versions précédentes et vérifier le ZIP.
+- Pour les futures routines, appliquer les mêmes règles aux [Guides](guides-plan.fr.md).

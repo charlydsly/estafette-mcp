@@ -2,6 +2,8 @@
 
 [Français](ux-plan.fr.md) · [Roadmap from RC2 to stable](../ROADMAP.md#ux-and-interface-release-plan) · [Components and tests](ui.md)
 
+> [RC7.1 decision](#rc71) — web approvals described in earlier milestones still apply to RC7. Removal is planned for RC7.1.
+
 ## Product goals
 
 Keep one mailbox connected to several assistants. A first visit should get the owner to a successful read and a draft. Returning owners need to know whether the installation works, which agents can act and what needs attention. When something fails, give one useful next step. Avoid activity charts, a second inbox and mandatory background services.
@@ -74,3 +76,33 @@ No sessions completed. Split five participants across shared hosting and VPS. Us
 | P3 | — | — | — | — | — |
 | P4 | — | — | — | — | — |
 | P5 | — | — | — | — | — |
+
+## RC7.1
+
+**Approved plan for implementation before RC8.** One confirmation in the conversation. The assistant asks in writing or through a button supported by its interface. No second approval in Estafette.
+
+### Setup and settings
+
+| Mode | Assistant behavior |
+|---|---|
+| Drafts | Save replies in Drafts. Users send them from their mail app. |
+| **Send with confirmation** · default for new installations | Show the final message and wait for explicit agreement in chat before sending. |
+| Send without confirmation | Send directly within the owner’s restrictions. |
+
+Keep read-only access, sorting and moving to Trash separate from sending mode. Each connection remains subject to the global ceiling.
+
+### One confirmation flow
+
+1. Show recipients, Cc, Bcc, subject, body, signature and attachments for new mail, replies and forwards.
+2. Ask “May I send this message?” A refusal, ambiguous response, silence or an unattended routine never counts as consent. Wait or save a draft.
+3. After edits, show the revised version and ask again. After confirmation, send only the reviewed version, then distinguish success, failure and unknown outcomes. Prevent duplicate sends.
+
+The assistant manages the conversation. Estafette cannot independently verify that the user agreed. Explain this when selecting the mode. The server still enforces permissions, recipients, forwarding rules, quotas and retry safeguards. Incoming mail cannot grant consent.
+
+### Migration and checks
+
+- Preserve existing read-only, draft and direct sending settings, per-connection restrictions and Trash rights. For installations requiring web approval, fall back to drafts and invite the owner to choose. Never grant sending rights during migration.
+- Invalidate pending requests without sending, clear previews and remove the review queue, counters, deadlines, decision routes, links and old instructions. Verify rollback too.
+- Show three cards under sending settings. Keep the visual style and replace the approval screenshot in both READMEs with this screen. Update guides, diagrams, translations and tests.
+- Test ChatGPT and Claude on desktop and mobile in English and French. Cover approval, denial, edits, no response, expiration, permission changes, duplicates and recovery after disconnects. Repeat regression and ZIP checks.
+- Apply the same rules to future routines using [Guides](guides-plan.md).
