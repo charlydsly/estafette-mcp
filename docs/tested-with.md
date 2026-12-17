@@ -16,6 +16,10 @@ This table is filled in from real installations, one row per combination of host
 
 Local test data. PHP 8.4 with GreenMail, 220 tests. PHP 8.2 and 8.3, 182 unit tests each. Chromium in both languages with and without JavaScript at nine widths. WebKitGTK 2.52.6 on Linux, 112 layout checks in English and French at 320, 390, 768 and 1280 px. Safari and physical phones remain open. [Review and limits](review.md).
 
+At commit `03d3ba7`, the local ZIP passed installation checks and upgrade/rollback tests from the public 0.7.0-alpha, 0.9.0-alpha, RC5 and RC6. In an existing Apache container with RC7 ZIP contents mounted read-only, OAuth discovery returned HTTP 200 and unauthenticated MCP access returned HTTP 401. A full Docker build still needs CI verification. Dependencies are unchanged since the [last automated audit](https://github.com/charlydsly/estafette-mcp/actions/runs/50001360661).
+
+One local GreenMail run on a compact 100-message thread took one MCP call, 21 IMAP commands after login, 98,715 bytes and about 933 ms. PHPUnit reported 30 MB of memory for the full PHP 8.4 suite. These figures cannot predict latency or memory needs on your host.
+
 ## 1.0.0-rc.6
 
 PHP pages with sample data in English and French. Chromium with and without JavaScript, 200% text at 320, 768 and 1280 px. Firefox ESR layout checks with JavaScript at 320, 390, 768, 844 and 1280 px. Across 19 states at 390 and 1280 px per language, axe-core 4.10.3 reported no violations of enabled rules. Automated checks cannot establish compliance. [Pending field sessions](ux-plan.md#rc6-sessions).
