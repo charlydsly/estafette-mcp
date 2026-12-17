@@ -10,7 +10,13 @@
 
 Ouvrez le brouillon sur votre téléphone, changez une phrase et envoyez-le quand vous êtes prêt. **Par défaut, votre assistant ne peut rien envoyer.**
 
-[Ma boîte est-elle compatible ?](docs/mailboxes.fr.md) · [Voir les écrans](docs/interface.fr.md) · [Faire un premier essai](docs/first-steps.fr.md)
+[Ma boîte est-elle compatible ?](docs/mailboxes.fr.md) · [Faire un premier essai](docs/first-steps.fr.md)
+
+## De votre demande à vos brouillons
+
+![Votre assistant prépare une demande de délai pour le devis. Estafette enregistre sa réponse dans vos brouillons. Vous la relisez et décidez de l’envoyer.](docs/images/draft.fr.svg)
+
+[Découvrir les six écrans clés](docs/interface.fr.md)
 
 ## Trois façons de gagner du temps
 
@@ -25,12 +31,6 @@ Ouvrez le brouillon sur votre téléphone, changez une phrase et envoyez-le quan
 Votre courrier reste chez votre fournisseur. L’assistant reçoit les informations qu’il consulte. [Comprendre le trajet de vos données](SECURITY.md#français)
 
 > **Quelle version allez-vous installer ?** Cette révision est en **1.0.0-rc.7**. Le [dernier ZIP publié](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) est la **0.7.0-alpha**. Il précède les correctifs de la 0.7.1 et les contrôles décrits ci-dessous. Pour essayer la RC, utilisez les [sources](docs/try-it.fr.md) ou [Docker](docs/install.fr.md#sur-un-vps). La validation en conditions réelles reste en cours.
-
-## Estafette en images
-
-![Vue d’ensemble avec une demande en attente](docs/images/overview.fr.png)
-
-[Découvrir les six écrans clés](docs/interface.fr.md)
 
 ## Choisir une installation
 

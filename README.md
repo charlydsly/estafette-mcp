@@ -10,7 +10,13 @@
 
 Open the draft on your phone, change a sentence and send it when you’re ready. **By default, your assistant cannot send mail.**
 
-[Check my mailbox](docs/mailboxes.md) · [See the screens](docs/interface.md) · [Try it step by step](docs/first-steps.md)
+[Check my mailbox](docs/mailboxes.md) · [Try it step by step](docs/first-steps.md)
+
+## From your request to your drafts
+
+![You ask your assistant to request more time. Estafette saves the reply in Drafts for you to review and send.](docs/images/draft.svg)
+
+[Explore six key screens](docs/interface.md)
 
 ## Three ways to save time
 
@@ -25,12 +31,6 @@ Open the draft on your phone, change a sentence and send it when you’re ready.
 Your mail stays with your provider. Your assistant receives the information it accesses. [See how your data travels](#where-does-your-data-go)
 
 > **Which version will you install?** This revision contains **1.0.0-rc.7**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
-
-## Inside Estafette
-
-![Overview with a pending request](docs/images/overview.png)
-
-[Explore six key screens](docs/interface.md)
 
 ## Choose an installation
 
