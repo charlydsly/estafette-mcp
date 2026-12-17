@@ -15,7 +15,7 @@ The original milestones define goals. See the changelog for delivered changes.
 
 **Current status.** Test the five phases on `main`. The latest published ZIP is 0.7.0-alpha. Earlier field results apply to the versions tested.
 
-**1.0.0-rc.6 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
+**1.0.0-rc.7 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
 
 **0.9.0-alpha integrated.** [Delivery controls](docs/try-it.md#control-outgoing-mail) and [routine filters](docs/claude.md) are available. Disposable mailbox tests cover approved delivery and fallback to drafts. Local tests include distinct access limits, revocation, expiry, audit rotation and overnight retries. Field tests with two OAuth clients on a hosted installation and a test Claude routine remain open.
 
@@ -58,7 +58,22 @@ The [comparison](docs/comparatif.md) preserves the baseline and four source revi
 | 1.0.0-rc.4 · daily use implemented, field validation pending | Overview, pending reviews, agent limits, delivery rules and effective permissions | Find and decide a request on mobile, understand expiry and retry, check Bcc |
 | 1.0.0-rc.5 · self-service implemented, field validation pending | Signatures, alert setup and health, recovery, diagnostics, updates | Recover from a stopped watcher, missing subscription, bad credentials and unavailable update source |
 | 1.0.0-rc.6 · UI implemented, field validation pending | Usability sessions, cross-browser and assistive technology tests, final translations, documentation and screenshots | Record remaining friction and repeat corrected journeys |
+| 1.0.0-rc.7 · consolidation | Security, recovery, reliability and guides | Internal review and regression tests |
+| 1.0.0-rc.8 · planned public preview | Distribution and field sessions | Evidence by build, host and assistant |
+| 1.0.0-rc.9 · if needed | Targeted fixes | Repeat affected journeys and measurements |
 | 1.0.0 · stable | All prior functional and security criteria remain required | [Field protocol](docs/validation.md) and [evidence](docs/tested-with.md) |
+
+## Deciding when to ship 1.0
+
+Freeze features. Record each revision and digest in the [matrix](docs/tested-with.md). Local simulations cannot close field checks. Leave boxes open until evidence is complete.
+
+- [ ] **RC7** — review trust boundaries, permissions and approvals, MIME and IMAP tests, dependencies, memory, performance, errors, updates and backups. Check PHP 8.2–8.4, Docker, channel, both languages, keyboard and WebKit. [Review brief](docs/review.md).
+- [ ] **RC8** — publish a verified preview. Install the ZIP on shared hosting and Docker on a VPS. Check network upgrades from the latest public build, rollback and volumes. Test ChatGPT and Claude on both, two connections with different rights and a Claude routine. Measure large mailboxes and concurrent editing on a phone.
+- [ ] **Reliability** — on each host track control messages for seven days without loss or duplicates, including incidents. Measure delays and recovery using the [protocol](docs/validation.md). Check signatures received in Gmail, Outlook and Apple Mail in light and dark modes, including replies and forwards.
+- [ ] **Security** — obtain independent review of the revision, fix and retest. No known high or critical issues open. Document residual risks.
+- [ ] **Usability** — [five sessions](docs/ux-plan.md#rc6-sessions), independent first read and draft in under fifteen minutes, Bcc, approval versus sending, revocation, recovery and diagnostics. Include iPhone, Android, Safari, VoiceOver, NVDA, actual 200% zoom and reduced motion.
+- [ ] **RC9 if needed** — correct findings and rerun affected checks, including seven days if monitoring changes. Refresh guides, screenshots, limitations, migration, changelog and release notes in both languages.
+- [ ] **Stable** — validate the final commit, bump to 1.0.0, merge, tag `v1.0.0`, check the ZIP, SHA-256 and Sigstore provenance in the GitHub draft. Install that ZIP, publish and monitor incidents. Decide separately on signing independently of the build service.
 
 ## Later
 

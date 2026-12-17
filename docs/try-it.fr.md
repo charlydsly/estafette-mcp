@@ -2,7 +2,7 @@
 
 [English version](try-it.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-Estafette sait **lire** une boîte mail IMAP (dossiers, liste, recherche, lecture, conversations), la **trier** (marquer, déplacer, créer un dossier, corbeille) et **écrire** (nouveau mail, réponse, transfert, brouillon), avec votre signature HTML ajoutée d'office. Par défaut, rien ne part : l'agent prépare des brouillons, que vous envoyez depuis votre logiciel de mail. Lire ne marque pas un message comme lu, et rien n'est jamais supprimé définitivement.
+Essayez Estafette sur votre ordinateur avec une boîte de test. Votre premier objectif est de retrouver un message et de voir une réponse apparaître dans [vos brouillons](first-steps.fr.md). Par défaut, l’assistant peut trier et rédiger. Vous envoyez vous-même.
 
 Cette page fait tourner le serveur MCP en local (stdio) : il se branche sur Claude Code, Claude Desktop ou un IDE. Pour connecter ChatGPT ou claude.ai, installez Estafette sur un serveur : voir [Accès à distance](remote.fr.md).
 
@@ -16,7 +16,7 @@ Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accè
 
 ## 1. Installer
 
-Ces commandes installent `main`. Pour tester la 1.0.0-rc.6, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
+Ces commandes installent `main`. Pour tester la 1.0.0-rc.7, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git

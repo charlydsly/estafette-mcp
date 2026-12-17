@@ -2,6 +2,8 @@
 
 [English](mailboxes.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
+**Puis-je garder mon adresse ?** Oui, si votre fournisseur permet à une application de lire et d’envoyer des mails avec les accès décrits ci-dessous. Cherchez d’abord son nom dans cette page.
+
 Vérifiez que votre offre autorise l’authentification par mot de passe en IMAP et SMTP. Activez les deux protocoles et utilisez un mot de passe d’application si besoin. Testez les serveurs proposés par `/setup`.
 
 Les fiches marquées **à tester** viennent des pages d'aide des fournisseurs mais n'ont pas encore été validées avec Estafette. Si vous essayez, [envoyez un rapport](beta.fr.md) : la fiche passera dans le tableau [« Testé avec »](tested-with.fr.md).

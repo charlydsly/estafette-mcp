@@ -12,6 +12,14 @@ Ce tableau se remplit à partir d'installations réelles, une ligne par combinai
 | O2Switch | Mutualisé, cPanel, archive zip | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Tout fonctionne sauf les alertes, que Claude ne gère pas encore | mainteneur, déc. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Tout fonctionne, alertes comprises | mainteneur, déc. 2026 |
 
+## 1.0.0-rc.7
+
+Essais locaux sur données de test. PHP 8.4 avec GreenMail, 220 tests. PHP 8.2 et 8.3, 182 tests unitaires chacun. Chromium en deux langues avec et sans JavaScript sur neuf largeurs. WebKitGTK 2.52.6 sur Linux, 112 contrôles de mise en page en français et anglais à 320, 390, 768 et 1 280 px. Le rendu sur Safari et téléphone reste à vérifier. [Revue et limites](review.fr.md).
+
+Sur la révision `03d3ba7`, le ZIP local a passé les contrôles d’installation et les allers-retours depuis la 0.7.0-alpha publiée, la 0.9.0-alpha, la RC5 et la RC6. Dans un conteneur Apache existant avec le code du ZIP RC7 monté en lecture seule, découverte OAuth HTTP 200 et accès MCP sans jeton HTTP 401. La construction Docker complète reste à vérifier en CI. Les dépendances sont inchangées depuis le [dernier audit automatisé](https://github.com/charlydsly/estafette-mcp/actions/runs/50001360661).
+
+GreenMail local, un essai du fil de 100 messages en mode compact. Un appel MCP, 21 commandes IMAP après connexion, 98 715 octets et environ 933 ms. Pic mémoire signalé par PHPUnit sur la suite PHP 8.4 complète de 30 Mo. Ces valeurs ne prédisent ni la latence ni la mémoire requise chez votre hébergeur.
+
 ## 1.0.0-rc.6
 
 Pages PHP avec données fictives en français et anglais. Chromium avec et sans JavaScript, texte agrandi à 200 % sur les largeurs 320, 768 et 1 280 px. Contrôle de mise en page Firefox ESR avec JavaScript à 320, 390, 768, 844 et 1 280 px. Sur 19 états à 390 et 1 280 px par langue, axe-core 4.10.3 ne signale aucune violation des règles activées. Ces tests automatisés ne garantissent pas la conformité. [Essais terrain à mener](ux-plan.fr.md#sessions-rc6).

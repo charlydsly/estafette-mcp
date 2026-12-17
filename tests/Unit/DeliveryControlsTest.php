@@ -42,6 +42,20 @@ final class DeliveryControlsTest extends TestCase
         self::assertSame('denied', $claim('b'));
     }
 
+    public function testDowngradingAndRestoringAccessDoesNotReviveApproval(): void
+    {
+        $store = new Store($this->dir . '/store.sqlite');
+        $store->saveToken('first', 'access', 'client', 'resource', 'mail', 'first', 300);
+        $claim = fn (string $digest) => $store->claimApproval('first', 'key', $digest, 'preview');
+        self::assertSame('pending', $claim('original'));
+        self::assertTrue($store->decide($store->pendingApprovals()[0]['id'], true));
+        self::assertSame('changed', $claim('changed'));
+        $store->limitConnection('first', 'draft');
+        self::assertSame('denied', $claim('original'));
+        $store->limitConnection('first', 'send');
+        self::assertSame('pending', $claim('original'));
+    }
+
     public function testExpiryBlocksPendingAndApprovedRequestsAndClearsPreviews(): void
     {
         $path = $this->dir . '/store.sqlite';

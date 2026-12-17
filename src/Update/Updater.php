@@ -24,6 +24,7 @@ final class Updater
     /** Never replaced, whatever an archive holds. */
     private const KEEP = ['config.php', 'storage', '.git', '.update', 'dist'];
     private const MAX_ZIP = 100_000_000;
+    private const MAX_UNPACKED = 250_000_000;
 
     /** @var \Closure(string, string): void downloads a URL to a file */
     private \Closure $download;
@@ -101,39 +102,78 @@ final class Updater
 
             $expected = $this->expectedSha256($release);
             $zip = $work . '/estafette-' . $version . '.zip';
-            ($this->download)($release['zip'], $zip);
-            if (!is_file($zip) || !hash_equals($expected, (string) hash_file('sha256', $zip))) {
+            try {
+                ($this->download)($release['zip'], $zip);
+                if (!is_file($zip) || !hash_equals($expected, (string) hash_file('sha256', $zip))) {
+                    throw new UpdateException('checksum');
+                }
+                $source = $this->unpack($zip, $work . '/new', $version);
+                $this->activate($source, $work);
+            } finally {
                 @unlink($zip);
-                throw new UpdateException('checksum');
+                self::remove($work . '/new');
             }
-            $source = $this->unpack($zip, $work . '/new', $version);
-            @unlink($zip);
-
-            self::remove($work . '/backup');
-            @mkdir($work . '/backup', 0700, true);
-            $entries = self::entries($source);
-            $this->swap($source, $entries, $work . '/backup');
-            file_put_contents($work . '/backup/.entries', json_encode($entries));
-            file_put_contents($work . '/backup/.version', $this->currentVersion);
-            self::resetOpcache();
-
-            $status = $this->healthCheck !== null ? ($this->healthCheck)() : null;
-            if ($status !== null && $status >= 500) {
-                $this->swapBack($work . '/backup', $work . '/new/failed');
-                self::resetOpcache();
-                throw new UpdateException('health', 'The new version answered ' . $status . ' and was taken back.');
-            }
-            self::remove($work . '/new');
         });
+    }
+
+    private function activate(string $source, string $work): void
+    {
+        $entries = self::entries($source);
+        $backup = $work . '/backup';
+        $pending = $work . '/new/pending';
+        $manifest = json_encode($entries, JSON_THROW_ON_ERROR);
+        $original = json_encode(array_values(array_intersect($entries, self::entries($this->root))), JSON_THROW_ON_ERROR);
+        if (!@mkdir($pending, 0700)
+            || @file_put_contents($pending . '/.entries', $manifest) !== strlen($manifest)
+            || @file_put_contents($pending . '/.original', $original) !== strlen($original)
+            || @file_put_contents($pending . '/.version', $this->currentVersion) !== strlen($this->currentVersion)) {
+            throw new UpdateException('writable');
+        }
+        if (is_dir($work . '/previous')) {
+            throw new UpdateException('writable', 'A previous backup needs attention.');
+        }
+        if (is_dir($backup) && !@rename($backup, $work . '/previous')) {
+            throw new UpdateException('writable');
+        }
+        try {
+            if (!@rename($pending, $backup)) {
+                throw new UpdateException('writable');
+            }
+            $this->swap($source, $entries, $backup);
+        } catch (UpdateException $error) {
+            if (self::entries($backup) === []) {
+                self::remove($backup);
+                if (is_dir($work . '/previous')) {
+                    @rename($work . '/previous', $backup);
+                }
+            }
+            throw $error;
+        }
+        self::resetOpcache();
+        try {
+            $status = $this->healthCheck !== null ? ($this->healthCheck)() : null;
+        } catch (\Throwable) {
+            $status = 500;
+        }
+        if ($status !== null && $status >= 500) {
+            $this->swapBack($backup, $work . '/new/failed');
+            self::resetOpcache();
+            self::remove($backup);
+            if (is_dir($work . '/previous') && !@rename($work . '/previous', $backup)) {
+                throw new UpdateException('writable');
+            }
+            throw new UpdateException('health', 'The new version failed its health check and was taken back.');
+        }
+        self::remove($work . '/previous');
     }
 
     /** Puts the previous version back (the one in the backup). */
     public function restore(): void
     {
-        if ($this->backupVersion() === null) {
-            throw new UpdateException('no_backup');
-        }
         $this->withLock(function (): void {
+            if ($this->backupVersion() === null) {
+                throw new UpdateException('no_backup');
+            }
             $work = $this->workDir();
             self::remove($work . '/new');
             @mkdir($work . '/new/current', 0700, true);
@@ -176,8 +216,15 @@ final class Updater
         if ($archive->open($zip) !== true) {
             throw new UpdateException('archive');
         }
+        $remaining = self::MAX_UNPACKED;
         for ($i = 0; $i < $archive->numFiles; $i++) {
-            $name = (string) $archive->getNameIndex($i);
+            $stat = $archive->statIndex($i);
+            if (!$stat || $stat['size'] < 0 || $stat['size'] > $remaining) {
+                $archive->close();
+                throw new UpdateException('archive');
+            }
+            $remaining -= $stat['size'];
+            $name = $stat['name'];
             if (!str_starts_with($name, 'estafette/') || str_contains($name, '..') || str_contains($name, '\\') || str_contains($name, ':')) {
                 $archive->close();
                 throw new UpdateException('archive', 'Unexpected path in the archive: ' . $name);
@@ -190,16 +237,19 @@ final class Updater
         $archive->close();
         $source = $target . '/estafette';
         $application = (string) @file_get_contents($source . '/src/Application.php');
-        if (!is_file($source . '/vendor/autoload.php') || !str_contains($application, "VERSION = '" . $version . "'")) {
+        if (!is_file($source . '/public/index.php') || !is_file($source . '/vendor/autoload.php') || !str_contains($application, "VERSION = '" . $version . "'")) {
             throw new UpdateException('archive', 'The archive does not hold version ' . $version . '.');
         }
 
         return $source;
     }
 
-    /** Moves each current part to $backup and the new one in its place; undoes it all on the first failure. */
-    /** @param list<string> $entries */
-    private function swap(string $source, array $entries, string $backup): void
+    /**
+     * Move each current part aside and undo completed moves on the first failure.
+     * @param array<int, string> $entries
+     * @param array<int, string> $removeOnly Files introduced by the version being rolled back.
+     */
+    private function swap(string $source, array $entries, string $backup, array $removeOnly = []): void
     {
         $done = [];
         try {
@@ -212,6 +262,10 @@ final class Updater
                     }
                     $saved = true;
                 }
+                if (in_array($entry, $removeOnly, true)) {
+                    $done[] = [$entry, $saved];
+                    continue;
+                }
                 if (!@rename($source . '/' . $entry, $current)) {
                     if ($saved) {
                         @rename($backup . '/' . $entry, $current);
@@ -222,7 +276,9 @@ final class Updater
             }
         } catch (UpdateException $e) {
             foreach (array_reverse($done) as [$entry, $saved]) {
-                @rename($this->root . '/' . $entry, $source . '/' . $entry);
+                if (!in_array($entry, $removeOnly, true)) {
+                    @rename($this->root . '/' . $entry, $source . '/' . $entry);
+                }
                 if ($saved) {
                     @rename($backup . '/' . $entry, $this->root . '/' . $entry);
                 }
@@ -234,18 +290,33 @@ final class Updater
     /** Puts the backup back: the parts the update installed go to $aside. */
     private function swapBack(string $backup, string $aside): void
     {
-        @mkdir($aside, 0700, true);
+        if (!is_dir($aside) && !@mkdir($aside, 0700, true)) {
+            throw new UpdateException('writable');
+        }
         $installed = json_decode((string) @file_get_contents($backup . '/.entries'), true);
-        $installed = is_array($installed) ? array_filter($installed, static fn ($n): bool => is_string($n) && !str_contains($n, '/') && !in_array($n, ['.', '..', ...self::KEEP], true)) : [];
-        foreach (array_unique(array_merge(self::entries($backup), $installed)) as $entry) {
-            $current = $this->root . '/' . $entry;
-            if (file_exists($current) || is_link($current)) {
-                @rename($current, $aside . '/' . $entry);
-            }
-            if (file_exists($backup . '/' . $entry)) {
-                @rename($backup . '/' . $entry, $current);
+        $saved = self::entries($backup);
+        // Older backups only record the installed entries.
+        if (is_file($backup . '/.original')) {
+            $expected = json_decode((string) @file_get_contents($backup . '/.original'), true);
+            if ($expected !== $saved) {
+                throw new UpdateException('no_backup');
             }
         }
+        if (!is_array($installed) || !array_is_list($installed) || $saved === []
+            || !is_file($backup . '/src/Application.php') || !is_file($backup . '/vendor/autoload.php')
+            || !is_file($backup . '/public/index.php')) {
+            throw new UpdateException('no_backup');
+        }
+        foreach ($installed as $name) {
+            if (!is_string($name) || $name === '' || strpbrk($name, "/\\:\0") !== false
+                || in_array($name, ['.', '..', '.entries', '.version', '.original', ...self::KEEP], true)) {
+                throw new UpdateException('no_backup');
+            }
+        }
+        if (array_diff($saved, $installed)) {
+            throw new UpdateException('no_backup');
+        }
+        $this->swap($backup, array_unique($installed), $aside, array_diff($installed, $saved));
     }
 
     /** @return list<string> */
@@ -253,7 +324,7 @@ final class Updater
     {
         $names = is_dir($dir) ? (scandir($dir) ?: []) : [];
 
-        return array_values(array_filter($names, static fn (string $n): bool => !in_array($n, ['.', '..', '.version', '.entries', ...self::KEEP], true)));
+        return array_values(array_filter($names, static fn (string $n): bool => !in_array($n, ['.', '..', '.version', '.entries', '.original', ...self::KEEP], true)));
     }
 
     private function withLock(\Closure $work): void

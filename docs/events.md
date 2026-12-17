@@ -2,7 +2,7 @@
 
 [Version française](events.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Estafette can tell your agent that an email arrived, so it can react without being asked: summarize it, prepare a reply, sort it. Estafette only reports the arrival. What happens next is decided by you and your agent.
+Want a draft ready to review when a client replies? Set up a compatible assistant with your instructions. Estafette reports the arrival. Your assistant decides what to do next within the permissions you grant.
 
 It follows the official MCP Events extension (`io.modelcontextprotocol/events`), with one event, `mail.received`.
 

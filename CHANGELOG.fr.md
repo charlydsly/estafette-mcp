@@ -6,6 +6,12 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.7
+
+- Le retour arrière vérifie le contenu attendu de la sauvegarde avant de déplacer le code. En cas d’échec du contrôle de santé, la restauration automatique conserve la sauvegarde antérieure.
+- Limite de 250 Mo sur la taille décompressée déclarée des mises à jour. Contrôle du point d’entrée web et nettoyage des téléchargements temporaires.
+- Consignes renforcées pour le traitement des mails et pièces jointes par les assistants. [Premier essai guidé](docs/first-steps.fr.md) et contrôles de rendu WebKitGTK.
+
 ### 1.0.0-rc.6
 
 - À 200 % de taille de texte, les champs des serveurs restent accessibles et la navigation se replie selon l’espace disponible.

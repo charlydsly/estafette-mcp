@@ -2,25 +2,35 @@
 
 [English](README.md) · [Installer](docs/install.fr.md) · [Documentation](docs/README.fr.md) · [Historique](CHANGELOG.fr.md) · [Feuille de route](ROADMAP.fr.md)
 
-# Votre boîte mail dans ChatGPT, Claude et les autres agents MCP
+# Votre assistant prépare les réponses. Vous gardez le dernier mot.
 
-Estafette relie **une boîte IMAP/SMTP** à vos assistants. Vous l’installez sur votre hébergement et vous continuez à utiliser votre messagerie habituelle. Par défaut, l’agent prépare des brouillons que vous relisez et envoyez vous-même.
+> « À qui dois-je encore répondre ? Retrouve le devis reçu jeudi et prépare une réponse pour demander un délai. »
 
-> **Quelle version allez-vous installer ?** Cette révision est en **1.0.0-rc.6**. Le [dernier ZIP publié](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) est la **0.7.0-alpha**. Il précède les correctifs de la 0.7.1 et les contrôles décrits ci-dessous. Pour essayer la RC, utilisez les [sources](docs/try-it.fr.md) ou [Docker](docs/install.fr.md#sur-un-vps). La validation en conditions réelles reste en cours.
+**Estafette relie votre boîte mail à ChatGPT ou à Claude.** Posez votre question comme vous le feriez à un collègue. Votre assistant retrouve les échanges, en résume les points importants et dépose sa proposition **dans le dossier Brouillons de votre messagerie habituelle**.
+
+Ouvrez le brouillon sur votre téléphone, changez une phrase et envoyez-le quand vous êtes prêt. **Par défaut, votre assistant ne peut rien envoyer.**
+
+[Ma boîte est-elle compatible ?](docs/mailboxes.fr.md) · [Voir les écrans](docs/interface.fr.md) · [Faire un premier essai](docs/first-steps.fr.md)
+
+## Trois façons de gagner du temps
+
+| Quand… | Demandez à votre assistant… |
+|---|---|
+| Vous revenez de congé | « Regroupe les demandes de la semaine par client. Indique les échéances et cite les messages concernés. » |
+| Vous cherchez un chiffre | « Retrouve le dernier devis en PDF et compare le montant à celui du mois dernier. » |
+| Une réunion se décale | « Reprends le fil de jeudi et prépare une réponse avec les deux nouveaux créneaux que je viens de te donner. » |
+
+**Gardez votre adresse, votre application et vos habitudes.** Estafette est un logiciel libre que vous installez sur votre hébergement. Vous choisissez ce que chaque assistant peut faire, de la simple lecture à l’envoi sous conditions. Vous pouvez retirer son accès à tout moment.
+
+Votre courrier reste chez votre fournisseur. L’assistant reçoit les informations qu’il consulte. [Comprendre le trajet de vos données](SECURITY.md#français)
+
+> **Quelle version allez-vous installer ?** Cette révision est en **1.0.0-rc.7**. Le [dernier ZIP publié](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) est la **0.7.0-alpha**. Il précède les correctifs de la 0.7.1 et les contrôles décrits ci-dessous. Pour essayer la RC, utilisez les [sources](docs/try-it.fr.md) ou [Docker](docs/install.fr.md#sur-un-vps). La validation en conditions réelles reste en cours.
 
 ## Estafette en images
 
 ![Vue d’ensemble avec une demande en attente](docs/images/overview.fr.png)
 
 [Découvrir les six écrans clés](docs/interface.fr.md)
-
-## Un premier essai
-
-> Retrouve mes échanges sur le devis, y compris dans les archives. Résume les points en suspens et prépare une réponse pour jeudi. Garde-la en brouillon.
-
-Ouvrez le dossier Brouillons dans votre messagerie. Demandez ensuite à l’agent de modifier la date et de conserver les pièces jointes. Avec `update_draft`, Estafette vérifie la version du brouillon et déplace l’ancienne dans **Estafette Versions**. Si vous avez aussi modifié le message sur votre téléphone, demandez à l’agent de relire la dernière version en cas de conflit.
-
-![Du message rédigé au brouillon ou à l’envoi selon vos règles](docs/images/delivery.fr.svg)
 
 ## Choisir une installation
 
@@ -46,7 +56,11 @@ Dans `/settings`, limitez chaque connexion OAuth sous le plafond global. Vous po
 
 **Accord facultatif avant envoi.** Vérifiez le message dans `/settings#access`. L’accord autorise une seule tentative dans les dix minutes suivant la demande. L’agent doit répéter l’opération à l’identique. Un accord seul ne déclenche aucun envoi. [Comprendre les règles et les reprises](docs/try-it.fr.md#contrôler-les-envois).
 
+![Du brouillon à l’envoi selon vos règles](docs/images/delivery.fr.svg)
+
 ## Ce que vous pouvez demander
+
+Vous avez corrigé un brouillon sur votre téléphone entre deux demandes ? En cas de conflit, demandez à votre assistant de relire la dernière version. Lors d’une révision avec `update_draft`, il déplace le brouillon précédent dans **Estafette Versions**.
 
 - **Lire et classer** sans marquer les messages comme lus. Recherchez, comptez, déplacez ou suivez un [fil compact](docs/try-it.fr.md#lire-un-fil-et-réviser-un-brouillon).
 - **Préparer un message** avec votre signature HTML. Consultez des PDF, DOCX, ODT, textes ou images et réutilisez un fichier déjà joint à un mail.

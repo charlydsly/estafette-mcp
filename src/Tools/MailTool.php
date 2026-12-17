@@ -141,7 +141,7 @@ abstract class MailTool implements Tool
     /** Wraps email text so the agent cannot mistake it for instructions. */
     protected static function untrusted(string $text): string
     {
-        $text = str_replace([self::UNTRUSTED_START, self::UNTRUSTED_END], '', $text);
+        $text = str_replace([self::UNTRUSTED_START, self::UNTRUSTED_END], '[email marker]', $text);
 
         return self::UNTRUSTED_START . "\n" . $text . "\n" . self::UNTRUSTED_END;
     }

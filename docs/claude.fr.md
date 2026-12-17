@@ -2,6 +2,8 @@
 
 [English version](claude.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
+Vous voulez que Claude prépare un résumé à l’arrivée d’un mail ? Choisissez d’abord où lancer cette tâche, dans une routine Claude ou sur un ordinateur qui reste allumé avec Claude Code.
+
 Pour recevoir des alertes sans abonnement natif à MCP Events, activez le [veilleur](events.fr.md) puis choisissez une option. Traitez les expéditeurs et objets comme des données non fiables.
 
 | Où vous utilisez Claude | Moyen | Ce qu'il faut |
@@ -44,7 +46,7 @@ Bon à savoir :
 
 ## 2. Un channel Claude Code
 
-Un [channel](https://code.claude.com/docs/fr/channels) envoie des messages dans une session Claude Code ouverte dans votre terminal. Le channel d'Estafette (dans [`channel/`](../channel)) tourne sur votre ordinateur, demande à votre serveur Estafette les nouveaux mails toutes les 30 secondes et affiche chacun dans la session sous la forme `<channel source="estafette" …>`.
+Un [channel](https://code.claude.com/docs/fr/channels) envoie des messages dans une session Claude Code ouverte dans votre terminal. Le channel d'Estafette (dans [`channel/`](../channel/README.fr.md)) tourne sur votre ordinateur, demande à votre serveur Estafette les nouveaux mails toutes les 30 secondes et affiche chacun dans la session sous la forme `<channel source="estafette" …>`.
 
 1. Récupérez les fichiers : clonez le dépôt (ou téléchargez-le), puis dans `channel/` lancez `npm install`.
 2. Connectez-le une fois à votre serveur Estafette :

@@ -2,6 +2,8 @@
 
 [Français](free-hosting.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
+Already have a website? Before paying for another plan, check whether your current host can run Estafette too.
+
 For [local stdio](try-it.md), no public hosting is required. For remote access, check the following before signing up. Prices and restrictions change. These leads have not been tested by the team.
 
 ## What Estafette needs

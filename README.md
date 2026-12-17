@@ -2,25 +2,35 @@
 
 [Français](README.fr.md) · [Install](docs/install.md) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
-# Use your mailbox with ChatGPT, Claude and other MCP agents
+# Let your assistant draft the reply. You have the final say.
 
-Estafette connects **one IMAP/SMTP mailbox** to your assistants. Install it on your own hosting and keep using your usual email app. By default, the agent writes drafts for you to review and send.
+> “Who’s waiting for a reply from me? Find the quote I received on Thursday and draft a reply asking for more time.”
 
-> **Which version will you install?** This revision contains **1.0.0-rc.6**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
+**Estafette connects your mailbox to ChatGPT or Claude.** Ask as you would a colleague. Your assistant finds the conversation, sums up what matters and saves a reply **in your usual mail app’s Drafts folder**.
+
+Open the draft on your phone, change a sentence and send it when you’re ready. **By default, your assistant cannot send mail.**
+
+[Check my mailbox](docs/mailboxes.md) · [See the screens](docs/interface.md) · [Try it step by step](docs/first-steps.md)
+
+## Three ways to save time
+
+| When… | Ask your assistant… |
+|---|---|
+| You’re back from a break | “Group this week’s requests by client. List deadlines and point me to the original emails.” |
+| You need a figure | “Find the latest PDF quote and compare the total with last month’s.” |
+| A meeting moves | “Go back to Thursday’s thread and draft a reply with the two new times I just gave you.” |
+
+**Keep your address, your app and your routine.** Estafette is open source and runs on your hosting. You decide what each assistant can do, from reading only to sending under your rules. Revoke access at any time.
+
+Your mail stays with your provider. Your assistant receives the information it accesses. [See how your data travels](#where-does-your-data-go)
+
+> **Which version will you install?** This revision contains **1.0.0-rc.7**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
 
 ## Inside Estafette
 
 ![Overview with a pending request](docs/images/overview.png)
 
 [Explore six key screens](docs/interface.md)
-
-## Try a conversation
-
-> Find the conversation about the quote, including archived messages. Summarize the open questions and draft a reply suggesting Thursday. Keep it in Drafts.
-
-Open Drafts in your mail app. Ask the agent to change the date and keep the attachments. With `update_draft`, Estafette checks the draft version and moves the previous one to **Estafette Versions**. If you also edited it on your phone and a conflict occurs, have the agent read the latest version again.
-
-![From a composed message to draft or delivery under your rules](docs/images/delivery.svg)
 
 ## Choose an installation
 
@@ -46,7 +56,11 @@ In `/settings`, cap each OAuth connection within the global limit. You can force
 
 **Optional approval before sending.** Review the message at `/settings#access`. Approval permits one attempt within ten minutes of the request. The agent must repeat the same operation. Approval alone sends nothing. [Understand the rules and retries](docs/try-it.md#control-outgoing-mail).
 
+![From draft to delivery under your rules](docs/images/delivery.svg)
+
 ## What to ask for
+
+Edited a draft on your phone between requests? If there is a conflict, ask your assistant to reread the latest version. When using `update_draft`, the previous draft moves to **Estafette Versions**.
 
 - **Read and organize** without marking messages as read. Search, count, move or follow a [compact thread](docs/try-it.md#read-a-thread-and-revise-a-draft).
 - **Prepare mail** with your HTML signature. Inspect PDF, DOCX, ODT, text or image attachments and reuse a file already attached to an email.

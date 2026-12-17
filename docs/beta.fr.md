@@ -2,6 +2,8 @@
 
 [English version](beta.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
+Aidez-nous à vérifier qu’une personne qui découvre Estafette peut lire un premier mail et créer un brouillon sans aide. Essayez le [parcours guidé](first-steps.fr.md) avec une boîte de test et notez où vous avez hésité.
+
 Consultez les [essais sur le terrain](tested-with.fr.md). La RC reste à valider indépendamment.
 
 Si votre adresse mail est hébergée chez un hébergeur web ou sur votre propre serveur, et que vous utilisez un agent IA, votre essai est précieux. Une demi-heure suffit, et vous n'avez pas besoin de savoir coder.

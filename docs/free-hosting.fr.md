@@ -2,6 +2,8 @@
 
 [English](free-hosting.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
+Vous avez déjà un site web ? Avant de payer un deuxième hébergement, vérifiez si votre offre actuelle peut aussi accueillir Estafette.
+
 En [stdio local](try-it.fr.md), aucun hébergement public n’est nécessaire. Pour un accès distant, vérifiez les points suivants avant de souscrire. Les tarifs et restrictions évoluent. L’équipe n’a pas testé ces pistes.
 
 ## Ce qu'il faut à Estafette

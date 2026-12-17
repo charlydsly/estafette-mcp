@@ -2,9 +2,16 @@
 
 [English](README.md) · [Accueil](../README.fr.md) · [Versions et disponibilité des ZIP](../CHANGELOG.fr.md)
 
-Les images et le channel local sont exclus de l’archive pour mutualisé. [Consulter le guide illustré sur GitHub](https://github.com/charlydsly/estafette-mcp/blob/main/docs/README.fr.md).
+## Que voulez-vous faire ?
 
-[Découvrir les six écrans clés](interface.fr.md)
+| Mon objectif | Par où commencer |
+|---|---|
+| Voir ce que je peux déléguer | [Un premier brouillon avec mon assistant](first-steps.fr.md) · [Visite en images](interface.fr.md) |
+| Garder le contrôle des envois | [Droits, destinataires et accord](interface.fr.md#4--limiter-les-envois) |
+| Être prévenu quand un mail arrive | [Activer les alertes](events.fr.md) · [Utiliser Claude](claude.fr.md) |
+| Vérifier une installation avant de la confier à quelqu’un | [Revue RC7](review.fr.md) · [Tests en conditions réelles](validation.fr.md) |
+
+Les images et le channel local sont exclus de l’archive pour mutualisé. [Consulter le guide illustré sur GitHub](https://github.com/charlydsly/estafette-mcp/blob/main/docs/README.fr.md).
 
 ## Démarrer
 
