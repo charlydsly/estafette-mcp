@@ -29,6 +29,7 @@ final class ConsentPage
         private readonly string $mailbox,
         private readonly string $access,
         private readonly string $language = 'en',
+        private readonly ?\Estafette\Mail\DeliveryPolicy $policy = null,
     ) {
     }
 
@@ -64,8 +65,11 @@ final class ConsentPage
         $abilities = '<ul class="es-perms es-abilities">';
         foreach (self::ABILITIES as $i => $ability) {
             $can = $i < $level;
+            $description = $can && $ability === 'send'
+                ? Html::sendingRules($lang, $this->policy)
+                : $e($lang->t('consent.ability_' . $ability));
             $abilities .= '<li class="es-perm es-ability es-ability--' . ($can ? 'yes' : 'no') . '">' . Html::icon($can ? 'check' : 'cross')
-                . '<span><span class="es-visually-hidden">' . $e($lang->t($can ? 'consent.can' : 'consent.cannot')) . ' : </span>' . $e($lang->t('consent.ability_' . $ability)) . '</span></li>';
+                . '<span><span class="es-visually-hidden">' . $e($lang->t($can ? 'consent.can' : 'consent.cannot')) . ' : </span>' . $description . '</span></li>';
         }
         $abilities .= '</ul>';
 
@@ -81,7 +85,7 @@ final class ConsentPage
         $body = '<section class="es-step es-solo es-consent"><div class="es-step__head"><div class="es-hero" aria-hidden="true">' . Html::icon('shield') . '</div>'
             . '<h1 class="es-step__title">' . $e($lang->t('consent.title', ['agent' => $name])) . '</h1>'
             . '<p class="es-step__intro">' . sprintf($e($lang->t('consent.mailbox')), '<strong>' . $e($this->mailbox) . '</strong>') . '</p></div>'
-            . '<div class="es-consent__abilities" aria-labelledby="es-abilities-title"><p class="es-consent__label" id="es-abilities-title">' . $e($lang->t('consent.abilities_title', ['agent' => $name])) . '</p>' . $abilities . '</div>'
+            . '<div class="es-consent__abilities" aria-labelledby="es-abilities-title"><p class="es-consent__label" id="es-abilities-title">' . $e($lang->t('consent.abilities_title', ['agent' => $name])) . '</p>' . $abilities . '<p class="es-consent-note">' . $e($lang->t('setup.consent_note')) . '</p></div>'
             . '<p class="es-return">' . sprintf($e($lang->t('consent.returns')), '<strong>' . $e($host) . '</strong>') . '</p>'
             . ($loopback ? Html::alert('warning', '<p>' . $e($lang->t('consent.loopback')) . '</p>') : '')
             . ($error === 'blocked' ? Html::alert('error', '<p>' . $e((string) $errorText) . '</p>', null, true) : '')

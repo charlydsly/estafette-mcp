@@ -161,6 +161,38 @@ final class InstallerTest extends TestCase
         self::assertFileDoesNotExist($this->storage . '/owner-password');
     }
 
+    public function testFinalMailboxFailureRequiresFreshSecretsAndKeepsTheAddress(): void
+    {
+        self::assertSame(200, $this->post(['check' => 'mailbox'])->status);
+        $this->imapAccepts = false;
+        $page = $this->post([]);
+        self::assertSame(400, $page->status);
+        self::assertCount(2, $this->logins);
+        self::assertStringContainsString('data-start="code"', $page->body);
+        self::assertStringContainsString('value="you@example.com"', $page->body);
+        foreach (['mailbox secret', 'correct horse battery', Installer::setupCode($this->storage)] as $secret) {
+            self::assertStringNotContainsString($secret, $page->body);
+        }
+        self::assertFileDoesNotExist($this->config);
+    }
+
+    public function testInvalidOptionalPreferencesOpenForCorrection(): void
+    {
+        $page = $this->post(['timezone' => 'Invalid/Zone']);
+        self::assertSame(400, $page->status);
+        self::assertStringContainsString('es-preferences" open', $page->body);
+        self::assertFileDoesNotExist($this->config);
+    }
+
+    public function testReadOnlyGuideOmitsDraftVerification(): void
+    {
+        $page = $this->post(['access' => 'read']);
+        self::assertSame(200, $page->status);
+        self::assertSame(2, substr_count($page->body, 'type="checkbox"'));
+        self::assertStringNotContainsString('The draft is visible', $page->body);
+        self::assertSame('read', Config::load($this->config)->get('access'));
+    }
+
     public function testValidatesTheForm(): void
     {
         $page = $this->post(['email' => 'nope', 'public_url' => 'http://estafette.example.com', 'owner_password' => 'short']);

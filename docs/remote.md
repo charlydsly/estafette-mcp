@@ -4,7 +4,7 @@
 
 > Looking for the simple, step by step installation? Read [install.md](install.md). This page gives the technical details.
 
-**Choose a version first.** The hosted ZIP (0.7.0-alpha) includes dependencies. Select the `estafette-…zip` asset. GitHub’s “Source code” downloads omit them. Building Docker from `main` gives you 1.0.0-rc.1, including later reliability fixes and delivery controls. Use a test mailbox.
+**Choose a version first.** The hosted ZIP (0.7.0-alpha) includes dependencies. Select the `estafette-…zip` asset. GitHub’s “Source code” downloads omit them. Building Docker from this revision gives you 1.0.0-rc.6, including later reliability fixes and delivery controls. Use a test mailbox.
 
 Installed on a server, Estafette gives your mailbox an MCP address such as `https://estafette.example.com/mcp`. You paste it into ChatGPT, claude.ai or any agent that supports remote MCP servers. The first time, the agent opens an Estafette page where you approve it with **your Estafette password** (not your mailbox password). The agent then receives a token that only works on your Estafette.
 

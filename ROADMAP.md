@@ -15,7 +15,7 @@ The original milestones define goals. See the changelog for delivered changes.
 
 **Current status.** Test the five phases on `main`. The latest published ZIP is 0.7.0-alpha. Earlier field results apply to the versions tested.
 
-**1.0.0-rc.1 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
+**1.0.0-rc.6 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
 
 **0.9.0-alpha integrated.** [Delivery controls](docs/try-it.md#control-outgoing-mail) and [routine filters](docs/claude.md) are available. Disposable mailbox tests cover approved delivery and fallback to drafts. Local tests include distinct access limits, revocation, expiry, audit rotation and overnight retries. Field tests with two OAuth clients on a hosted installation and a test Claude routine remain open.
 
@@ -47,10 +47,18 @@ The [comparison](docs/comparatif.md) preserves the baseline and four source revi
 - **v1** must be validated on one shared host and one VPS, with ChatGPT and Claude.
 - **Other hosts and agents** (Le Chat, Grok, Muse…) are covered by beta testers, who report their results in the [Tested with](docs/tested-with.md) table. See [Become a beta tester](docs/beta.md).
 
-## Next focus · usability
+## UX and interface release plan
 
-Review setup, agent permissions, sending decisions and error recovery in both languages. Capture screenshots after the redesign.
+[Audit, journeys and acceptance tests](docs/ux-plan.md) · [Component guide](docs/ui.md)
 
+| Milestone | Scope | Exit check |
+|---|---|---|
+| 1.0.0-rc.2 · foundations | Responsive layouts, visual system, accessible controls, navigation, accurate consent and decision feedback | Both languages at nine widths with and without JavaScript, approval and permission tests |
+| 1.0.0-rc.3 · first use implemented, field validation pending | Four setup steps, optional identity, review, client consent and connection guidance | Reach a first read and draft, distinguish copied URL from connected client |
+| 1.0.0-rc.4 · daily use implemented, field validation pending | Overview, pending reviews, agent limits, delivery rules and effective permissions | Find and decide a request on mobile, understand expiry and retry, check Bcc |
+| 1.0.0-rc.5 · self-service implemented, field validation pending | Signatures, alert setup and health, recovery, diagnostics, updates | Recover from a stopped watcher, missing subscription, bad credentials and unavailable update source |
+| 1.0.0-rc.6 · UI implemented, field validation pending | Usability sessions, cross-browser and assistive technology tests, final translations, documentation and screenshots | Record remaining friction and repeat corrected journeys |
+| 1.0.0 · stable | All prior functional and security criteria remain required | [Field protocol](docs/validation.md) and [evidence](docs/tested-with.md) |
 
 ## Later
 

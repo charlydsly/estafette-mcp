@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Estafette\Ui;
 
 use Estafette\Http\Response;
+use Estafette\Mail\DeliveryPolicy;
 
 /**
  * The building blocks shared by every page a person sees: installation,
@@ -20,6 +21,20 @@ final class Html
     public static function e(string $value): string
     {
         return htmlspecialchars($value, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /** Describe the sending rules without exposing addresses to an OAuth visitor. */
+    public static function sendingRules(Lang $lang, ?DeliveryPolicy $policy): string
+    {
+        $parts = [$lang->t($policy?->needsApproval() ? 'consent.send_approval' : 'consent.ability_send')];
+        if ($policy?->limitsRecipients()) {
+            $parts[] = $lang->t('consent.send_restricted');
+        }
+        if ($policy?->blocksDirectForward()) {
+            $parts[] = $lang->t('consent.forward_draft');
+        }
+
+        return self::e(implode(' ', $parts));
     }
 
     /**
@@ -46,13 +61,13 @@ final class Html
         $html = '<!DOCTYPE html>'
             . '<html lang="' . $lang->code . '" class="es-nojs"><head><meta charset="utf-8">'
             . '<meta name="viewport" content="width=device-width, initial-scale=1">'
-            . '<meta name="robots" content="noindex"><meta name="color-scheme" content="light dark">'
+            . '<meta name="robots" content="noindex"><meta name="color-scheme" content="light">'
             . '<title>' . self::e($title) . ' · Estafette</title>'
             . '<style>' . $css . '</style>'
             . '<script nonce="' . $nonce . '">document.documentElement.classList.replace("es-nojs","es-js")</script>'
-            . '</head><body class="es-page es-page--setup es-page--' . self::e($kind) . '">'
+            . '</head><body class="es-page es-page--setup es-page--' . self::e($kind) . '" data-hide-password="' . self::e($lang->t('ui.hide')) . '">'
             . '<a class="es-skip" href="#main">' . self::e($lang->t('ui.skip')) . '</a>'
-            . '<header class="es-header"><span class="es-brand">Estafette</span>' . $menu . '</header>'
+            . '<header class="es-header"><span class="es-brand">' . self::icon('mail') . 'Estafette</span>' . $menu . '</header>'
             . '<main class="es-main" id="main" tabindex="-1">' . $body . '</main>'
             . '<script nonce="' . $nonce . '">' . $js . '</script>'
             . '</body></html>';
@@ -217,6 +232,7 @@ final class Html
             'shield' => '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.2 7.5 9.5 4.3-1.3 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2.2 2.2L15.5 10"/>',
             'lock' => '<rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>',
             'pen' => '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+            'home' => '<path d="M3 10 12 3l9 7v11h-7v-7h-4v7H3z"/>',
             'list' => '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
             'clock' => '<circle cx="12" cy="12" r="9"/><path class="es-icon__hand" d="M12 7v5l3 2"/>',
             'key' => '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16 7l2.5 2.5M18.5 4.5 21 7"/>',

@@ -2,7 +2,7 @@
 
 [Version française](install.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-**Choose a version first.** The hosted ZIP (0.7.0-alpha) includes dependencies. Select the `estafette-…zip` asset. GitHub’s “Source code” downloads omit them. Building Docker from `main` gives you 1.0.0-rc.1, including later reliability fixes and delivery controls. Use a test mailbox.
+**Choose a version first.** The hosted ZIP (0.7.0-alpha) includes dependencies. Select the `estafette-…zip` asset. GitHub’s “Source code” downloads omit them. Building Docker from this revision gives you 1.0.0-rc.6, including later reliability fixes and delivery controls. Use a test mailbox.
 
 Setup in under 15 minutes is a validation target. Allow extra time for DNS and HTTPS. For a shared-hosting RC test, [build the ZIP locally](validation.md).
 
@@ -107,15 +107,14 @@ Then open `https://estafette.example.com/setup` and follow [Fill in the setup pa
 
 ## Fill in the setup page
 
-The page guides you through five short steps, listed on the left.
+RC6 has four steps after the initial checks. The published ZIP may show different screens.
 
-1. **Hosting check.** Everything should be ticked. If there is a cross, the page says what to fix. Then click **Start**.
-2. **Setup code.** It proves the hosting is yours. If an agent did the install, it gave it to you. Otherwise, open `estafette/storage/setup-code.txt` in the file manager and copy its content. With Docker, run `docker compose exec --user www-data estafette php bin/estafette setup-code` from the directory containing `compose.yml`.
-3. **Your mailbox.** Type the address and its password. Estafette finds the mailbox settings on its own. If it cannot, open *I want to set the servers myself* and copy what your host calls "incoming server" (IMAP) and "outgoing server" (SMTP). The connection is tested before anything is saved.
+1. **Setup code.** It proves the hosting is yours. If an agent did the install, it gave it to you. Otherwise, open `estafette/storage/setup-code.txt` in the file manager and copy its content. With Docker, run `docker compose exec --user www-data estafette php bin/estafette setup-code` from the directory containing `compose.yml`.
+2. **Your mailbox.** Type the address and its password. Estafette finds the mailbox settings on its own. If it cannot, open *I want to set the servers myself* and copy what your host calls "incoming server" (IMAP) and "outgoing server" (SMTP). The connection is tested before anything is saved.
+3. **Your Estafette password.** Choose a new one, at least 12 characters, different from the mailbox one. You type it once to authorize each agent.
 4. **What your agents may do.** The recommended level, *read, sort and prepare drafts*, never sends anything on its own: drafts wait for you in your email app.
-5. **Your Estafette password.** Choose a new one, at least 12 characters, different from the mailbox one. You type it once to authorize each agent. You can also add your email signature (an `.html` file or pasted HTML), the language and the time zone.
 
-Click **Install Estafette**. The last page gives the address to paste into your agent. The setup page then locks itself; everything stays editable in the settings.
+Review permissions and optionally add your name, HTML signature, language and time zone. Click **Install Estafette**. Copy the address into your assistant and authorize the connection. Open **Test the connection** and check the response against your mailbox. If permissions allow, verify the draft as well. The IMAP test does not check SMTP sending.
 
 ## Connect your agent
 
@@ -140,7 +139,7 @@ More technical details: [remote.md](remote.md).
 | "The mail server was not found automatically" | Search for "IMAP" in your host's help pages. It is often `mail.example.com`. |
 | "The mailbox refused the connection" | Check the password by logging in to your webmail. After 10 failed tries, the page waits one hour. |
 | ChatGPT or Claude cannot connect | Open `https://estafette.example.com/.well-known/oauth-protected-resource/mcp`: a short text should appear, with no security warning. |
-| No alert when an email arrives | Check the cron job from step 6. |
+| No alert when an email arrives | Open **Alerts** and check the last watcher signal. |
 
 Still stuck? Open a [test report](https://github.com/charlydsly/estafette-mcp/issues/new/choose): it helps others too.
 
@@ -155,6 +154,10 @@ On Docker or a git copy, the page gives the command to run on the server. Withou
 Open `https://estafette.example.com/settings` and type your Estafette password. You find the connected agents (and can disconnect them), the access level, your name, your signature and the passwords.
 
 In the RC, review each agent’s access, [delivery rules](try-it.md#control-outgoing-mail) and diagnostics. Inspect the report before sharing.
+
+In **Identity and signature**, type text or import HTML. Switching to simple text replaces formatting after confirmation. The local preview omits images and imported styles. Without JavaScript, use the HTML panel. Save before choosing **Test the saved signature**. Only confirm if you want to send a real email to your own address. SMTP acceptance does not prove receipt. Check your mailbox before retrying.
+
+In **Alerts**, check the latest watcher signal and webhook subscriptions. Polling and the Claude Code channel can work without a webhook. Send yourself a distinctive message and check the notification in the agent. Check your mailbox directly after an interruption. In **Diagnostics**, start the IMAP test to check read-only access.
 
 Forgot your Estafette password? In the file manager, create an empty file named `reset-password.txt` in `estafette/storage`, then reload `/settings` within the hour.
 

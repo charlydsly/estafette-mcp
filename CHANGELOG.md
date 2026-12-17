@@ -6,6 +6,34 @@
 
 These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
 
+### 1.0.0-rc.6
+
+- At 200% text size, server fields remain accessible and navigation collapses to fit the available space.
+- Password visibility buttons describe the next action. Setup improves focus handling and invalid fields are revealed.
+- [Illustrated guide](docs/interface.md) and rendering checks in English and French.
+
+### 1.0.0-rc.5
+
+- Signatures have plain text editing, HTML import and light and dark previews. A separately confirmed test sends the saved signature to the owner’s mailbox.
+- Alerts separate watcher health, webhook subscriptions and manual delivery confirmation. Diagnostics offers a read-only IMAP probe and a collapsible technical report.
+- Login distinguishes expired sessions from incorrect passwords. Updates distinguish an unavailable source, no compatible archive and a verified version.
+
+### 1.0.0-rc.4
+
+- Settings now opens on **Overview**. **To review** keeps the `/settings#access` link. Requests appear in deadline order with Bcc, inert link destinations and time remaining. After approval, the agent must retry before the original deadline.
+- **Agents and access** distinguishes mailbox ceiling, connection limits and effective access. **Sending rules** rejects an empty restricted list.
+
+### 1.0.0-rc.3
+
+- Setup now has four steps and an editable review. Name, signature, language and time zone are optional. Drafts remains the default.
+- The guide separates the IMAP check, copying the URL, authorization and first read. The manual draft test depends on permissions. A failed final check requires entering secrets again.
+
+### 1.0.0-rc.2
+
+- Single-column settings on phones, stacked permission choices on small screens, stronger contrast and keyboard focus. Browser history and section links work together. The script-free installer hides inactive controls.
+- Consent and connected agents explain actual sending restrictions. Pending reviews are counted in Access. Decisions distinguish approval from delivery. Independent forms warn before discarding other edits.
+- [UX plan](docs/ux-plan.md) and offline regression checks. The four-step installer and separate review queue are scheduled for later candidates.
+
 ### [1.0.0-rc.1](https://github.com/charlydsly/estafette-mcp/pull/30)
 
 Adds a [validation protocol](docs/validation.md) and commands to deposit control messages, record events and report gaps. Signature rendering, seven days of delivery, independent security review and timed installation still need field evidence.

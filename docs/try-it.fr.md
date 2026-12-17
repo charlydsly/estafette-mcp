@@ -16,7 +16,7 @@ Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accè
 
 ## 1. Installer
 
-Ces commandes installent la 1.0.0-rc.1 depuis `main`. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
+Ces commandes installent `main`. Pour tester la 1.0.0-rc.6, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
@@ -82,7 +82,7 @@ php bin/estafette call update_draft '{"folder":"Drafts","uid":42,"uidvalidity":7
 
 Aucun envoi. Estafette préserve les en-têtes de réponse et range la version précédente dans `Estafette Versions` avec MOVE ou UIDPLUS. Le verrou couvre cette installation. Un autre client peut encore intervenir entre la création et le déplacement. Si `warning` apparaît, vérifiez les deux dossiers avant toute nouvelle action. Les erreurs des outils indiquent `code`, `retryable` et `suggestion` dans `structuredContent`. Après `draft_conflict`, relisez la version actuelle.
 
-Dans les réglages, **Diagnostic** affiche un rapport local sans adresses, hôtes, chemins ni contenu des mails. Le diagnostic en ligne de commande ajoute le temps et le nombre de commandes pour la connexion et l’ouverture de la réception en lecture seule. Il retourne 1 en cas d’échec IMAP, de stockage non accessible en écriture ou d’incident des alertes activées. Il ne teste pas SMTP et ne transmet aucun rapport.
+Dans les réglages, **Diagnostic** affiche un rapport local sans adresses, hôtes, chemins ni contenu des mails. Le bouton **Tester la connexion IMAP** ouvre la réception en lecture seule et ajoute la durée et le nombre de commandes au rapport. En ligne de commande, le diagnostic exécute ce test et retourne 1 en cas d’échec IMAP, de stockage non accessible en écriture ou d’incident des alertes activées. Il ne teste pas SMTP et ne transmet aucun rapport.
 
 ### Affiner une recherche
 
@@ -161,12 +161,12 @@ Depuis la 0.7.1, `storage/audit.log` indique la date, l’action, le mode et les
 
 Dans **Réglages → Agents**, limitez chaque connexion à un niveau d’accès. Le niveau global reste le maximum. Le renouvellement des jetons conserve le plafond individuel. Une nouvelle autorisation après déconnexion crée une nouvelle connexion qui hérite du niveau global. Les abonnements aux événements restent liés au client OAuth. Le mode local stdio utilise le niveau global et charge les réglages au démarrage. Redémarrez-le après modification.
 
-Dans **Accès**, vous pouvez limiter les envois directs aux adresses ou domaines indiqués. `@example.org` autorise ce domaine exact, sans les sous-domaines. Une liste vide autorise toutes les adresses. Un seul destinataire hors liste, même en copie cachée, impose un brouillon. Une autre option impose un brouillon à `forward_message`. Ces règles couvrent les outils MCP. Elles ne détectent pas un texte recopié manuellement et ne contrôlent pas l’envoi depuis votre logiciel de messagerie.
+Dans **Règles d’envoi**, vous pouvez limiter les envois directs aux adresses ou domaines indiqués. `@example.org` autorise ce domaine exact, sans les sous-domaines. Une liste restreinte vide est refusée. Pour retirer la restriction, choisissez **Tous les destinataires**. Un seul destinataire hors liste, même en copie cachée, impose un brouillon. Une autre option impose un brouillon à `forward_message`. Ces règles couvrent les outils MCP. Elles ne détectent pas un texte recopié manuellement et ne contrôlent pas l’envoi depuis votre logiciel de messagerie.
 
 **Accord préalable facultatif** pour les niveaux `send` et `delete`, avec SQLite et une page de réglages accessible.
 
 1. Demandez à l’agent d’utiliser une nouvelle `idempotency_key`. Un résultat `mode=not_sent` avec `approval=pending` indique une demande en attente. Aucun message ne part.
-2. Ouvrez `/settings#access`. Dans les dix minutes suivant la demande, vérifiez l’agent, les destinataires, le texte, la signature, les liens HTML et les fichiers. L’aperçu fournit le nom, la taille, le type et l’empreinte SHA-256 des fichiers. Pour lire leur contenu, vérifiez les originaux séparément.
+2. Ouvrez **À valider** dans `/settings#access`. Dans les dix minutes suivant la demande, vérifiez l’agent, les destinataires, le texte, la signature, les liens HTML et les fichiers. L’aperçu fournit le nom, la taille, le type et l’empreinte SHA-256 des fichiers. Pour lire leur contenu, vérifiez les originaux séparément.
 3. Refusez ou autorisez une seule tentative. L’accord ne déclenche aucun envoi. Après accord, l’agent doit répéter la même opération avec la même clé avant expiration. Tout changement du contenu final exige une nouvelle demande. Un envoi confirmé peut renvoyer son reçu sans nouvel envoi. En cas de doute, vérifiez la boîte. Pour passer en brouillon, utilisez `draft_only=true` et une nouvelle clé.
 
 Le serveur conserve localement un aperçu en clair dans `storage/estafette.sqlite` (20 demandes en attente au maximum, 250 000 octets par aperçu). Il le retire à la décision ou au prochain nettoyage après expiration, par le veilleur, la consultation ou une nouvelle demande. Sans activité, le fichier peut donc conserver un aperçu expiré. Protégez la base et ses sauvegardes. Les empreintes de contrôle persistent environ 24 heures après expiration. Le journal des actions conserve trois fichiers précédents de 1 Mio chacun, en plus du fichier actif.

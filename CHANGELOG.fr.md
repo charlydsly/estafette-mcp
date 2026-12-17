@@ -6,6 +6,34 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.6
+
+- À 200 % de taille de texte, les champs des serveurs restent accessibles et la navigation se replie selon l’espace disponible.
+- Le bouton de visibilité du mot de passe indique la prochaine action. L’assistant améliore le suivi du focus et les champs en erreur sont dépliés.
+- [Guide illustré](docs/interface.fr.md) et contrôles du rendu en français et en anglais.
+
+### 1.0.0-rc.5
+
+- L’éditeur de signature propose texte simple, HTML et aperçus clair et sombre. Un test séparé, à confirmer, envoie la signature enregistrée à la boîte du propriétaire.
+- Les alertes distinguent l’état du veilleur, les abonnements webhook et la réception à vérifier. Le diagnostic propose un test IMAP en lecture seule et un rapport technique replié.
+- L’écran de connexion distingue une session expirée d’un mauvais mot de passe. Les mises à jour distinguent une source indisponible, une absence d’archive compatible et une version vérifiée.
+
+### 1.0.0-rc.4
+
+- Les réglages s’ouvrent sur **Vue d’ensemble**. La rubrique **À valider** conserve le lien `/settings#access`. Elle affiche les demandes par échéance, les copies cachées, les liens en texte et le temps restant. Après accord, l’agent doit répéter sa tentative avant l’échéance initiale.
+- **Agents et droits** distingue le plafond de la boîte, la limite de chaque connexion et ses droits effectifs. **Règles d’envoi** refuse une liste restreinte vide.
+
+### 1.0.0-rc.3
+
+- L’installation passe à quatre étapes et un récapitulatif modifiable. Le nom, la signature, la langue et le fuseau sont facultatifs. Le niveau Brouillons reste sélectionné par défaut.
+- Le guide distingue le test IMAP, la copie de l’adresse, l’autorisation et la première lecture. Le test manuel du brouillon dépend des droits. En cas d’échec final, les secrets sont à ressaisir.
+
+### 1.0.0-rc.2
+
+- Réglages sur une colonne sur téléphone, droits présentés en liste sur petit écran, contraste et focus renforcés. La navigation suit l’historique et les liens de rubrique. Sans script, l’installation masque les commandes inactives.
+- Le consentement et les agents connectés indiquent les restrictions d’envoi. Accès compte les demandes en attente. L’accord se distingue de l’envoi. Les formulaires avertissent avant de perdre les autres modifications.
+- [Plan de refonte](docs/ux-plan.fr.md) et tests hors ligne. L’installation en quatre étapes et la file de validation distincte sont prévues pour les prochaines candidates.
+
 ### [1.0.0-rc.1](https://github.com/charlydsly/estafette-mcp/pull/30)
 
 Ajoute un [protocole de validation](docs/validation.fr.md) et des commandes pour déposer des messages témoins, relever les événements et repérer les écarts. Le rendu des signatures, sept jours de livraison, l’audit indépendant et les installations chronométrées restent à valider sur le terrain.

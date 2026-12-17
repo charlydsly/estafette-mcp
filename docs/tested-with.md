@@ -12,6 +12,26 @@ This table is filled in from real installations, one row per combination of host
 | O2Switch | Shared, cPanel, zip archive | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Everything works except alerts, which Claude does not handle yet | maintainer, Dec. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Everything works, alerts included | maintainer, Dec. 2026 |
 
+## 1.0.0-rc.6
+
+PHP pages with sample data in English and French. Chromium with and without JavaScript, 200% text at 320, 768 and 1280 px. Firefox ESR layout checks with JavaScript at 320, 390, 768, 844 and 1280 px. Across 19 states at 390 and 1280 px per language, axe-core 4.10.3 reported no violations of enabled rules. Automated checks cannot establish compliance. [Pending field sessions](ux-plan.md#rc6-sessions).
+
+## 1.0.0-rc.5
+
+Unit tests on PHP 8.2 and 8.3, full PHP 8.4 suite with disposable GreenMail including an HTTP test of the IMAP probe. Signature test with a simulated transport. Chromium checks both languages at nine widths. Real mail rendering and assistant receipt remain to be verified.
+
+## 1.0.0-rc.4
+
+Local unit tests on PHP 8.2 and 8.3, PHP 8.4 with disposable GreenMail and Chromium. Checks cover empty lists, Bcc, inert links, expiry and navigation at nine widths. Physical phone tests are pending.
+
+## 1.0.0-rc.3
+
+Local tests on PHP 8.2 and 8.3 (unit), PHP 8.4 (with disposable GreenMail) and Chromium (nine widths, both languages, with and without JavaScript). The browser simulates intermediate responses. A live assistant connection remains to be verified.
+
+## 1.0.0-rc.2
+
+Local PHP 8.4 with disposable GreenMail and Chromium 156. The [browser checks](ui.md) use synthetic data. Real devices, screen readers and field validation are still pending.
+
 ## 1.0.0-rc.1 · validation in progress
 
 Local checks passed on PHP 8.4 with GreenMail, a fresh ZIP and an upgrade and restore from 0.9.0-alpha. The ZIP also ran in an isolated Apache test container. OAuth discovery responded and MCP rejected an unauthenticated request. Hosted checks remain open.
