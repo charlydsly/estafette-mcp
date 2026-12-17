@@ -1,0 +1,29 @@
+# RC7 · Pre-release review brief
+
+[Français](review.fr.md) · [Release criteria](../ROADMAP.md) · [Measurements](tested-with.md) · [Protocol](validation.md)
+
+This internal review covers candidate changes and prepares independent review. Stable approval remains open. Use fictional messages on an isolated installation.
+
+## Review checklist
+
+| Decision | Safeguards and evidence to inspect | Follow-up |
+|---|---|---|
+| Who can act? | The application limits tools by mailbox and connection. RemoteAccessTest covers two connections and token renewal. | Repeat with ChatGPT and Claude. Check revocation from another device and account recovery. |
+| Which message can leave? | DeliveryPolicy and OAuth storage bind approval to a connection, key and content digest. DeliveryControlsTest checks that downgrading and restoring permissions cannot revive an approval. | Compare recipients, Bcc, signature and files with the received email. Check expiration, denial and fallback to drafts. |
+| How should incoming text be handled? | Assistant instructions include headers, links and attachments. MailHelpersTest checks marker separation in text. | Assistants may misinterpret instructions. Keep permissions minimal, verify recipients and require approval for sensitive mail. |
+| What leaves the host? | HttpsWebhookClient checks the public destination and certificate. Review subscriptions, Claude alerts, log rotation and diagnostic data. | Check what each service receives, backup permissions and hosting log privacy. |
+| Can users roll back? | Updater checks the digest, declared extracted size (250 MB total), web entry point and backup entries. UpdateTest covers legacy manifests and interrupted downloads. | Check the signed archive, network update, low disk space and Docker volume restoration. Keep independent copies of configuration and data. |
+
+## Limits and recovery
+
+Rollback replaces code. It cannot restore email or a database. Recovery runs automatically when the probe returns a server error or throws an exception. An unavailable probe may return an unknown result. After every update, reopen settings and confirm the assistant can read a message. After an abrupt interruption, preserve the update folder and backups before intervening. A top-level inventory cannot guarantee the integrity of every file.
+
+For large mailboxes, repeat the [roadmap measurements](../ROADMAP.md) on real servers. Local tests include dense and sparse searches, large files, encodings and generated MIME exchanges. Measure available memory on shared hosting too.
+
+## Independent report to complete
+
+| Commit and SHA-256 | Date and scope | Residual risk | Fix and retest | Decision |
+|---|---|---|---|---|
+| Pending | External review pending | To assess | Pending | Open |
+
+Include installation, sessions, OAuth, storage, outbound traffic, dependencies, signatures and release process. Use [private reporting](../SECURITY.md#english) for sensitive details. Publish only anonymized conclusions.

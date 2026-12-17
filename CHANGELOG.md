@@ -6,6 +6,12 @@
 
 These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
 
+### 1.0.0-rc.7
+
+- Rollback checks expected backup entries before moving code. If the health check fails, automatic recovery preserves the previous backup.
+- Updates cap declared uncompressed size at 250 MB, check the web entry point and clean temporary downloads.
+- Stronger instructions for assistants handling email and attachments. [First reply walkthrough](docs/first-steps.md) and WebKitGTK layout checks.
+
 ### 1.0.0-rc.6
 
 - At 200% text size, server fields remain accessible and navigation collapses to fit the available space.

@@ -14,7 +14,7 @@ body:
     attributes:
       label: Estafette version
       description: Exact version and source (ZIP, Docker or Git revision).
-      placeholder: 1.0.0-rc.6
+      placeholder: 1.0.0-rc.7
     validations:
       required: true
   - type: input

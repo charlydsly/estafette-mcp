@@ -2,6 +2,8 @@
 
 [Français](mailboxes.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
+**Can I keep my address?** Yes, if your provider allows apps to read and send mail with the credentials described below. Start by finding your provider on this page.
+
 Check that your plan permits IMAP and SMTP password authentication. Enable both protocols and use an app password if needed. Test the servers suggested at `/setup`.
 
 Entries marked **to test** come from the providers' help pages but have not been confirmed with Estafette yet. If you try one, [send a report](beta.md): it will move to the [“Tested with”](tested-with.md) table.

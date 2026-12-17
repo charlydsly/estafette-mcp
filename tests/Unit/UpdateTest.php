@@ -220,6 +220,94 @@ final class UpdateTest extends TestCase
         $this->assertOldVersion();
     }
 
+    public function testInterruptedDownloadDoesNotReplaceCodeOrLeavePartialZip(): void
+    {
+        $updater = new Updater($this->root, $this->root . '/storage', '0.6.0-alpha',
+            static function ($url, $file): void {
+                file_put_contents($file, 'partial download');
+                throw new UpdateException('download');
+            });
+        $this->expectUpdateError('download', fn () => $updater->install($this->newRelease()));
+        self::assertSame([], glob($updater->workDir() . '/*.zip'));
+        $this->assertOldVersion();
+    }
+
+    public function testFailedHealthProbeRestoresCodeAndKeepsEarlierBackup(): void
+    {
+        $updater = $this->updater();
+        $updater->install($this->newRelease());
+        $release = ['version' => '0.8.0-alpha'] + $this->newRelease([
+            'estafette/src/Application.php' => "<?php const VERSION = '0.8.0-alpha';",
+            'estafette/vendor/autoload.php' => '<?php // candidate',
+            'estafette/public/index.php' => '<?php // candidate',
+        ]);
+        $second = new Updater($this->root, $this->root . '/storage', '0.7.0-alpha',
+            fn ($url, $file) => copy($this->dir . '/release.zip', $file),
+            null, static fn () => throw new \RuntimeException('Probe failed'));
+        $this->expectUpdateError('health', fn () => $second->install($release));
+        self::assertSame('<?php // new', file_get_contents($this->root . '/vendor/autoload.php'));
+        self::assertSame('0.6.0-alpha', $second->backupVersion());
+        $second->restore();
+        $this->assertOldVersion();
+    }
+
+    public function testHealthFailureCannotRestoreTheSameBackupTwice(): void
+    {
+        $updater = $this->updater(503);
+        $this->expectUpdateError('health', fn () => $updater->install($this->newRelease()));
+        self::assertNull($updater->backupVersion());
+        $this->expectUpdateError('no_backup', fn () => $updater->restore());
+        $this->assertOldVersion();
+    }
+
+    public function testIncompleteBackupLeavesRunningVersionAndBackupAlone(): void
+    {
+        $updater = $this->updater();
+        $updater->install($this->newRelease());
+        $backup = $updater->workDir() . '/backup';
+        rename($backup . '/vendor', $this->dir . '/saved');
+        $this->expectUpdateError('no_backup', fn () => $updater->restore());
+        self::assertFileExists($backup . '/src/Application.php');
+        self::assertSame('<?php // new', file_get_contents($this->root . '/vendor/autoload.php'));
+        rename($this->dir . '/saved', $backup . '/vendor');
+        $updater->restore();
+        $this->assertOldVersion();
+    }
+
+    public function testInvalidManifestStopsRestoreBeforeMovingAnything(): void
+    {
+        $updater = $this->updater();
+        $updater->install($this->newRelease());
+        $backup = $updater->workDir() . '/backup';
+        file_put_contents($backup . '/.entries', '["config.php"]');
+        $this->expectUpdateError('no_backup', fn () => $updater->restore());
+        self::assertFileExists($backup . '/vendor/autoload.php');
+        self::assertFileExists($this->root . '/added.txt');
+        $this->assertUserFilesKept();
+    }
+
+    public function testLegacyBackupCanStillBeRestored(): void
+    {
+        $updater = $this->updater();
+        $updater->install($this->newRelease());
+        unlink($updater->workDir() . '/backup/.original');
+        $updater->restore();
+        $this->assertOldVersion();
+    }
+
+    public function testIncompleteReleaseIsCleanedUpBeforeAnySwap(): void
+    {
+        $updater = $this->updater();
+        $release = $this->newRelease([
+            'estafette/src/Application.php' => "<?php const VERSION = '0.7.0-alpha';",
+            'estafette/vendor/autoload.php' => '<?php',
+        ]);
+        $this->expectUpdateError('archive', fn () => $updater->install($release));
+        self::assertDirectoryDoesNotExist($updater->workDir() . '/new');
+        self::assertSame([], glob($updater->workDir() . '/*.zip'));
+        $this->assertOldVersion();
+    }
+
     private function expectUpdateError(string $reason, \Closure $run): void
     {
         try {

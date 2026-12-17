@@ -2,9 +2,16 @@
 
 [Français](README.fr.md) · [Home](../README.md) · [Versions and ZIP availability](../CHANGELOG.md)
 
-The hosting archive omits images and the local channel. [View the illustrated guide on GitHub](https://github.com/charlydsly/estafette-mcp/tree/main/docs).
+## What would you like to do?
 
-[Explore six key screens](interface.md)
+| My goal | Start here |
+|---|---|
+| See what I can delegate | [Draft my first reply](first-steps.md) · [Take a visual tour](interface.md) |
+| Control what gets sent | [Permissions, recipients and approval](interface.md#4--limit-sending) |
+| Hear about new mail | [Set up alerts](events.md) · [Use Claude](claude.md) |
+| Check an installation before handing it over | [RC7 review](review.md) · [Field tests](validation.md) |
+
+The hosting archive omits images and the local channel. [View the illustrated guide on GitHub](https://github.com/charlydsly/estafette-mcp/tree/main/docs).
 
 ## Get started
 

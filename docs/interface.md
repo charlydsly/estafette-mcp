@@ -2,6 +2,8 @@
 
 [Français](interface.fr.md) · [Documentation](README.md) · [Installation](install.md)
 
+Start by choosing your assistant’s permissions. Then review requests, customize your signature and check alerts, even on your phone. [Try a practice email](first-steps.md).
+
 These RC6 screenshots use a sample mailbox. The sending settings show a mailbox that allows sending under specific conditions. New installations start in Drafts mode.
 
 ## 1 · Choose access

@@ -61,3 +61,7 @@ Use `#overview`, `#access`, `#agents` and `#rules` for these views. Without Java
 ## Checking RC6
 
 From the repository root with PHP, Composer dependencies, Python Playwright and Chromium, run `python3 tests/Browser/check.py` to check navigation, keyboard controls and enlarged text. Run `python3 tests/Browser/screenshots.py` to refresh the 12 guide images. Pass an output directory to write all 24 states there in both languages and at both widths. Data and mailbox verification responses are simulated.
+
+## WebKitGTK checks
+
+On Linux with GTK 3, PyGObject, WebKit2 4.1 and Xvfb, run `xvfb-run -a python3 tests/Browser/webkit.py` from the root after installing Composer dependencies. Check four widths and mobile headings in both languages. Safari and screen reader sessions remain separate.

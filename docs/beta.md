@@ -2,6 +2,8 @@
 
 [Version française](beta.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
+Help us check that newcomers can read an email and save a draft unaided. Try the [walkthrough](first-steps.md) with a test mailbox and note where you hesitated.
+
 See [earlier field tests](tested-with.md). The RC still needs independent validation.
 
 If your email address is hosted by a web host or on your own server, and you use an AI agent, your test is valuable. Half an hour is enough, and you don't need to know how to code.

@@ -2,6 +2,8 @@
 
 [English](interface.md) · [Documentation](README.fr.md) · [Installation](install.fr.md)
 
+Commencez par choisir les droits de votre assistant. Vous pourrez ensuite suivre ses demandes, personnaliser votre signature et contrôler les alertes, y compris depuis votre téléphone. [Essayer avec un message](first-steps.fr.md).
+
 Ces captures de la RC6 utilisent une boîte fictive. Les réglages d’envoi illustrent une boîte qui autorise l’envoi sous conditions. Une installation neuve commence en mode Brouillons.
 
 ## 1 · Choisir les droits

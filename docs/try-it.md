@@ -2,7 +2,7 @@
 
 [Version française](try-it.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Estafette can **read** an IMAP mailbox (folders, list, search, read, conversations), **sort** it (mark, move, create folders, Trash) and **write** (new email, reply, forward, draft), with your HTML signature added automatically. By default nothing is sent: the agent prepares drafts, which you send from your mail app. Reading does not mark a message as read, and nothing is ever deleted permanently.
+Try Estafette on your computer with a test mailbox. Your first goal is to find an email and see a reply appear in [your drafts](first-steps.md). By default the assistant can sort and draft. You send the reply yourself.
 
 This page runs the MCP server locally (stdio): it plugs into Claude Code, Claude Desktop or an IDE. To connect ChatGPT or claude.ai, install Estafette on a server: see [Remote access](remote.md).
 
@@ -16,7 +16,7 @@ On a Mac: `brew install php composer`. On shared hosting with SSH access, PHP an
 
 ## 1. Install
 
-These commands install `main`. To test 1.0.0-rc.6, switch to the corresponding revision before running Composer. The hosting ZIP includes dependencies and predates these changes.
+These commands install `main`. To test 1.0.0-rc.7, switch to the corresponding revision before running Composer. The hosting ZIP includes dependencies and predates these changes.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git

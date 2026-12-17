@@ -2,7 +2,7 @@
 
 [English version](events.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-Estafette peut prévenir votre agent qu'un mail est arrivé, pour qu'il réagisse sans qu'on le lui demande : le résumer, préparer une réponse, le ranger. Estafette signale seulement l'arrivée. La suite, c'est vous et votre agent qui la décidez.
+Un client vous répond et vous souhaitez retrouver un brouillon prêt à relire ? Avec un assistant compatible et une consigne de votre choix, vous pouvez automatiser cette préparation. Estafette signale l’arrivée du message. Votre assistant décide de la suite selon vos instructions et les droits accordés.
 
 Il suit l'extension officielle MCP Events (`io.modelcontextprotocol/events`), avec un seul événement, `mail.received`.
 

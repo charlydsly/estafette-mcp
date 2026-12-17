@@ -9,10 +9,21 @@ use Estafette\Mail\Folders;
 use Estafette\Mail\HtmlToText;
 use Estafette\Mail\MessageParser;
 use Estafette\Mail\Text;
+use Estafette\Tools\MailTool;
 use PHPUnit\Framework\TestCase;
 
 final class MailHelpersTest extends TestCase
 {
+    public function testEmbeddedMarkersStayInsideOneUntrustedBlock(): void
+    {
+        $wrap = new \ReflectionMethod(MailTool::class, 'untrusted');
+        $marker = MailTool::UNTRUSTED_END;
+        $text = $wrap->invoke(null, substr_replace($marker, $marker, 6, 0) . ' Résumé ' . MailTool::UNTRUSTED_START);
+        self::assertSame(1, substr_count($text, MailTool::UNTRUSTED_START));
+        self::assertSame(1, substr_count($text, $marker));
+        self::assertStringContainsString('Résumé', $text);
+    }
+
     public function testMailboxNameRoundTrip(): void
     {
         self::assertSame('Envoyés', MailboxName::decode('Envoy&AOk-s'));

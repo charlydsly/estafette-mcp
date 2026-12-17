@@ -57,3 +57,7 @@ Les liens `#overview`, `#access`, `#agents` et `#rules` ouvrent ces vues. Sans J
 ## Vérifier la RC6
 
 Depuis la racine avec PHP, les dépendances Composer, Playwright pour Python et Chromium, lancer `python3 tests/Browser/check.py` pour contrôler les parcours, le clavier et le texte agrandi. Puis lancer `python3 tests/Browser/screenshots.py` pour renouveler les 12 images du guide. Avec un répertoire de sortie en argument, le script y enregistre les 24 états dans les deux langues et aux deux largeurs. Les données et la réponse de vérification de la boîte sont simulées.
+
+## Contrôle WebKitGTK
+
+Sur Linux avec GTK 3, PyGObject, WebKit2 4.1 et Xvfb, lancer `xvfb-run -a python3 tests/Browser/webkit.py` depuis la racine après installation des dépendances Composer. Vérifier les quatre largeurs et les titres mobiles dans les deux langues. Les essais Safari et lecteurs d’écran restent distincts.

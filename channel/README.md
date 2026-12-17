@@ -2,6 +2,8 @@
 
 [Français](README.fr.md) · [Full guide](../docs/claude.md) · [Documentation](../docs/README.md)
 
+Use this guide to notify Claude Code of new mail on your computer. For an option that works with your computer off, see [Claude routines](../docs/claude.md).
+
 This one-way [channel](https://code.claude.com/docs/en/channels-reference) polls `events/poll` via OAuth and reports `mail.received` in an open session. Set up the [watcher](../docs/events.md) first. Reading messages requires a separate MCP connection.
 
 Use Node.js 20+ from the repository root on your computer. The hosting ZIP excludes this component. Replace the URL. Only load a development channel whose code you trust.
