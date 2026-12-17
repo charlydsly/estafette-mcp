@@ -4,6 +4,8 @@
 
 The hosting archive omits images and the local channel. [View the illustrated guide on GitHub](https://github.com/charlydsly/estafette-mcp/tree/main/docs).
 
+[Explore six key screens](interface.md)
+
 ## Get started
 
 1. [Check mailbox compatibility](mailboxes.md) · [Choose hosting](free-hosting.md)

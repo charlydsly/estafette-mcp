@@ -28,7 +28,7 @@ Les pages intègrent les styles et le script. Respecter la politique de sécurit
 
 ## Visuels de la documentation
 
-Conserver le fond clair à enveloppes discrètes, les cartes blanches avec ombre douce, les titres noirs et les repères verts de la [bannière](images/banner.fr.png). Vérifier [les flux](images/flow.fr.svg) et [l’envoi](images/delivery.fr.svg) dans les deux langues à largeur réduite. Les captures attendront la refonte.
+Conserver le fond clair à enveloppes discrètes, les cartes blanches avec ombre douce, les titres noirs et les repères verts de la [bannière](images/banner.fr.png). Vérifier [les flux](images/flow.fr.svg) et [l’envoi](images/delivery.fr.svg) dans les deux langues à largeur réduite. [Découvrir les six écrans clés](interface.fr.md).
 
 ## Tests de régression de la RC2
 
@@ -53,3 +53,7 @@ Les liens `#overview`, `#access`, `#agents` et `#rules` ouvrent ces vues. Sans J
 - L’éditeur de signature propose texte simple, HTML et aperçus clair et sombre. Un test séparé, à confirmer, envoie la signature enregistrée à la boîte du propriétaire.
 - Les alertes distinguent l’état du veilleur, les abonnements webhook et la réception à vérifier. Le diagnostic propose un test IMAP en lecture seule et un rapport technique replié.
 - L’écran de connexion distingue une session expirée d’un mauvais mot de passe. Les mises à jour distinguent une source indisponible, une absence d’archive compatible et une version vérifiée.
+
+## Vérifier la RC6
+
+Depuis la racine avec PHP, les dépendances Composer, Playwright pour Python et Chromium, lancer `python3 tests/Browser/check.py` pour contrôler les parcours, le clavier et le texte agrandi. Puis lancer `python3 tests/Browser/screenshots.py` pour renouveler les 12 images du guide. Avec un répertoire de sortie en argument, le script y enregistre les 24 états dans les deux langues et aux deux largeurs. Les données et la réponse de vérification de la boîte sont simulées.

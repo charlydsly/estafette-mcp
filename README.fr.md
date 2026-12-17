@@ -6,7 +6,13 @@
 
 Estafette relie **une boîte IMAP/SMTP** à vos assistants. Vous l’installez sur votre hébergement et vous continuez à utiliser votre messagerie habituelle. Par défaut, l’agent prépare des brouillons que vous relisez et envoyez vous-même.
 
-> **Quelle version allez-vous installer ?** Cette révision est en **1.0.0-rc.5**. Le [dernier ZIP publié](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) est la **0.7.0-alpha**. Il précède les correctifs de la 0.7.1 et les contrôles décrits ci-dessous. Pour essayer la RC, utilisez les [sources](docs/try-it.fr.md) ou [Docker](docs/install.fr.md#sur-un-vps). La validation en conditions réelles reste en cours.
+> **Quelle version allez-vous installer ?** Cette révision est en **1.0.0-rc.6**. Le [dernier ZIP publié](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) est la **0.7.0-alpha**. Il précède les correctifs de la 0.7.1 et les contrôles décrits ci-dessous. Pour essayer la RC, utilisez les [sources](docs/try-it.fr.md) ou [Docker](docs/install.fr.md#sur-un-vps). La validation en conditions réelles reste en cours.
+
+## Estafette en images
+
+![Vue d’ensemble avec une demande en attente](docs/images/overview.fr.png)
+
+[Découvrir les six écrans clés](docs/interface.fr.md)
 
 ## Un premier essai
 

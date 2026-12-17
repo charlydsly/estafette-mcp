@@ -6,7 +6,7 @@
 
 Keep one mailbox connected to several assistants. A first visit should get the owner to a successful read and a draft. Returning owners need to know whether the installation works, which agents can act and what needs attention. When something fails, give one useful next step. Avoid activity charts, a second inbox and mandatory background services.
 
-The exploration used six simulated views, including first use and consent. These last two belong in context, outside the settings menu. The prototype is separate from the product. The following findings describe [RC1](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). RC2 addresses immediate layout, consent, decision and navigation issues. RC3 implements four setup steps and the connection guide. First reads and drafts still need user testing. RC4 adds the overview, review queue, limits and rules. Field validation is pending. RC5 covers signatures, alerts, diagnostics, recovery and updates. RC6 remains a proposal.
+The exploration used six simulated views, including first use and consent. These last two belong in context, outside the settings menu. The prototype is separate from the product. The following findings describe [RC1](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). RC2 addresses immediate layout, consent, decision and navigation issues. RC3 implements four setup steps and the connection guide. First reads and drafts still need user testing. RC4 adds the overview, review queue, limits and rules. Field validation is pending. RC5 covers signatures, alerts, diagnostics, recovery and updates. RC6 improves layout and keyboard navigation. Field sessions remain open.
 
 ## Baseline and acceptance checks
 
@@ -61,4 +61,16 @@ Summarize storage, SQLite, ZIP and watcher issues before expandable JSON. RC5 ex
 
 Keep subtle envelope margins, white cards, soft shadows, black headings and line icons. Proposed palette uses #F7F8F7 for the page, #181919 for text, #565D5A for secondary text, #171918 for primary actions and #09623E on #E6F6ED for verified success. Pair amber and red states with words and icons. RC1 grey #858585 on white was about 3.69:1. Aim for 4.5:1 for small text and 44 px touch targets. Verify focus, 200% zoom, reading order, announced errors, reduced motion and keyboard controls. Keep server-rendered PHP and progressive enhancement.
 
-Recruit five nontechnical participants across shared hosting and VPS. Time first read and draft separately, tracking help and DNS delays. Validate the existing under-15-minute target. Have participants locate a pending request on a phone, spot Bcc, deny one message and approve another. Ask whether anything was sent. Revise any confusing outcome. Diagnose a stopped watcher, missing subscription and unavailable release source. Repeat in both languages with long text and file names. Capture documentation screenshots only after stabilization. The [stable release criteria](validation.md) remain open.
+Recruit five nontechnical participants across shared hosting and VPS. Time first read and draft separately, tracking help and DNS delays. Validate the existing under-15-minute target. Have participants locate a pending request on a phone, spot Bcc, deny one message and approve another. Ask whether anything was sent. Revise any confusing outcome. Diagnose a stopped watcher, missing subscription and unavailable release source. Repeat in both languages with long text and file names. [Explore six key screens](interface.md). The [stable release criteria](validation.md) remain open.
+
+## RC6 sessions
+
+No sessions completed. Split five participants across shared hosting and VPS. Use a test mailbox and time from the start of installation, recording DNS delays separately. Record the participant’s answer about sending and the outcome after fixes without personal data. Include physical phones, Safari with VoiceOver and Firefox with NVDA. Verify reading order, error announcements, reduced motion and 200% browser zoom.
+
+| ID | Host, language, device | Read / draft (min) | Help / DNS | Bcc and sending understood | Incident / retest |
+| --- | --- | --- | --- | --- | --- |
+| P1 | — | — | — | — | — |
+| P2 | — | — | — | — | — |
+| P3 | — | — | — | — | — |
+| P4 | — | — | — | — | — |
+| P5 | — | — | — | — | — |

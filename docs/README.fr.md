@@ -4,6 +4,8 @@
 
 Les images et le channel local sont exclus de l’archive pour mutualisé. [Consulter le guide illustré sur GitHub](https://github.com/charlydsly/estafette-mcp/blob/main/docs/README.fr.md).
 
+[Découvrir les six écrans clés](interface.fr.md)
+
 ## Démarrer
 
 1. [Vérifier la compatibilité de la boîte](mailboxes.fr.md) · [Choisir un hébergement](free-hosting.fr.md)

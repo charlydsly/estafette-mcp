@@ -124,11 +124,12 @@
     var input = document.getElementById(b.getAttribute('data-toggle-password'));
     var label = $('span', b); var show = label.textContent;
     b.hidden = false;
+    b.setAttribute('aria-controls', input.id);
     b.addEventListener('click', function () {
       var on = input.type === 'password';
       input.type = on ? 'text' : 'password';
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      label.textContent = on ? (words.hide || show) : show;
+      label.textContent = on ? document.body.dataset.hidePassword : show;
     });
   });
 
@@ -412,7 +413,14 @@
         if (res.step && res.step !== step) { show(res.step, false); }
         var first = null;
         Object.keys(res.errors || {}).forEach(function (name) { setError(name, res.errors[name]); first = first || form.elements[name]; });
-        if (first && first.focus) { (first.length && !first.focus ? first[0] : first).focus(); }
+        if (first) {
+          var field = first.focus ? first : first[0];
+          if (field) {
+            var details = field.closest('details');
+            if (details) { details.open = true; }
+            field.focus();
+          }
+        }
       })
       .catch(function () { button.disabled = false; status.textContent = words.network; });
   }

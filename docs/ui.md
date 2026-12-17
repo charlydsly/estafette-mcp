@@ -32,7 +32,7 @@ Status is never shown by colour alone: every alert, check and ability carries an
 
 ## Documentation visuals
 
-Follow the [banner](images/banner.png) with faint envelopes on a light background, softly shaded white cards, black headings and green markers. Review [data flow](images/flow.svg) and [delivery](images/delivery.svg) at small widths in both languages. Capture screenshots after the redesign.
+Follow the [banner](images/banner.png) with faint envelopes on a light background, softly shaded white cards, black headings and green markers. Review [data flow](images/flow.svg) and [delivery](images/delivery.svg) at small widths in both languages. [Explore six key screens](interface.md).
 
 ## RC2 regression checks
 
@@ -57,3 +57,7 @@ Use `#overview`, `#access`, `#agents` and `#rules` for these views. Without Java
 - Signatures have plain text editing, HTML import and light and dark previews. A separately confirmed test sends the saved signature to the owner’s mailbox.
 - Alerts separate watcher health, webhook subscriptions and manual delivery confirmation. Diagnostics offers a read-only IMAP probe and a collapsible technical report.
 - Login distinguishes expired sessions from incorrect passwords. Updates distinguish an unavailable source, no compatible archive and a verified version.
+
+## Checking RC6
+
+From the repository root with PHP, Composer dependencies, Python Playwright and Chromium, run `python3 tests/Browser/check.py` to check navigation, keyboard controls and enlarged text. Run `python3 tests/Browser/screenshots.py` to refresh the 12 guide images. Pass an output directory to write all 24 states there in both languages and at both widths. Data and mailbox verification responses are simulated.

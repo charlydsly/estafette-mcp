@@ -18,7 +18,9 @@ require dirname(__DIR__, 2) . '/vendor/autoload.php';
 if (PHP_SAPI !== 'cli' || !isset($argv[1]) || !is_dir($argv[1])) {
     exit(1);
 }
+$illustrations = ($argv[2] ?? '') === '--illustrations';
 foreach (['fr', 'en'] as $lang) {
+    $fr = $lang === 'fr';
     $dir = $argv[1] . '/' . $lang;
     $path = $dir . '/config.php';
     $storage = $dir . '/storage';
@@ -55,10 +57,14 @@ foreach (['fr', 'en'] as $lang) {
     $store->saveToken('demo', 'access', 'agent', 'resource', 'mail', 'session', 300);
     $store->claimApproval('session', 'test', 'digest', json_encode([
         'from' => 'camille@example.com', 'to' => ['alex@example.org'], 'cc' => [], 'bcc' => ['archive@example.org'],
-        'subject' => 'Meeting', 'text' => str_repeat('Test ', 50),
-        'attachments' => [['name' => str_repeat('a', 100) . '.pdf', 'type' => 'application/pdf', 'bytes' => 12]],
+        'subject' => $fr ? 'Point de jeudi' : 'Thursday meeting',
+        'text' => !$illustrations ? str_repeat('Test ', 50) : ($fr
+            ? "Bonjour Alex,\n\nVoici l’ordre du jour pour jeudi. Le dossier est aussi disponible en ligne.\n\nCamille"
+            : "Hi Alex,\n\nHere is the agenda for Thursday. You can also find the files online.\n\nCamille"),
+        'html' => '<a href="https://example.org/agenda">Agenda</a>',
+        'attachments' => [['name' => $illustrations ? 'Agenda.pdf' : str_repeat('a', 100) . '.pdf', 'type' => 'application/pdf', 'bytes' => 24800]],
     ], JSON_THROW_ON_ERROR));
-    file_put_contents($storage . '/signature.html', '<strong>Camille</strong><br>Atelier Exemple<br>camille@example.com');
+    file_put_contents($storage . '/signature.html', '<strong>Camille</strong><br>' . ($fr ? 'Atelier Exemple' : 'Example Studio') . '<br>camille@example.com');
     $save('settings', $page->handle($request('/settings', $cookie)));
     $save('expired', $page->handle(new Request('POST', '/settings', [], [], ['action' => 'sending'])));
     $events = $app->eventStore();

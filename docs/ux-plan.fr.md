@@ -2,7 +2,7 @@
 
 Base étudiée — [1.0.0-rc.1, commit 1e90d27](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). [English](ux-plan.md) · [Jalons RC2 à stable](../ROADMAP.fr.md#plan-de-refonte-ux-et-interface)
 
-> Les mesures et anomalies ci-dessous décrivent la RC1. La RC2 corrige les blocages mobiles, le consentement, le retour après décision et la navigation. La RC3 implémente les quatre étapes et le guide de connexion. La RC4 ajoute la vue d’ensemble, les demandes, les limites et les règles. Les parcours restent à vérifier avec des utilisateurs. La RC5 couvre les signatures, les alertes, le diagnostic, la récupération et les mises à jour. La RC6 reste à développer. La maquette exploratoire en français reste hors du produit.
+> Les mesures et anomalies ci-dessous décrivent la RC1. La RC2 corrige les blocages mobiles, le consentement, le retour après décision et la navigation. La RC3 implémente les quatre étapes et le guide de connexion. La RC4 ajoute la vue d’ensemble, les demandes, les limites et les règles. Les parcours restent à vérifier avec des utilisateurs. La RC5 couvre les signatures, les alertes, le diagnostic, la récupération et les mises à jour. La RC6 corrige le rendu et la navigation au clavier. Les essais terrain restent ouverts. La maquette exploratoire en français reste hors du produit.
 
 ## Décision proposée
 
@@ -94,4 +94,16 @@ Base proposée — texte #181919, secondaire #565D5A, fond #F7F8F7, action #1719
 3. **Usage quotidien** — vue d’ensemble, demandes, règles et limites. Faire retrouver une demande sur téléphone, repérer une Cci, refuser puis valider un autre message. Demander « Le message est-il parti ? ». Toute confusion sur ce point impose une révision.
 4. **Autonomie** — diagnostic guidé, alertes et récupération. Faire identifier un veilleur arrêté, une absence d’abonnement et une mise à jour indisponible. Vérifier les réponses FR/EN, les textes longs, les noms de fichier inhabituels, sans données personnelles.
 
-Conserver le rendu PHP et l’amélioration progressive. Centrer les modifications sur les composants partagés, les libellés et les états serveur connus. La maquette est une aide à la décision en français, séparée du produit. Les captures de documentation restent à produire après stabilisation.
+Conserver le rendu PHP et l’amélioration progressive. Centrer les modifications sur les composants partagés, les libellés et les états serveur connus. La maquette est une aide à la décision en français, séparée du produit. [Découvrir les six écrans clés](interface.fr.md).
+
+## Sessions RC6
+
+Aucune session réalisée. Répartir les cinq personnes entre mutualisé et VPS. Utiliser une boîte de test, chronométrer depuis le début de l’installation et consigner les délais DNS séparément. Noter la réponse exacte sur l’envoi et le résultat après correction sans conserver de données personnelles. Tester aussi sur téléphones physiques, dans Safari avec VoiceOver et dans Firefox avec NVDA. Vérifier l’ordre de lecture, l’annonce des erreurs, la réduction des animations et le zoom navigateur à 200 %.
+
+| ID | Hébergement, langue, appareil | Lecture / brouillon (min) | Aide / DNS | Cci et envoi compris | Incident / nouvel essai |
+| --- | --- | --- | --- | --- | --- |
+| P1 | — | — | — | — | — |
+| P2 | — | — | — | — | — |
+| P3 | — | — | — | — | — |
+| P4 | — | — | — | — | — |
+| P5 | — | — | — | — | — |

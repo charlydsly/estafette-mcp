@@ -6,6 +6,12 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.6
+
+- À 200 % de taille de texte, les champs des serveurs restent accessibles et la navigation se replie selon l’espace disponible.
+- Le bouton de visibilité du mot de passe indique la prochaine action. L’assistant améliore le suivi du focus et les champs en erreur sont dépliés.
+- [Guide illustré](docs/interface.fr.md) et contrôles du rendu en français et en anglais.
+
 ### 1.0.0-rc.5
 
 - L’éditeur de signature propose texte simple, HTML et aperçus clair et sombre. Un test séparé, à confirmer, envoie la signature enregistrée à la boîte du propriétaire.

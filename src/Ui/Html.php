@@ -65,7 +65,7 @@ final class Html
             . '<title>' . self::e($title) . ' · Estafette</title>'
             . '<style>' . $css . '</style>'
             . '<script nonce="' . $nonce . '">document.documentElement.classList.replace("es-nojs","es-js")</script>'
-            . '</head><body class="es-page es-page--setup es-page--' . self::e($kind) . '">'
+            . '</head><body class="es-page es-page--setup es-page--' . self::e($kind) . '" data-hide-password="' . self::e($lang->t('ui.hide')) . '">'
             . '<a class="es-skip" href="#main">' . self::e($lang->t('ui.skip')) . '</a>'
             . '<header class="es-header"><span class="es-brand">' . self::icon('mail') . 'Estafette</span>' . $menu . '</header>'
             . '<main class="es-main" id="main" tabindex="-1">' . $body . '</main>'

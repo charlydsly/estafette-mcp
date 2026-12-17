@@ -394,9 +394,10 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 /* Welcome: the button stays centred under the sentences (the step rules above must not move it). */
 .es-page--setup .es-step--welcome .es-step__nav{justify-content:center;margin-top:2rem}
 .es-page--setup .es-step--welcome .es-step__nav .es-button--primary{margin:0}
-/* Steps 1 to 5: one wide panel, the menu of steps on the left, the step on the right.
+/* Setup and review: one wide panel, the menu of steps on the left, the step on the right.
    The welcome card keeps its own narrow width. Only with the script (otherwise one long form). */
-.es-page--setup .es-main{max-width:62rem}
+/* The main panel has 1rem gutters. Use available text space, including at enlarged font sizes. */
+.es-page--setup .es-main{max-width:62rem;container:es-main / inline-size}
 .es-page--setup .es-step--welcome{max-width:33rem;width:100%;margin:0 auto}
 .es-js .es-setup.is-welcome .es-form{display:none}
 .es-js .es-page--setup .es-form{display:grid;grid-template-columns:16rem minmax(0,1fr);background:#fff;border-radius:var(--es-radius-card);overflow:hidden;
@@ -411,7 +412,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-page--setup .es-progress__step{position:relative;display:block;border:0;padding:0;font-size:.9rem;color:var(--es-muted)}
 .es-progress__link{display:flex;align-items:center;gap:.75rem;width:100%;padding:0;border:0;border-radius:12px;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer}
 .es-progress__link:disabled{cursor:default}
-@media (min-width:761px){
+@container es-main (width > 50rem){
 /* Each row draws half of each adjoining connector, even when a label wraps. */
 .es-page--setup .es-progress__step{flex:none}
 .es-page--setup .es-progress__step:not(:first-child)::before,
@@ -443,7 +444,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-js .es-page--setup .es-form .es-step__head .es-step__title{margin:.1rem 0 .35rem;font-size:1.5rem;text-wrap:pretty}
 .es-js .es-page--setup .es-form .es-step__head .es-step__intro{margin:0;max-width:34rem;text-wrap:pretty}
 /* Narrow screens: the menu becomes a row of numbered discs above the step. */
-@media (max-width:760px){
+@container es-main (max-width:50rem){
 .es-js .es-page--setup .es-form{grid-template-columns:minmax(0,1fr)}
 .es-js .es-page--setup .es-sidebar,.es-js .es-page--setup .es-sidebar[hidden]{grid-row:auto;border-right:0;border-bottom:1px solid #ebebeb;padding:1rem 1.25rem}
 .es-js .es-page--setup .es-form>.es-step{grid-column:1;padding:2rem 1.5rem}
@@ -493,7 +494,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-page--setup .es-servers__grid .es-field{margin:0}
 .es-page--setup .es-servers__grid .es-field__label{font-size:.8rem;font-weight:500;margin-bottom:.3rem;color:#4a4a4a}
 .es-page--setup .es-servers__grid .es-input{padding:.6rem .8rem;font-size:.9rem;border-radius:11px}
-@media (min-width:761px){.es-servers__grid{grid-template-columns:minmax(0,1.4fr) 6.5rem minmax(0,1fr)}.es-servers__grid>[data-field=encryption]{grid-column:auto}.es-servers__grid>[data-field=username]{grid-column:1/-1}}
+@container es-main (width > 50rem){.es-servers__grid{grid-template-columns:minmax(0,1.4fr) 6.5rem minmax(0,1fr)}.es-servers__grid>[data-field=encryption]{grid-column:auto}.es-servers__grid>[data-field=username]{grid-column:1/-1}}
 .es-js .es-page--setup .es-form .es-step__head{row-gap:0}
 /* Chevron turns back as soon as a folding section starts closing. */
 .es-page--setup .es-details.is-closing>summary::after{transform:rotate(45deg);margin-top:-6px}
@@ -520,12 +521,12 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 /* Access level: one track with four stops (each level includes the previous ones), the chosen
    level's description, and the permissions ticked up to that level. */
 .es-levels{border:0;margin:0;padding:0}
-.es-levels__track{position:relative;display:grid;grid-template-columns:repeat(4,1fr);margin:1.25rem 0 0}
+.es-levels__track{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:1.25rem 0 0}
 .es-levels__track::before,.es-levels__track::after{content:"";position:absolute;top:10px;left:12.5%;height:3px;border-radius:2px}
 .es-levels__track::before{right:12.5%;background:#e6e6e6}
 .es-levels__track::after{width:0;background:var(--es-text);transition:width .45s var(--es-ease)}
 .es-levels__input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
-.es-levels__stop{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:.55rem;cursor:pointer;text-align:center;padding:0 .25rem}
+.es-levels__stop{min-width:0;position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:.55rem;cursor:pointer;text-align:center;padding:0 .25rem}
 .es-levels__dot{width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px #d9d9d9;transition:box-shadow .3s var(--es-ease),background .3s var(--es-ease),transform .4s var(--es-spring)}
 .es-levels__stop:hover .es-levels__dot{box-shadow:inset 0 0 0 2px #b3b3b3}
 .es-levels__name{font-size:.85rem;color:var(--es-muted);line-height:1.25;transition:color .3s var(--es-ease)}
@@ -567,7 +568,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-levels:has(.es-levels__input[value="delete"]:checked) .es-levels__stop[data-level="4"] .es-levels__dot{background:#fff;box-shadow:inset 0 0 0 6px var(--es-text);transform:scale(1.12)}
 .es-levels:has(.es-levels__input[value="delete"]:checked) .es-levels__stop[data-level="4"] .es-levels__name{color:var(--es-text);font-weight:600}
 .es-levels:has(.es-levels__input[value="delete"]:checked) .es-levels__desc[data-level="4"]{display:block}
-@media (max-width:760px){.es-levels__name{font-size:.75rem}}
+@container es-main (max-width:50rem){.es-levels__name{font-size:.75rem}}
 /* Slider handle over the level track (added by the script). The fill follows the handle frame by frame. */
 .es-levels.is-slider .es-levels__track::after{width:calc(var(--p,0) * 75%)!important;transition:none}
 .es-levels__range{position:absolute;z-index:2;top:-3px;left:calc(12.5% - 15px);width:calc(75% + 30px);height:30px;margin:0;padding:0;background:none;-webkit-appearance:none;appearance:none;cursor:grab;touch-action:none}
@@ -647,11 +648,11 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-sig-paste{display:flex;flex-direction:column;min-width:0}
 .es-page--setup .es-sig-paste .es-field__label--secondary{margin-top:0}
 .es-page--setup .es-sig-paste .es-input--code{flex:1;min-height:0;resize:vertical}
-@media (max-width:560px){.es-sig-row{grid-template-columns:1fr}.es-page--setup .es-sig-row .es-drop{aspect-ratio:auto}}
+@container es-main (max-width:33rem){.es-sig-row{grid-template-columns:1fr}.es-page--setup .es-sig-row .es-drop{aspect-ratio:auto}}
 .es-sig-row{grid-template-rows:9.5rem}
 .es-page--setup .es-sig-row .es-drop{aspect-ratio:auto;height:100%;width:100%}
 .es-page--setup .es-sig-paste .es-input--code{height:100%;resize:none}
-@media (max-width:560px){.es-sig-row{grid-template-rows:auto}.es-page--setup .es-sig-paste .es-input--code{height:9rem}}
+@container es-main (max-width:33rem){.es-sig-row{grid-template-rows:auto}.es-page--setup .es-sig-paste .es-input--code{height:9rem}}
 .es-page--setup .es-sig-row .es-drop{flex-wrap:nowrap;gap:.45rem;padding:.75rem .6rem}
 .es-page--setup .es-sig-row .es-drop__pick{min-height:0;line-height:1.2}
 .es-page--setup .es-sig-row .es-drop>.es-icon{width:20px;height:20px}
@@ -660,7 +661,7 @@ body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em;color:var(--es-tex
 .es-page--setup .es-locale__row .es-field{margin:0}
 .es-page--setup .es-locale__hint{margin:.5rem 0 0}
 .es-page--setup .es-locale{margin-bottom:.5rem}
-@media (max-width:560px){.es-locale__row{grid-template-columns:1fr}}
+@container es-main (max-width:33rem){.es-locale__row{grid-template-columns:1fr}}
 /* "Estafette is installed": the steps' wide panel, every step ticked on the left; on the right the
    address to copy, one card per agent with numbered steps, the optional cron, and "later" at the foot. */
 .es-hero--ok{background:#eaf6ef;color:var(--es-ok)}
@@ -811,7 +812,7 @@ body.es-page:not(.es-page--setup) .es-main{padding-top:4rem}
 .es-done__foot .es-callout--slim{margin:0!important;padding:0;background:none;gap:.6rem}
 .es-done__foot .es-callout__icon{width:26px;height:26px;border-radius:8px}
 .es-done__foot .es-done__later{margin:0!important;padding:0;border:0;white-space:nowrap}
-@media (max-width:760px){.es-page--setup .es-done .es-tabs__panel{columns:1}.es-done__foot{flex-direction:column;align-items:flex-start}}
+@container es-main (max-width:50rem){.es-page--setup .es-done .es-tabs__panel{columns:1}.es-done__foot{flex-direction:column;align-items:flex-start}}
 body.es-page.es-page--setup{padding-bottom:2rem}
 .es-done .es-done__title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .es-js .es-page--setup .es-done-panel>.es-step.es-done{padding-top:2rem}
@@ -956,7 +957,7 @@ body.es-page .es-header{padding:.55rem 1.25rem;flex-wrap:wrap;gap:.3rem}
 .es-page .es-form .es-input,.es-page textarea,.es-page select{font-size:1rem}
 .es-page .es-settings__section{scroll-margin:1rem}
 .es-page .es-settings-panel .es-logout .es-button{min-height:44px}
-@media (max-width:760px){
+@container es-main (max-width:50rem){
   .es-js .es-page--setup .es-settings-panel>.es-sidebar{
     grid-column:1;grid-row:auto;padding:.75rem 1rem;gap:.45rem
   }
@@ -972,13 +973,13 @@ body.es-page .es-header{padding:.55rem 1.25rem;flex-wrap:wrap;gap:.3rem}
   .es-page .es-decision,.es-settings__form:has([name="recipients"]){padding:.9rem}
   .es-page .es-servers__grid,.es-page .es-locale__row{min-width:0}
 }
-@media (max-width:560px){
+@container es-main (max-width:33rem){
   .es-page .es-levels__track{grid-template-columns:minmax(0,1fr);gap:.45rem;margin:1rem 0}
   .es-page .es-levels__track::before,.es-page .es-levels__track::after,.es-page .es-levels__range{display:none}
   .es-page .es-levels__stop{flex-flow:row wrap;text-align:left;min-height:48px;padding:.6rem;gap:.5rem;border-radius:12px;border:1px solid #dfe3e1}
   .es-page .es-levels__input:checked+.es-levels__stop{border-color:var(--lv);background:#f7f9f8}
   .es-page .es-levels__name{font-size:.94rem}
-  .es-page .es-levels__badge{font-size:.75rem;white-space:normal}
+  .es-page .es-levels__badge{max-width:100%;font-size:.75rem;white-space:normal}
   .es-page .es-levels__dot{display:block;width:18px;height:18px;flex-shrink:0;opacity:1}
   .es-page .es-levels__input:checked+.es-levels__stop .es-levels__dot{box-shadow:inset 0 0 0 2px var(--lv),inset 0 0 0 5px white;background:var(--lv)}
   .es-page .es-levels__panel{padding:1rem}
@@ -991,7 +992,7 @@ body.es-page .es-header{padding:.55rem 1.25rem;flex-wrap:wrap;gap:.3rem}
 @media (prefers-reduced-motion:reduce){
   .es-page *,.es-page *::before,.es-page *::after,.es-page::before{transition:none!important;animation:none!important}
 }
-@media (max-width:760px){
+@container es-main (max-width:50rem){
   .es-js .es-page--setup .es-done-panel>.es-step.es-done{grid-row:2;padding:1.5rem 1rem}
   .es-page--setup .es-done__foot .es-done__later,.es-page--setup .es-step .es-callout code{white-space:normal;overflow-wrap:anywhere}
   .es-page .es-callout__body{min-width:0}
@@ -1001,7 +1002,7 @@ body.es-page .es-header{padding:.55rem 1.25rem;flex-wrap:wrap;gap:.3rem}
   .es-page--setup .es-recap__edit .es-button{min-height:44px}
   .es-page .es-perm__label{margin:0;padding:.5rem 0}
 }
-@media (max-width:560px){
+@container es-main (max-width:33rem){
   .es-page--setup .es-guide .es-copy__value,.es-page--setup .es-done .es-cron .es-copy__value,
   .es-page--setup .es-cron .es-copy__value{padding:.75rem;white-space:normal;overflow-wrap:anywhere}
   .es-page--setup :is(.es-guide,.es-cron) .es-copy__button{position:static;transform:none;margin-top:.4rem;min-height:44px}
@@ -1011,7 +1012,7 @@ body.es-page .es-header{padding:.55rem 1.25rem;flex-wrap:wrap;gap:.3rem}
 }
 .es-nojs .es-sig-row{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
 .es-nojs .es-sig-row .es-drop,.es-nojs .es-drop__input{min-width:0;max-width:100%}
-@media (max-width:760px){
+@container es-main (max-width:50rem){
   .es-nojs .es-page--setup .es-step__foot,.es-nojs .es-step--welcome .es-verified{
     margin:1.75rem -1rem -1.5rem;padding:1rem
   }
@@ -1079,7 +1080,7 @@ body.es-page .es-brand{display:inline-flex;align-items:center;gap:.45rem;letter-
 .es-first blockquote{margin:.8rem 0 .2rem;padding:.8rem 1rem;border-radius:12px;background:var(--es-soft);font-size:.92rem}
 .es-first input{accent-color:var(--es-green);width:18px;height:18px;flex-shrink:0}
 .es-consent-note{border-top:1px solid var(--es-border);padding-top:.75rem;margin:.75rem 0 0}
-@media (max-width:760px){
+@container es-main (max-width:50rem){
   .es-rail-note{display:none}
   .es-page--setup .es-next .es-sidebar__intro{display:block;margin:0}
   .es-page--setup .es-next .es-confirmed{margin:0}
@@ -1088,7 +1089,7 @@ body.es-page .es-brand{display:inline-flex;align-items:center;gap:.45rem;letter-
   .es-next .es-effective strong{margin-left:.5rem}
   .es-next .es-check-agent{margin-top:.4rem;min-height:44px}
 }
-@media (max-width:560px){
+@container es-main (max-width:33rem){
   .es-page--setup .es-step.es-start{padding:2rem 1.2rem 0}
   .es-page--setup .es-start .es-verified{margin:1.5rem -1.2rem 0;padding:1rem}
   .es-prep{padding:1rem}
@@ -1133,7 +1134,7 @@ body.es-page .es-brand{display:inline-flex;align-items:center;gap:.45rem;letter-
 .es-scope legend{font-weight:650;padding:0}
 .es-scope label{display:flex;gap:.65rem;align-items:center;min-height:44px;cursor:pointer}
 .es-scope input{accent-color:var(--es-ok);width:1.05rem;height:1.05rem;flex:none;margin:0}
-@media (max-width:760px){
+@container es-main (max-width:50rem){
   .es-page--settings .es-logout{margin:0}
   .es-page--settings .es-priority,.es-overview a{padding:1rem;gap:.65rem}
 }
@@ -1168,13 +1169,13 @@ body.es-page .es-brand{display:inline-flex;align-items:center;gap:.45rem;letter-
 .es-page--settings .es-alert--warning{background:#fff5e3;color:#784307}
 .es-page--settings #update .es-facts>div{display:grid;grid-template-columns:1fr 1fr;gap:.45rem}
 .es-page--settings #update .es-facts dt{width:auto}
-@media (max-width:560px){
+@container es-main (max-width:33rem){
   .es-page--settings #update .es-facts>div{grid-template-columns:1fr;gap:.12rem}
   .es-page--settings #update .es-facts{gap:.9rem}
 }
 
 /* Compact mobile headings. Let longer translations and enlarged text wrap naturally. */
-@media (max-width:760px){
+@container es-main (max-width:50rem){
   .es-page--setup .es-form .es-step .es-step__head,.es-page--setup .es-solo .es-step__head{margin-bottom:1.35rem}
   .es-page--setup .es-form .es-step .es-step__head .es-step__title,.es-page--setup .es-solo .es-step__head .es-step__title{font-size:clamp(1.125rem,5.25vw,1.375rem);line-height:1.25;text-wrap:balance}
   .es-js .es-page--setup .es-form .es-step__head{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:.75rem}
@@ -1182,4 +1183,33 @@ body.es-page .es-brand{display:inline-flex;align-items:center;gap:.45rem;letter-
   .es-js .es-page--setup .es-form .es-step__head .es-hero>.es-icon{width:1.2rem;height:1.2rem}
   .es-js .es-page--setup .es-form .es-step__head .es-step__title{margin:0}
   .es-js .es-page--setup .es-form .es-step__head .es-step__intro{grid-column:1/-1}
+}
+
+/* Preserve visible focus on the proxy for the hidden file input. */
+.es-drop:has(.es-drop__input:focus-visible) .es-drop__pick{outline:3px solid var(--es-green);outline-offset:3px}
+.es-page .es-facts dt{max-width:100%}
+.es-page .es-facts{grid-template-columns:minmax(0,1fr)}
+.es-page .es-overview a:focus-visible{outline-offset:-4px}
+
+@container es-main (max-width:26rem){
+  .es-page .es-servers__grid{grid-template-columns:minmax(0,1fr)}
+}
+@container es-main (max-width:16rem){
+  .es-page--setup .es-form .es-password .es-input{padding-right:.75rem}
+  .es-page--setup .es-form .es-password .es-password__toggle{position:static;transform:none;margin-top:.25rem}
+  .es-page .es-modes{flex-wrap:wrap;max-width:100%}
+  .es-page .es-modes button{flex:1;padding:.35rem}
+  .es-page .es-tabs__bar{display:flex;flex-direction:column}
+  .es-page .es-tabs__bar::before{display:none}
+  .es-page .es-tabs__input:checked+.es-tabs__tab{background:white;border-radius:10px}
+}
+/* Linear fallback for older browsers without container queries. */
+@supports not (container-type:inline-size){
+  .es-js .es-page--setup .es-form{display:block}
+  .es-js .es-page--setup .es-form>.es-step{padding:1.5rem 1rem}
+  .es-page .es-locale__row,.es-page .es-sig-row,.es-page .es-servers__grid{grid-template-columns:minmax(0,1fr)}
+}
+/* Avoid flipping between navigation layouts when a taller step introduces a scrollbar. */
+@media (min-width:761px){
+  html{scrollbar-gutter:stable}
 }

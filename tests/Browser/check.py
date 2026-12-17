@@ -44,7 +44,7 @@ def load(page, folder, name):
 def check_progress(page, context):
     aligned = page.locator(".es-progress__step").evaluate_all("""rows => {
       const near = (a, b) => Math.abs(a - b) < 0.1;
-      const mobile = matchMedia('(max-width:760px)').matches;
+      const mobile = getComputedStyle(rows[0].parentNode).flexDirection === 'row';
       return rows.every((row, i) => {
         const box = row.getBoundingClientRect();
         const disc = row.querySelector('.es-progress__number').getBoundingClientRect();
@@ -71,9 +71,20 @@ def exercise(page, folder, width):
         load(page, folder, name)
         layout(page, (*context, name))
         if name == "login":
+            button = page.locator("[data-toggle-password]")
+            button.focus()
+            page.keyboard.press("Space")
+            assert button.inner_text().strip() == ("Masquer" if folder.name == "fr" else "Hide")
+            assert page.locator("#password").get_attribute("type") == "text"
+            page.keyboard.press("Space")
+            assert page.locator("#password").get_attribute("type") == "password"
             page.click(".es-forgotten summary")
             layout(page, (*context, "forgotten"))
         if name == "done":
+            page.locator(".es-tabs__input").first.focus()
+            page.keyboard.press("ArrowRight")
+            assert page.locator(".es-tabs__input").nth(1).is_checked()
+            assert page.locator(".es-tabs__panel").nth(1).is_visible()
             page.click(".es-first summary")
             assert page.locator(".es-first input").count() == 3
             layout(page, (*context, "first use"))
@@ -83,13 +94,13 @@ def exercise(page, folder, width):
 
     load(page, folder, "settings")
     for section in ("overview", "access", "agents", "rules", "sending", "alerts", "mailbox", "owner", "diagnostics", "update"):
-        if width <= 760:
+        if page.is_visible(".es-section-picker"):
             page.select_option(".es-section-picker", section)
         else:
             page.click(f'[data-section="{section}"]')
         page.wait_for_selector(f"#{section}.is-current")
         layout(page, (*context, section))
-        if width <= 760:
+        if page.is_visible(".es-section-picker"):
             title = page.locator(f"#{section}-title")
             assert title.evaluate("""el => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1
                 && el.scrollWidth <= el.clientWidth + 1"""), (*context, section, "mobile title")
@@ -147,9 +158,15 @@ def exercise(page, folder, width):
     load(page, folder, "setup")
     # Only the navigation is simulated. PHP validation has separate tests.
     page.evaluate("window.fetch = async () => ({json: async () => ({ok:true})})")
-    page.click(".es-step--welcome [data-next]")
+    page.focus(".es-step--welcome [data-next]")
+    page.keyboard.press("Enter")
+    if width == 390:
+        page.click(".es-step.is-current [data-back]")
+        assert page.evaluate("document.activeElement.id") == "step-welcome-title"
+        page.click(".es-step--welcome [data-next]")
     for step in ("code", "mailbox", "owner", "access", "recap"):
         page.wait_for_selector(f"#step-{step}.is-current, [data-step='{step}'].is-current")
+        assert page.evaluate("document.activeElement.id") == f"step-{step}-title"
         layout(page, (*context, step))
         assert page.locator("[data-progress]").count() == 4
         check_progress(page, (*context, step))
@@ -178,6 +195,28 @@ def exercise(page, folder, width):
             page.click(".es-step.is-current [data-next]")
 
 
+def enlarged_text(page, folder):
+    for width in (320, 768, 1280):
+        page.set_viewport_size({"width": width, "height": 844})
+        for name in ("login", "consent", "done", "settings", "setup"):
+            load(page, folder, name)
+            page.add_style_tag(content="html { font-size: 200% !important }")
+            if name == "setup":
+                page.evaluate("window.fetch = async () => ({json: async () => ({ok:true})})")
+                for step in ("welcome", "code", "mailbox", "owner", "access", "recap"):
+                    page.wait_for_selector(f'[data-step="{step}"].is-current')
+                    layout(page, (folder.name, width, step, "200%"))
+                    if step != "recap":
+                        page.click(".es-step.is-current [data-next]")
+            elif name == "settings":
+                for section in page.locator(".es-settings__section").evaluate_all("els => els.map(el => el.id)"):
+                    page.evaluate("id => location.hash = id", section)
+                    page.wait_for_selector(f"#{section}.is-current")
+                    layout(page, (folder.name, width, section, "200%"))
+            else:
+                layout(page, (folder.name, width, name, "200%"))
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
         subprocess.run(["php", "tests/Browser/pages.php", tmp], check=True)
@@ -189,6 +228,8 @@ def main():
             page.on("pageerror", lambda err: errors.append(str(err)))
             for lang in ("fr", "en"):
                 folder = Path(tmp) / lang
+                if js:
+                    enlarged_text(page, folder)
                 for width in (320, 360, 390, 430, 560, 561, 760, 768, 1280):
                     if js:
                         exercise(page, folder, width)

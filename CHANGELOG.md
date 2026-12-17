@@ -6,6 +6,12 @@
 
 These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
 
+### 1.0.0-rc.6
+
+- At 200% text size, server fields remain accessible and navigation collapses to fit the available space.
+- Password visibility buttons describe the next action. Setup improves focus handling and invalid fields are revealed.
+- [Illustrated guide](docs/interface.md) and rendering checks in English and French.
+
 ### 1.0.0-rc.5
 
 - Signatures have plain text editing, HTML import and light and dark previews. A separately confirmed test sends the saved signature to the owner’s mailbox.

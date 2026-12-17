@@ -440,7 +440,7 @@ final class Installer
         }
         if ($blocking !== []) {
             $body .= '<section class="es-step es-step--welcome es-step--blocked" data-step="welcome" aria-labelledby="step-welcome-title">'
-                . '<h2 class="es-step__title" id="step-welcome-title">' . $e($lang->t('setup.not_ready_title')) . '</h2>'
+                . '<h2 class="es-step__title" id="step-welcome-title" tabindex="-1">' . $e($lang->t('setup.not_ready_title')) . '</h2>'
                 . '<p class="es-step__intro">' . $e($lang->t('setup.not_ready_text')) . '</p>' . $list
                 . '<p><a class="es-button es-button--primary" href="setup">' . $e($lang->t('setup.check_again')) . '</a></p></section></div>';
 
@@ -448,7 +448,7 @@ final class Installer
         }
         $body .= '<section class="es-step es-step--welcome es-start" data-step="welcome" aria-labelledby="step-welcome-title">'
             . '<div class="es-welcome-art" aria-hidden="true">' . Html::icon('mail') . '<span>' . Html::icon('check') . '</span></div>'
-            . '<h2 class="es-step__title" id="step-welcome-title">' . $e($lang->t('setup.ready_title')) . '</h2>'
+            . '<h2 class="es-step__title" id="step-welcome-title" tabindex="-1">' . $e($lang->t('setup.ready_title')) . '</h2>'
             . '<p class="es-step__intro">' . implode(' ', array_map(static fn (string $sentence): string => '<span class="es-sentence">' . $e($sentence) . '</span>', preg_split('/(?<=\.)\s+/u', $lang->t('setup.ready_text')) ?: [])) . '</p>'
             . '<ul class="es-prep"><li>' . Html::icon('folder') . $e($lang->t('setup.prep_files')) . '</li>'
             . '<li>' . Html::icon('key') . $e($lang->t('setup.prep_password')) . '</li></ul>'
@@ -580,7 +580,6 @@ final class Installer
             'checking' => $lang->t('setup.checking'),
             'installing' => $lang->t('setup.installing'),
             'network' => $lang->t('setup.err_network'),
-            'hide' => $lang->t('ui.hide'),
             'show' => $lang->t('ui.show'),
             'none' => $lang->t('setup.recap_none'),
             'password_set' => $lang->t('setup.recap_password'),
@@ -675,8 +674,8 @@ final class Installer
             . '<div class="es-step__head"><div class="es-hero es-hero--ok" aria-hidden="true">' . Html::icon('check') . '</div>'
             . '<h1 class="es-step__title" id="es-done-title">' . $e($lang->t('setup.done_connect')) . '</h1>'
             . '<p class="es-step__intro">' . $e($lang->t('setup.done_text')) . '</p></div>'
-            . '<section class="es-done__block" aria-labelledby="es-connect-title"><h2 class="es-done__title" id="es-connect-title">' . $e($lang->t('setup.done_connect')) . '</h2>'
-            . Guide::agents($lang, $mcpUrl) . '</section>'
+            . '<div class="es-done__block">'
+            . Guide::agents($lang, $mcpUrl) . '</div>'
             . Guide::firstUse($lang, $access)
             . Guide::cron($lang, self::cronCommand())
             . '<div class="es-done__foot">'
