@@ -16,7 +16,7 @@ Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accè
 
 ## 1. Installer
 
-Ces commandes installent `main`. Pour tester la 1.0.0-rc.8, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
+Ces commandes installent `main`. Pour tester la RC8, lancez `git switch --detach v1.0.0-rc.8` dans le dépôt cloné avant de lancer Composer.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git

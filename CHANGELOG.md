@@ -2,9 +2,9 @@
 
 [Français](CHANGELOG.fr.md) · [Documentation](docs/README.md) · [Roadmap](ROADMAP.md)
 
-## On main · no release ZIP yet
+## 1.0.0-rc.8 prerelease
 
-These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
+[ZIP, SHA-256 checksum and provenance attestation](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8) · [Field tests](docs/validation.md)
 
 ### 1.0.0-rc.8
 

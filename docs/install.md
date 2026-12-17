@@ -4,7 +4,7 @@
 
 By the end of this guide you can ask your assistant to find a message and check its reply in Drafts. Have a test mailbox and access to your hosting ready. [See the walkthrough](first-steps.md).
 
-**Choose a version first.** The hosted ZIP (0.7.0-alpha) includes dependencies. Select the `estafette-…zip` asset. GitHub’s “Source code” downloads omit them. Building Docker from this revision gives you 1.0.0-rc.8, including later reliability fixes and delivery controls. Use a test mailbox.
+**[Download RC8](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8)**. Choose `estafette-1.0.0-rc.8.zip`, which includes dependencies. GitHub’s “Source code” downloads omit them. Use a test mailbox.
 
 Setup in under 15 minutes is a validation target. Allow extra time for DNS and HTTPS. For a shared-hosting RC test, [build the ZIP locally](validation.md).
 
@@ -109,7 +109,7 @@ Then open `https://estafette.example.com/setup` and follow [Fill in the setup pa
 
 ## Fill in the setup page
 
-RC8 has four steps after the initial checks. The published ZIP may show different screens.
+RC8 has four steps after the initial checks.
 
 1. **Setup code.** It proves the hosting is yours. If an agent did the install, it gave it to you. Otherwise, open `estafette/storage/setup-code.txt` in the file manager and copy its content. With Docker, run `docker compose exec --user www-data estafette php bin/estafette setup-code` from the directory containing `compose.yml`.
 2. **Your mailbox.** Type the address and its password. Estafette finds the mailbox settings on its own. If it cannot, open *I want to set the servers myself* and copy what your host calls "incoming server" (IMAP) and "outgoing server" (SMTP). The connection is tested before anything is saved.

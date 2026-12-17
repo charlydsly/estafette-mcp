@@ -14,7 +14,7 @@ This table is filled in from real installations, one row per combination of host
 
 ## 1.0.0-rc.8
 
-**Local candidate.** For each run, replace “Pending” with date, revision or SHA-256, client and version, outcome and limitations. Add a row per device if results differ. Keep private addresses out of reports.
+**Prerelease.** For each run, replace “Pending” with date, revision or SHA-256, client and version, outcome and limitations. Add a row per device if results differ. Keep private addresses out of reports.
 
 | Installation | ChatGPT | Claude | Claude routine | Seven-day observation |
 |---|---|---|---|---|

@@ -2,9 +2,9 @@
 
 [English](CHANGELOG.md) · [Documentation](docs/README.fr.md) · [Feuille de route](ROADMAP.fr.md)
 
-## Sur main · pas encore de ZIP publié
+## Préversion 1.0.0-rc.8
 
-Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
+[ZIP, empreinte SHA-256 et attestation de provenance](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8) · [Essais terrain](docs/validation.fr.md)
 
 ### 1.0.0-rc.8
 

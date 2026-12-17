@@ -6,7 +6,7 @@ Vous avez terminé l’installation ? Gardez l’adresse de connexion affichée 
 
 > Vous cherchez l'installation simple, pas à pas ? Lisez [install.fr.md](install.fr.md). Cette page donne les détails techniques.
 
-**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis cette révision installe la 1.0.0-rc.8 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
+**[Télécharger la RC8](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8)**. Prenez `estafette-1.0.0-rc.8.zip`, qui contient les dépendances. Les archives « Source code » de GitHub ne les contiennent pas. Utilisez une boîte de test.
 
 Installé sur un serveur, Estafette donne à votre boîte mail une adresse MCP comme `https://estafette.example.com/mcp`. Vous la collez dans ChatGPT, claude.ai ou tout agent qui accepte les serveurs MCP distants. La première fois, l'agent ouvre une page d'Estafette où vous l'autorisez avec **votre mot de passe Estafette** (pas celui de la boîte mail). L'agent reçoit alors un jeton qui ne fonctionne que sur votre Estafette.
 

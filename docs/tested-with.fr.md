@@ -14,7 +14,7 @@ Ce tableau se remplit à partir d'installations réelles, une ligne par combinai
 
 ## 1.0.0-rc.8
 
-**Candidate locale.** Après chaque essai, remplacer « À faire » par la date, la révision ou le SHA-256, le client et sa version, le résultat et les réserves. Utiliser une ligne par appareil si les résultats diffèrent. Ne publier aucune adresse privée.
+**Préversion.** Après chaque essai, remplacer « À faire » par la date, la révision ou le SHA-256, le client et sa version, le résultat et les réserves. Utiliser une ligne par appareil si les résultats diffèrent. Ne publier aucune adresse privée.
 
 | Installation | ChatGPT | Claude | Routine Claude | Suivi sur sept jours |
 |---|---|---|---|---|

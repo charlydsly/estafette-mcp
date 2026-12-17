@@ -13,7 +13,7 @@ Les jalons initiaux définissent les objectifs. Consultez l’historique pour le
 | 4 · Événements | v0.3 | MCP Events (webhook, relève) ; écoute IMAP IDLE relancée par cron | Aucun mail manqué sur 7 jours |
 | 5 · Grand public | v1.0 | Assistant d'installation par type d'hébergement, documentation, installation par un agent | Installé en moins de 15 minutes par des personnes qui ne codent pas |
 
-**État actuel.** Les cinq étapes sont disponibles à l’essai sur `main`. Le dernier ZIP publié est la 0.7.0-alpha. Les résultats sur le terrain concernent les versions testées.
+**État actuel.** Les cinq étapes sont disponibles à l’essai sur `main`. [Préversion RC8](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8). Les résultats sur le terrain concernent les versions testées.
 
 **1.0.0-rc.8 · validation en cours.** Le [protocole](docs/validation.fr.md) couvre les signatures, les témoins sur sept jours, la revue indépendante et les installations chronométrées. Les résultats locaux figurent dans la [matrice](docs/tested-with.fr.md). Les simulations ne valident pas la semaine de suivi réel. Les critères de publication stable restent ouverts.
 
@@ -60,7 +60,7 @@ Le [comparatif](docs/comparatif.fr.md) conserve les mesures de départ et les qu
 | 1.0.0-rc.6 · interface réalisée, validation terrain à faire | Tests utilisateurs, navigateurs et aides techniques, traductions, documentation et captures finales | Consigner les difficultés restantes et répéter les parcours corrigés |
 | 1.0.0-rc.7 · consolidation | Sécurité, restauration, robustesse et documentation | Revue interne et non-régression |
 | 1.0.0-rc.7.1 · réalisée, essais terrain à faire | [Trois modes d’envoi](docs/ux-plan.fr.md#rc71), confirmation dans la conversation et retrait de la validation web | Migration sans élargir les droits, essais ChatGPT et Claude |
-| 1.0.0-rc.8 · candidate locale, publication en attente | Distribution et essais réels | Résultats par version, hébergement et agent |
+| 1.0.0-rc.8 · préversion publique | Distribution et essais réels | Résultats par version, hébergement et agent |
 | 1.0.0-rc.9 · si nécessaire | Corrections ciblées | Rejouer les parcours et mesures concernés |
 | 1.0.0 · stable | Maintien de tous les critères fonctionnels et de sécurité existants | [Protocole terrain](docs/validation.fr.md) et [résultats](docs/tested-with.fr.md) |
 
