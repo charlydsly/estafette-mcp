@@ -24,9 +24,9 @@ final class Html
     }
 
     /** Describe the sending rules without exposing addresses to an OAuth visitor. */
-    public static function sendingRules(Lang $lang, ?DeliveryPolicy $policy): string
+    public static function sendingRules(Lang $lang, ?DeliveryPolicy $policy, ?string $access = null): string
     {
-        $parts = [$lang->t($policy?->needsApproval() ? 'consent.send_approval' : 'consent.ability_send')];
+        $parts = [$lang->t(($access === 'confirm' || $policy?->needsConfirmation()) ? 'consent.send_confirm' : 'consent.ability_send')];
         if ($policy?->limitsRecipients()) {
             $parts[] = $lang->t('consent.send_restricted');
         }
@@ -152,41 +152,6 @@ final class Html
         return $html . '</fieldset>';
     }
 
-    /**
-     * Levels that add up (each one allows everything the previous one does, and more):
-     * one track with a stop per level, the chosen level's description, and the list of
-     * permissions, ticked up to the chosen level. Plain radio buttons underneath, so it
-     * works without the script; the page's style shows the state.
-     *
-     * @param array<string, array{title: string, text: string, badge?: string, tone?: string, permission: string}> $levels in rising order
-     */
-    public static function levels(string $name, string $legend, array $levels, string $selected, ?string $hint = null): string
-    {
-        $track = $details = $perms = '';
-        $i = 0;
-        foreach ($levels as $value => $l) {
-            $i++;
-            $id = $name . '-' . $value;
-            $track .= '<input class="es-levels__input" type="radio" id="' . self::e($id) . '" name="' . self::e($name) . '" value="' . self::e($value) . '"'
-                . ($value === $selected ? ' checked' : '') . ' aria-describedby="' . self::e($id) . '-text ' . self::e($name) . '-perms">'
-                . '<label class="es-levels__stop" for="' . self::e($id) . '" data-level="' . $i . '"><span class="es-levels__dot" aria-hidden="true"></span>'
-                . '<span class="es-levels__name">' . self::e($l['title']) . '</span>'
-                . (isset($l['badge']) ? '<span class="es-levels__badge">' . self::e($l['badge']) . '</span>' : '') . '</label>';
-            $details .= '<p class="es-levels__desc" id="' . self::e($id) . '-text" data-level="' . $i . '">'
-                . self::e($l['text']) . '</p>';
-            // Each permission is also a way to choose: clicking it picks the lowest level that allows it.
-            $perms .= '<li class="es-perm" data-level="' . $i . '"><label class="es-perm__label" for="' . self::e($id) . '">'
-                . self::icon('check') . self::icon('cross') . '<span>' . self::e($l['permission']) . '</span></label></li>';
-        }
-
-        return '<fieldset class="es-levels" data-field="' . self::e($name) . '"><legend class="es-field__label">' . self::e($legend) . '</legend>'
-            . ($hint !== null ? '<p class="es-field__hint">' . self::e($hint) . '</p>' : '')
-            . '<div class="es-levels__track">' . $track . '</div>'
-            . '<div class="es-levels__panel"><div class="es-levels__details">' . $details . '</div>'
-            . '<ul class="es-perms" id="' . self::e($name) . '-perms">' . $perms . '</ul></div></fieldset>';
-    }
-
-    /** A message with an icon, so its meaning never rests on colour alone. */
     public static function alert(string $tone, string $html, ?string $title = null, bool $live = false): string
     {
         $icon = match ($tone) {

@@ -29,7 +29,7 @@ Open **Drafts** in your mail app. Check the recipient, time and signature. Edit 
 ## 4. Decide how much to delegate
 
 - Keep **Drafts** to make the final decision in your mail app. This level also allows sorting mail.
-- To allow some sending, [set your rules](interface.md). A one-time approval permits an identical attempt within the displayed time. The assistant must still initiate it.
+- By default, your assistant shows you the email and waits for your OK in chat. Reply in writing or use the button if your assistant offers one. You stay in the same conversation.
 - Revoke a connection in settings to stop sharing. Your assistant’s provider may retain previously accessed data under its own terms.
 
 An email might ask your assistant to forward a document or follow a link. Always verify the request and recipients, including Bcc. [Understand what gets shared](../SECURITY.md#english).

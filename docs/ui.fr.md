@@ -2,7 +2,7 @@
 
 [English](ui.md) · [Documentation](README.fr.md)
 
-`/setup` guide l’installation. `/authorize` permet au propriétaire d’autoriser une connexion OAuth. Dans `/settings`, il gère les agents, les alertes, le diagnostic et les mises à jour. Donner son accord dans `/settings#access` permet une tentative d’envoi du message examiné. [Déroulement de l’accord](try-it.fr.md#contrôler-les-envois).
+`/setup` guide l’installation. `/authorize` permet au propriétaire d’autoriser une connexion OAuth. Dans `/settings`, il gère les agents, les alertes, le diagnostic et les mises à jour. Les droits d’envoi se règlent dans `/settings#rules`. [Mode de confirmation](try-it.fr.md#contrôler-les-envois).
 
 ## Fichiers
 
@@ -38,15 +38,15 @@ Après `composer install`, installez Playwright pour Python et Chromium sur la m
 
 ## Premier usage · RC3
 
-- L’installation passe à quatre étapes et un récapitulatif modifiable. Le nom, la signature, la langue et le fuseau sont facultatifs. Le niveau Brouillons reste sélectionné par défaut.
+- L’installation passe à quatre étapes et un récapitulatif modifiable. Le nom, la signature, la langue et le fuseau sont facultatifs.
 - Le guide distingue le test IMAP, la copie de l’adresse, l’autorisation et la première lecture. Le test manuel du brouillon dépend des droits. En cas d’échec final, les secrets sont à ressaisir.
 
 ## Réglages · RC4
 
-- Les réglages s’ouvrent sur **Vue d’ensemble**. La rubrique **À valider** conserve le lien `/settings#access`. Elle affiche les demandes par échéance, les copies cachées, les liens en texte et le temps restant. Après accord, l’agent doit répéter sa tentative avant l’échéance initiale.
-- **Agents et droits** distingue le plafond de la boîte, la limite de chaque connexion et ses droits effectifs. **Règles d’envoi** refuse une liste restreinte vide.
+- Par défaut, votre assistant vous montre le mail et attend votre accord dans la conversation. Répondez par écrit ou utilisez le bouton proposé par votre assistant. Vous restez dans la même conversation.
+- **Agents et droits** distingue le plafond de la boîte, la limite de chaque connexion et ses droits effectifs. **Envoi des mails** refuse une liste restreinte vide.
 
-Les liens `#overview`, `#access`, `#agents` et `#rules` ouvrent ces vues. Sans JavaScript, les rubriques se suivent et l’échéance est en UTC. Avec JavaScript, le décompte utilise l’heure du serveur et l’heure limite est locale. Actualisez pour voir les décisions prises ailleurs. Le serveur vérifie chaque décision.
+Les liens `#overview`, `#agents` et `#rules` ouvrent ces vues. Sans JavaScript, les rubriques se suivent.
 
 ## Autonomie · RC5
 

@@ -1,18 +1,20 @@
-# Validating 1.0.0-rc.7
+# Validating 1.0.0-rc.7.1
 
 [Français](validation.fr.md) · [Matrix](tested-with.md) · [Roadmap](../ROADMAP.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Before signing off, complete the [review brief](review.md). For local upgrades, also check the last public archive with `scripts/verify-upgrade.sh 0.7.0-alpha 1.0.0-rc.7`, then RC6 in the same way. Place verified archives in `dist/`.
+Before signing off, complete the [review brief](review.md). For local upgrades, also check the last public archive with `scripts/verify-upgrade.sh 0.7.0-alpha 1.0.0-rc.7.1`, then RC6 in the same way. Place verified archives in `dist/`.
 
 Stable release approval remains open. Use dedicated test accounts. Keep EML files and logs outside the web root and Git. Share only aggregate results and redacted findings. Record `php bin/estafette version` and the commit or archive checksum for every run.
 
 ## Installation and rollback
 
-**Preparing the candidate.** On a trusted machine with Git, PHP 8.2+, Composer, Bash, tar and zip, check out the intended revision. Run `scripts/build-archive.sh` from the repository root. The script packages the committed `HEAD`. Check the version and save the checksum of `dist/estafette-1.0.0-rc.7.zip`. Label it as a local build. Use a fresh directory for each installation.
+**Preparing the candidate.** On a trusted machine with Git, PHP 8.2+, Composer, Bash, tar and zip, check out the intended revision. Run `scripts/build-archive.sh` from the repository root. The script packages the committed `HEAD`. Check the version and save the checksum of `dist/estafette-1.0.0-rc.7.1.zip`. Label it as a local build. Use a fresh directory for each installation.
 
 On shared hosting (ZIP) and a VPS (Docker), have a non-programmer follow the [beta steps](beta.md). Time the process from opening the guide to reading the first message and confirming a draft in the mail app. Record elapsed time, assistance and blockers. The target is under 15 minutes without assistance. Record separate results for ChatGPT and Claude in the matrix.
 
-Check a clean install, upgrade from 0.9 and restore in isolation. From the repository with both trusted archives, run `scripts/verify-upgrade.sh 0.9.0-alpha 1.0.0-rc.7`. It runs each version’s updater and checks configuration, signature file, a marker file, a test token and the text and HTML signature in MIME. Network download and Docker volume restoration need separate checks.
+Check a clean install, upgrade from 0.9 and restore in isolation. From the repository with both trusted archives, run `scripts/verify-upgrade.sh 0.9.0-alpha 1.0.0-rc.7.1`. It runs each version’s updater and checks configuration, signature file, a marker file, a test token and the text and HTML signature in MIME. Network download and Docker volume restoration need separate checks.
+
+With ChatGPT and Claude on desktop and phone, in both languages, check all three modes for new messages, replies and forwards. Test refusal, silence, edits, expiry, revoked rights and network loss. Check receipts and duplicates.
 
 ## Signatures and independent review
 
@@ -25,7 +27,7 @@ php bin/estafette signature-preview > signature.eml
 
 Open the file in a compatible reader. Then use `send-test` on authorized test accounts to verify delivery in Gmail, Outlook and Apple Mail. It sends immediately. Record platform and version. Check accents, links, line breaks, blocked images, light and dark modes and a reply with quoted text. The new signature should appear once in the authored part. A local preview alone cannot validate a client.
 
-Have an independent reviewer assess the exact revision, OAuth limits, approvals, privacy, outbound requests and updates. Record date, scope, fixes and retesting. Keep sensitive details private.
+Have an independent reviewer assess the exact revision, OAuth limits, in-chat confirmation, privacy, outbound requests and updates. Record date, scope, fixes and retesting. Keep sensitive details private.
 
 ## Seven-day observation
 
@@ -54,7 +56,7 @@ The report counts losses and duplicates, median and 95th percentile seconds from
 On tag creation, GitHub Actions signs ZIP provenance and checks the bundle before drafting the release. For a published archive with a Sigstore bundle, use a recent GitHub CLI. Local development builds lack this attestation. The update button still checks SHA-256.
 
 ```sh
-zip=estafette-1.0.0-rc.7.zip
+zip=estafette-1.0.0-rc.7.1.zip
 sha256sum -c "$zip.sha256"
 gh attestation verify "$zip" --bundle "$zip.sigstore.json" --repo charlydsly/estafette-mcp --signer-workflow charlydsly/estafette-mcp/.github/workflows/release.yml
 ```

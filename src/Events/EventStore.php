@@ -527,8 +527,8 @@ final class EventStore
 
     public function prune(): void
     {
-        if ($this->one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'approvals'") !== null) {
-            Store::expireApprovals($this->pdo, time());
+        if ($this->one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'chat_confirmations'") !== null) {
+            $this->pdo->prepare('DELETE FROM chat_confirmations WHERE expires < ?')->execute([time() - 86400]);
         }
         // A standalone watcher may run before OAuth has ever been configured.
         if ($this->one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tokens'") !== null) {

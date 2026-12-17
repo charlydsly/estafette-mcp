@@ -9,7 +9,7 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 
-DOCS = {1280: {"review-mail", "permissions", "overview", "rules", "signature"}, 390: {"approval", "alerts"}}
+DOCS = {1280: {"permissions", "overview", "rules", "signature"}, 390: {"rules", "alerts"}}
 
 
 def capture(page, folder, width, output):
@@ -22,17 +22,13 @@ def capture(page, folder, width, output):
     def shot(name):
         if output is None and name not in DOCS[width]:
             return
+        if not output and name == "rules" and width == 390:
+            name = "rules-mobile"
         dest = (output / folder.name / f"{name}-{width}.png" if output else
                 Path("docs/images") / f"{name}{suffix}.png")
         dest.parent.mkdir(parents=True, exist_ok=True)
         page.evaluate("document.activeElement.blur(); window.scrollTo(0, 0)")
         page.screenshot(path=dest, full_page=True, animations="disabled")
-
-    if output is None and width == 1280:
-        load("quote")
-        page.evaluate("location.hash = 'access'")
-        page.wait_for_selector("#access.is-current")
-        shot("review-mail")
 
     load("setup")
     page.evaluate("window.fetch = async () => ({json: async () => ({ok:true})})")
@@ -55,7 +51,7 @@ def capture(page, folder, width, output):
         shot(name)
 
     load("settings")
-    for section, name in (("overview", "overview"), ("access", "approval"), ("agents", "agents"),
+    for section, name in (("overview", "overview"), ("agents", "agents"),
                           ("rules", "rules"), ("sending", "signature"), ("mailbox", "account"),
                           ("owner", "password"), ("diagnostics", "diagnostics"), ("update", "update")):
         page.evaluate("id => location.hash = id", section)
@@ -75,7 +71,7 @@ def capture(page, folder, width, output):
 def main():
     output = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as pw:
-        subprocess.run(["php", "tests/Browser/pages.php", tmp, "--illustrations"], check=True)
+        subprocess.run(["php", "tests/Browser/pages.php", tmp], check=True)
         browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"))
         for lang in ("fr", "en"):
             for width in DOCS:

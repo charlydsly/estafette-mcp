@@ -89,11 +89,11 @@ def exercise(page, folder, width):
             assert page.locator(".es-first input").count() == 3
             layout(page, (*context, "first use"))
         if name in ("empty", "saved"):
-            expected = "overview" if name == "empty" else "access"
+            expected = "overview" if name == "empty" else "rules"
             assert page.locator(".is-current").get_attribute("id") == expected
 
     load(page, folder, "settings")
-    for section in ("overview", "access", "agents", "rules", "sending", "alerts", "mailbox", "owner", "diagnostics", "update"):
+    for section in ("overview", "agents", "rules", "sending", "alerts", "mailbox", "owner", "diagnostics", "update"):
         if page.is_visible(".es-section-picker"):
             page.select_option(".es-section-picker", section)
         else:
@@ -104,11 +104,6 @@ def exercise(page, folder, width):
             title = page.locator(f"#{section}-title")
             assert title.evaluate("""el => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1
                 && el.scrollWidth <= el.clientWidth + 1"""), (*context, section, "mobile title")
-        if section == "access":
-            for value in ("deny", "approve"):
-                page.locator(f'button[value="{value}"]').click(trial=True)
-            page.click(".es-decision summary")
-            layout(page, (*context, "details"))
         if section == "sending":
             page.click('[data-mode=dark]')
             assert page.is_visible(".es-preview__frame.is-dark")
@@ -131,29 +126,24 @@ def exercise(page, folder, width):
             page.click("#alerts .es-cron summary")
             layout(page, (*context, "alert options"))
         if section == "rules":
+            assert page.is_checked("#access-confirm")
+            page.click("label[for=access-draft]")
+            page.click(".es-delivery summary")
             page.check('[name=scope][value=all]')
             page.fill("#recipients", "alex@example.org")
             assert page.is_checked('[name=scope][value=list]')
         if section == "agents":
             page.click(".es-revoke summary")
             layout(page, (*context, "disconnect"))
-            page.click('label[data-level="2"]')
-            assert page.is_checked("#access-draft")
     page.evaluate("history.back()")
     page.wait_for_selector("#diagnostics.is-current")
-    page.evaluate("location.hash = 'access'")
-    page.wait_for_selector("#access.is-current")
-    page.wait_for_function("document.activeElement.id === 'access-title'")
-
-    # Saving another form after a level change must not silently lose that edit.
+    page.evaluate("location.hash = 'rules'")
+    page.wait_for_selector("#rules.is-current")
+    page.wait_for_function("document.activeElement.id === 'rules-title'")
+    assert not page.locator(".es-decision").count()
     page.once("dialog", lambda dialog: dialog.dismiss())
-    page.click('button[value="deny"]')
+    page.click(".es-delivery button")
     assert page.is_checked("#access-draft")
-
-    if width == 390:
-        page.evaluate("Date.now = () => Number.MAX_SAFE_INTEGER")
-        page.wait_for_selector('.es-decision button[value=approve]:disabled')
-        assert page.is_disabled('.es-decision button[value=deny]')
 
     load(page, folder, "setup")
     # Only the navigation is simulated. PHP validation has separate tests.
@@ -175,9 +165,10 @@ def exercise(page, folder, width):
         if step == "owner":
             assert page.is_visible("[data-imap-ok]")
         if step == "access":
-            assert page.is_checked("#access-draft")
+            assert page.is_checked("#access-confirm")
             page.click("label[for=access-read]")
             assert page.is_checked("#access-read")
+            assert page.is_disabled("[name=allow_sort]")
             selected = page.inner_text("label[for=access-read] .es-choice__title")
         if step == "recap":
             assert page.inner_text("[data-recap=access]") == selected

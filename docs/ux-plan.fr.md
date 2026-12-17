@@ -2,7 +2,7 @@
 
 Base étudiée — [1.0.0-rc.1, commit 1e90d27](https://github.com/charlydsly/estafette-mcp/tree/1e90d27). [English](ux-plan.md) · [Jalons RC2 à stable](../ROADMAP.fr.md#plan-de-refonte-ux-et-interface)
 
-> [Décision RC7.1](#rc71) — la validation web décrite dans les anciens jalons reste celle de la RC7. Son retrait est prévu pour la RC7.1.
+> [Décision RC7.1](#rc71) — la validation web décrite dans les anciens jalons reste celle de la RC7. La RC7.1 la retire. Les essais sur clients réels restent ouverts.
 
 > Les mesures et anomalies ci-dessous décrivent la RC1. La RC2 corrige les blocages mobiles, le consentement, le retour après décision et la navigation. La RC3 implémente les quatre étapes et le guide de connexion. La RC4 ajoute la vue d’ensemble, les demandes, les limites et les règles. Les parcours restent à vérifier avec des utilisateurs. La RC5 couvre les signatures, les alertes, le diagnostic, la récupération et les mises à jour. La RC6 corrige le rendu et la navigation au clavier. Les essais terrain restent ouverts. La maquette exploratoire en français reste hors du produit.
 

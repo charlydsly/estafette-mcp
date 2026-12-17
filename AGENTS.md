@@ -31,7 +31,7 @@ Pre-release, phases 1 to 5 plus the settings page (IMAP reading and sorting, dra
 - Released as a zip archive that already contains `vendor/`, so no Composer is needed on the server. Docker image for VPS and cloud.
 - MCP over HTTP following the 2026-07-28 specification. Events follow the official `io.modelcontextprotocol/events` extension (webhook and poll; stream later if hosting allows) with Standard Webhooks signatures.
 - The IMAP listener is started by cron every minute with a lock; it runs IDLE for as long as the host allows, then exits.
-- Draft mode is the default: sending tools create IMAP drafts unless the user enabled direct sending.
+- New installations default to confirmation in chat. The agent collects consent. Draft mode only saves IMAP drafts.
 - Estafette emits events and exposes tools. It never decides what to do with an email.
 
 ## Hard rules

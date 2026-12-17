@@ -2,7 +2,7 @@
 
 [Français](ux-plan.fr.md) · [Roadmap from RC2 to stable](../ROADMAP.md#ux-and-interface-release-plan) · [Components and tests](ui.md)
 
-> [RC7.1 decision](#rc71) — web approvals described in earlier milestones still apply to RC7. Removal is planned for RC7.1.
+> [RC7.1 decision](#rc71) — web approvals described in earlier milestones still apply to RC7. RC7.1 removes it. Live client tests are still open.
 
 ## Product goals
 

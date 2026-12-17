@@ -6,6 +6,20 @@
 
 These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
 
+### 1.0.0-rc.7.1
+
+| Mode | Who sends the email? |
+|---|---|
+| Drafts · `draft` | You do, from your mail app. |
+| **Send with confirmation · `confirm`** (new installation default) | Your assistant after your OK in chat. |
+| Send without confirmation · `send` | Your assistant can send directly within your limits. |
+
+**Read only** (`read`) prevents all changes. For other modes, sorting and Trash are separate permissions.
+
+Your assistant collects your consent. Estafette checks that the message matches the preview but cannot verify your reply. To send each email yourself, choose **Drafts**.
+
+Upgrading preserves existing permissions. If you required web approval, pending requests are cancelled without sending and sending remains disabled. Choose a mode under **Settings → Sending email**. Old previews are removed when the OAuth store opens.
+
 ### 1.0.0-rc.7
 
 - Rollback checks expected backup entries before moving code. If the health check fails, automatic recovery preserves the previous backup.

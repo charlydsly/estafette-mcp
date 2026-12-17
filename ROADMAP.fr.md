@@ -15,7 +15,7 @@ Les jalons initiaux définissent les objectifs. Consultez l’historique pour le
 
 **État actuel.** Les cinq étapes sont disponibles à l’essai sur `main`. Le dernier ZIP publié est la 0.7.0-alpha. Les résultats sur le terrain concernent les versions testées.
 
-**1.0.0-rc.7 · validation en cours.** Le [protocole](docs/validation.fr.md) couvre les signatures, les témoins sur sept jours, la revue indépendante et les installations chronométrées. Les résultats locaux figurent dans la [matrice](docs/tested-with.fr.md). Les simulations ne valident pas la semaine de suivi réel. Les critères de publication stable restent ouverts.
+**1.0.0-rc.7.1 · validation en cours.** Le [protocole](docs/validation.fr.md) couvre les signatures, les témoins sur sept jours, la revue indépendante et les installations chronométrées. Les résultats locaux figurent dans la [matrice](docs/tested-with.fr.md). Les simulations ne valident pas la semaine de suivi réel. Les critères de publication stable restent ouverts.
 
 **0.9.0-alpha intégrée.** Les [contrôles d’envoi](docs/try-it.fr.md#contrôler-les-envois) et les [filtres de routine](docs/claude.fr.md) sont disponibles. La boîte jetable couvre l’envoi après accord et le repli en brouillon. Les tests locaux couvrent notamment les plafonds distincts, la révocation, l’expiration, la rotation du journal et la reprise de nuit. Restent à essayer avec deux clients OAuth sur hébergement réel et une routine Claude de test.
 
@@ -59,7 +59,7 @@ Le [comparatif](docs/comparatif.fr.md) conserve les mesures de départ et les qu
 | 1.0.0-rc.5 · autonomie réalisée, validation terrain à faire | Signatures, configuration et suivi des alertes, récupération, diagnostic et mises à jour | Résoudre un arrêt du veilleur, un abonnement absent, un identifiant incorrect et une source de mise à jour indisponible |
 | 1.0.0-rc.6 · interface réalisée, validation terrain à faire | Tests utilisateurs, navigateurs et aides techniques, traductions, documentation et captures finales | Consigner les difficultés restantes et répéter les parcours corrigés |
 | 1.0.0-rc.7 · consolidation | Sécurité, restauration, robustesse et documentation | Revue interne et non-régression |
-| 1.0.0-rc.7.1 · prévue | [Trois modes d’envoi](docs/ux-plan.fr.md#rc71), confirmation dans la conversation et retrait de la validation web | Migration sans élargir les droits, essais ChatGPT et Claude |
+| 1.0.0-rc.7.1 · réalisée, essais terrain à faire | [Trois modes d’envoi](docs/ux-plan.fr.md#rc71), confirmation dans la conversation et retrait de la validation web | Migration sans élargir les droits, essais ChatGPT et Claude |
 | 1.0.0-rc.8 · préversion publique prévue | Distribution et essais réels | Résultats par version, hébergement et agent |
 | 1.0.0-rc.9 · si nécessaire | Corrections ciblées | Rejouer les parcours et mesures concernés |
 | 1.0.0 · stable | Maintien de tous les critères fonctionnels et de sécurité existants | [Protocole terrain](docs/validation.fr.md) et [résultats](docs/tested-with.fr.md) |

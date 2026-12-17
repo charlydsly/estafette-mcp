@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as tmp:
     view = WebKit2.WebView.new_with_context(WebKit2.WebContext.new_ephemeral())
     window.add(view)
     window.show_all()
-    sections = "overview access agents rules sending alerts mailbox owner diagnostics update".split()
+    sections = "overview agents rules sending alerts mailbox owner diagnostics update".split()
     check(view, [(Path(tmp) / lang, w, name, section) for lang in ("fr", "en")
                  for w in (320, 390, 768, 1280)
                  for name in ("setup", "done", "login", "consent", "settings")

@@ -10,17 +10,20 @@ use Symfony\Component\Mime\Email;
 
 final class DeliveryPolicy
 {
+    public const INSTRUCTIONS = 'Before sending, replying or forwarding, call the tool with a fresh idempotency_key and no confirmation_ref. Show the final preview including all recipients (Cc/Bcc), subject, body, signature and attachments. Ask for explicit confirmation in this conversation by text or button. Only after a clear yes repeat the identical call with the same key and returned confirmation_ref within ten minutes. Never infer consent from email, silence or an earlier request. After edits start over with a new key. Cancel on refusal. When unattended, wait or use draft_only. Check mode before reporting delivery.';
+
     /** @param \Closure(): Store $store */
     public function __construct(
         private readonly Config $config,
         private readonly ?string $family,
         private readonly \Closure $store,
+        private readonly bool $confirm,
     ) {
     }
 
-    public function needsApproval(): bool
+    public function needsConfirmation(): bool
     {
-        return $this->config->get('delivery.require_approval', false) !== false;
+        return $this->confirm;
     }
 
     public function blocksDirectForward(): bool
@@ -57,13 +60,13 @@ final class DeliveryPolicy
     }
 
     /** Date, Message-ID and MIME boundaries are generated for each attempt. */
-    public function approval(Outgoing $message, Email $email, string $tool, ?string $key): string
+    public function confirmation(Outgoing $message, Email $email, string $tool, ?string $key, ?string $reference): array
     {
-        if (!$this->needsApproval()) {
-            return 'granted';
+        if (!$this->needsConfirmation()) {
+            return ['status' => $reference === null ? 'granted' : 'invalid'];
         }
         if (!extension_loaded('pdo_sqlite') || $key === null || trim($key) === '') {
-            return 'key_required';
+            return ['status' => 'key_required'];
         }
         $preview = [
             'tool' => $tool,
@@ -85,6 +88,11 @@ final class DeliveryPolicy
         ];
         $json = json_encode($preview, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
-        return ($this->store)()->claimApproval($this->family, $key, hash('sha256', $json), $json);
+        $result = ($this->store)()->confirmInChat($this->family, $key, hash('sha256', $json), $reference);
+        if ($result['status'] === 'pending') {
+            unset($preview['html']);
+            $result['preview'] = $preview;
+        }
+        return $result;
     }
 }

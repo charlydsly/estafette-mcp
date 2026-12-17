@@ -6,6 +6,20 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.7.1
+
+| Mode | Qui envoie le mail ? |
+|---|---|
+| Brouillons · `draft` | Vous, depuis votre messagerie. |
+| **Envoi avec confirmation · `confirm`** (par défaut à l’installation) | L’assistant après votre accord dans la conversation. |
+| Envoi sans confirmation · `send` | L’assistant peut envoyer directement dans les limites fixées. |
+
+**Lecture seule** (`read`) interdit toute modification. Pour les autres modes, le classement et la corbeille se règlent séparément.
+
+L’assistant recueille votre accord. Estafette vérifie que le message correspond à l’aperçu, mais ne peut pas vérifier votre réponse. Pour garder la main sur chaque envoi, choisissez **Brouillons**.
+
+La mise à jour conserve les droits existants. Si vous exigiez une validation web, les demandes sont annulées sans envoi et l’envoi reste désactivé. Choisissez un mode dans **Réglages → Envoi des mails**. Les anciens aperçus sont supprimés à l’ouverture du stockage OAuth.
+
 ### 1.0.0-rc.7
 
 - Le retour arrière vérifie le contenu attendu de la sauvegarde avant de déplacer le code. En cas d’échec du contrôle de santé, la restauration automatique conserve la sauvegarde antérieure.

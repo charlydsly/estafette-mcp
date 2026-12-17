@@ -184,6 +184,16 @@ final class InstallerTest extends TestCase
         self::assertFileDoesNotExist($this->config);
     }
 
+    public function testConfirmationAndTrashDoNotRequireSorting(): void
+    {
+        $page = $this->post(['access' => 'confirm', 'allow_trash' => '1']);
+        self::assertSame(200, $page->status);
+        $config = Config::load($this->config);
+        self::assertSame('confirm', $config->get('access'));
+        self::assertTrue($config->get('allow_trash'));
+        self::assertFalse($config->get('allow_sort'));
+    }
+
     public function testReadOnlyGuideOmitsDraftVerification(): void
     {
         $page = $this->post(['access' => 'read']);

@@ -15,7 +15,7 @@ The original milestones define goals. See the changelog for delivered changes.
 
 **Current status.** Test the five phases on `main`. The latest published ZIP is 0.7.0-alpha. Earlier field results apply to the versions tested.
 
-**1.0.0-rc.7 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
+**1.0.0-rc.7.1 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
 
 **0.9.0-alpha integrated.** [Delivery controls](docs/try-it.md#control-outgoing-mail) and [routine filters](docs/claude.md) are available. Disposable mailbox tests cover approved delivery and fallback to drafts. Local tests include distinct access limits, revocation, expiry, audit rotation and overnight retries. Field tests with two OAuth clients on a hosted installation and a test Claude routine remain open.
 
@@ -59,7 +59,7 @@ The [comparison](docs/comparatif.md) preserves the baseline and four source revi
 | 1.0.0-rc.5 · self-service implemented, field validation pending | Signatures, alert setup and health, recovery, diagnostics, updates | Recover from a stopped watcher, missing subscription, bad credentials and unavailable update source |
 | 1.0.0-rc.6 · UI implemented, field validation pending | Usability sessions, cross-browser and assistive technology tests, final translations, documentation and screenshots | Record remaining friction and repeat corrected journeys |
 | 1.0.0-rc.7 · consolidation | Security, recovery, reliability and guides | Internal review and regression tests |
-| 1.0.0-rc.7.1 · planned | [Three sending modes](docs/ux-plan.md#rc71), confirmation in chat and retirement of web approvals | Preserve permissions on upgrade and test ChatGPT and Claude |
+| 1.0.0-rc.7.1 · implemented, field tests pending | [Three sending modes](docs/ux-plan.md#rc71), confirmation in chat and retirement of web approvals | Preserve permissions on upgrade and test ChatGPT and Claude |
 | 1.0.0-rc.8 · planned public preview | Distribution and field sessions | Evidence by build, host and assistant |
 | 1.0.0-rc.9 · if needed | Targeted fixes | Repeat affected journeys and measurements |
 | 1.0.0 · stable | All prior functional and security criteria remain required | [Field protocol](docs/validation.md) and [evidence](docs/tested-with.md) |

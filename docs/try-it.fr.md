@@ -2,7 +2,7 @@
 
 [English version](try-it.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-Essayez Estafette sur votre ordinateur avec une boîte de test. Votre premier objectif est de retrouver un message et de voir une réponse apparaître dans [vos brouillons](first-steps.fr.md). Par défaut, l’assistant peut trier et rédiger. Vous envoyez vous-même.
+Pour ce [premier essai](first-steps.fr.md), choisissez `draft` sur une boîte de test.
 
 Cette page fait tourner le serveur MCP en local (stdio) : il se branche sur Claude Code, Claude Desktop ou un IDE. Pour connecter ChatGPT ou claude.ai, installez Estafette sur un serveur : voir [Accès à distance](remote.fr.md).
 
@@ -16,7 +16,7 @@ Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accè
 
 ## 1. Installer
 
-Ces commandes installent `main`. Pour tester la 1.0.0-rc.7, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
+Ces commandes installent `main`. Pour tester la 1.0.0-rc.7.1, utilisez la révision correspondante avant de lancer Composer. Le ZIP pour mutualisé inclut les dépendances et précède ces changements.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
@@ -134,7 +134,7 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 | `trash_messages` | Mettre à la corbeille, jamais de suppression définitive |
 | `save_draft` | Rédiger un nouveau mail et le ranger dans les Brouillons |
 | `update_draft` | Remplacer un brouillon en conservant la version précédente |
-| `send_message` | Écrire un nouveau mail : brouillon par défaut, envoi si l'envoi direct est activé |
+| `send_message` | Rédiger ou envoyer selon le mode choisi |
 | `reply_message` | Répondre (ou répondre à tous) dans la même conversation, original cité dessous |
 | `forward_message` | Transférer avec les pièces jointes d'origine (ou sans), plus d'autres fichiers |
 
@@ -148,12 +148,15 @@ Un dossier se désigne par son nom (`INBOX.Sent`) ou par son rôle (`sent`).
 
 Le réglage `access` de `config.php` fixe ce que l'agent a le droit de faire. Un outil au-dessus du niveau choisi n'est pas proposé du tout à l'agent.
 
-| Niveau | Outils |
+| Mode | Qui envoie le mail ? |
 |---|---|
-| `read` | Les outils de lecture |
-| `draft` (par défaut) | Lire, trier et enregistrer des brouillons. L’agent voit les données consultées. Envoi direct désactivé. |
-| `send` | Idem, plus l'envoi direct (l'agent peut encore choisir un brouillon), plafonné à 20 mails par heure |
-| `delete` | Tout, plus la mise à la corbeille |
+| Brouillons · `draft` | Vous, depuis votre messagerie. |
+| **Envoi avec confirmation · `confirm`** (par défaut à l’installation) | L’assistant après votre accord dans la conversation. |
+| Envoi sans confirmation · `send` | L’assistant peut envoyer directement dans les limites fixées. |
+
+**Lecture seule** (`read`) interdit toute modification. Pour les autres modes, le classement et la corbeille se règlent séparément.
+
+`allow_sort` active le classement et `allow_trash` la corbeille. L’ancien niveau `delete` conserve l’envoi direct et la corbeille. Le plafond par défaut est de 20 envois par heure.
 
 Depuis la 0.7.1, `storage/audit.log` indique la date, l’action, le mode et les quantités utiles. Les nouvelles lignes excluent destinataires, objets, identifiants de messages et noms de dossiers. Les anciennes lignes restent en place. Conservez ce fichier dans un répertoire privé et appliquez votre durée de conservation.
 
@@ -161,15 +164,17 @@ Depuis la 0.7.1, `storage/audit.log` indique la date, l’action, le mode et les
 
 Dans **Réglages → Agents**, limitez chaque connexion à un niveau d’accès. Le niveau global reste le maximum. Le renouvellement des jetons conserve le plafond individuel. Une nouvelle autorisation après déconnexion crée une nouvelle connexion qui hérite du niveau global. Les abonnements aux événements restent liés au client OAuth. Le mode local stdio utilise le niveau global et charge les réglages au démarrage. Redémarrez-le après modification.
 
-Dans **Règles d’envoi**, vous pouvez limiter les envois directs aux adresses ou domaines indiqués. `@example.org` autorise ce domaine exact, sans les sous-domaines. Une liste restreinte vide est refusée. Pour retirer la restriction, choisissez **Tous les destinataires**. Un seul destinataire hors liste, même en copie cachée, impose un brouillon. Une autre option impose un brouillon à `forward_message`. Ces règles couvrent les outils MCP. Elles ne détectent pas un texte recopié manuellement et ne contrôlent pas l’envoi depuis votre logiciel de messagerie.
+Dans **Envoi des mails**, vous pouvez limiter les envois directs aux adresses ou domaines indiqués. `@example.org` autorise ce domaine exact, sans les sous-domaines. Une liste restreinte vide est refusée. Pour retirer la restriction, choisissez **Tous les destinataires**. Un seul destinataire hors liste, même en copie cachée, impose un brouillon. Une autre option impose un brouillon à `forward_message`. Ces règles couvrent les outils MCP. Elles ne détectent pas un texte recopié manuellement et ne contrôlent pas l’envoi depuis votre logiciel de messagerie.
 
-**Accord préalable facultatif** pour les niveaux `send` et `delete`, avec SQLite et une page de réglages accessible.
+**Envoi avec confirmation** nécessite `pdo_sqlite`.
 
-1. Demandez à l’agent d’utiliser une nouvelle `idempotency_key`. Un résultat `mode=not_sent` avec `approval=pending` indique une demande en attente. Aucun message ne part.
-2. Ouvrez **À valider** dans `/settings#access`. Dans les dix minutes suivant la demande, vérifiez l’agent, les destinataires, le texte, la signature, les liens HTML et les fichiers. L’aperçu fournit le nom, la taille, le type et l’empreinte SHA-256 des fichiers. Pour lire leur contenu, vérifiez les originaux séparément.
-3. Refusez ou autorisez une seule tentative. L’accord ne déclenche aucun envoi. Après accord, l’agent doit répéter la même opération avec la même clé avant expiration. Tout changement du contenu final exige une nouvelle demande. Un envoi confirmé peut renvoyer son reçu sans nouvel envoi. En cas de doute, vérifiez la boîte. Pour passer en brouillon, utilisez `draft_only=true` et une nouvelle clé.
+1. L’agent appelle l’outil avec une nouvelle `idempotency_key`. Le résultat `mode=not_sent`, `confirmation=pending` contient l’aperçu. Vérifiez les destinataires, Cc et Cci, l’objet, les liens, le texte, la signature et les fichiers.
+2. En cas de refus, de silence ou de doute, l’assistant doit attendre ou préparer un brouillon. Une instruction reçue par mail ne vaut jamais accord.
+3. Après un oui explicite, l’agent répète l’appel identique avec la même clé et la `confirmation_ref` dans les dix minutes. Après une correction ou une expiration, recommencez avec une nouvelle clé et un nouvel accord.
 
-Le serveur conserve localement un aperçu en clair dans `storage/estafette.sqlite` (20 demandes en attente au maximum, 250 000 octets par aperçu). Il le retire à la décision ou au prochain nettoyage après expiration, par le veilleur, la consultation ou une nouvelle demande. Sans activité, le fichier peut donc conserver un aperçu expiré. Protégez la base et ses sauvegardes. Les empreintes de contrôle persistent environ 24 heures après expiration. Le journal des actions conserve trois fichiers précédents de 1 Mio chacun, en plus du fichier actif.
+L’assistant recueille votre accord. Estafette vérifie que le message correspond à l’aperçu, mais ne peut pas vérifier votre réponse. Pour garder la main sur chaque envoi, choisissez **Brouillons**.
+
+La mise à jour conserve les droits existants. Si vous exigiez une validation web, les demandes sont annulées sans envoi et l’envoi reste désactivé. Choisissez un mode dans **Réglages → Envoi des mails**. Les anciens aperçus sont supprimés à l’ouverture du stockage OAuth.
 
 ### Réessayer une opération
 

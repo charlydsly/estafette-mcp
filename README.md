@@ -8,7 +8,7 @@
 
 **Estafette connects your mailbox to ChatGPT or Claude.** Ask as you would a colleague. Your assistant finds the conversation, sums up what matters and saves a reply **in your usual mail app’s Drafts folder**.
 
-Open the draft on your phone, change a sentence and send it when you’re ready. **By default, your assistant cannot send mail.**
+Open the draft on your phone, change a sentence and send it when you’re ready.
 
 [Check my mailbox](docs/mailboxes.md) · [Try it step by step](docs/first-steps.md)
 
@@ -16,11 +16,11 @@ Open the draft on your phone, change a sentence and send it when you’re ready.
 
 ![You ask your assistant to request more time. Estafette saves the reply in Drafts for you to review and send.](docs/images/draft.svg)
 
-## See exactly what’s going out
+## You choose who sends the email
 
-If you let your assistant send email, you can require your approval every time. Review the reply and its recipients in Estafette, then choose **Deny** or **Allow once**. Approval alone never sends the email.
+By default, your assistant shows you the email and waits for your OK in chat. Reply in writing or use the button if your assistant offers one. You stay in the same conversation.
 
-![Estafette’s review screen showing the reply to the quote awaiting your decision.](docs/images/review-mail.png)
+![The three sending modes in Estafette](docs/images/rules.png)
 
 [Explore six key screens](docs/interface.md)
 
@@ -36,7 +36,7 @@ If you let your assistant send email, you can require your approval every time. 
 
 Your mail stays with your provider. Your assistant receives the information it accesses. [See how your data travels](#where-does-your-data-go)
 
-> **Which version will you install?** This revision contains **1.0.0-rc.7**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
+> **Which version will you install?** This revision contains **1.0.0-rc.7.1**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
 
 ## Choose an installation
 
@@ -51,16 +51,17 @@ Check [mailbox requirements](docs/mailboxes.md) and [hosting options](docs/free-
 
 ## Set permissions
 
-| Level | Read and search | Sort and draft | Send | Trash |
-|---|:---:|:---:|:---:|:---:|
-| `read` | ✓ | | | |
-| **`draft`** (default) | ✓ | ✓ | | |
-| `send` | ✓ | ✓ | ✓ | |
-| `delete` | ✓ | ✓ | ✓ | ✓ |
+| Mode | Who sends the email? |
+|---|---|
+| Drafts · `draft` | You do, from your mail app. |
+| **Send with confirmation · `confirm`** (new installation default) | Your assistant after your OK in chat. |
+| Send without confirmation · `send` | Your assistant can send directly within your limits. |
+
+**Read only** (`read`) prevents all changes. For other modes, sorting and Trash are separate permissions.
 
 In `/settings`, cap each OAuth connection within the global limit. You can force drafts for forwards or recipients outside an allowlist, including Bcc. No tool offers permanent deletion.
 
-**Optional approval before sending.** Review the message at `/settings#access`. Approval permits one attempt within ten minutes of the request. The agent must repeat the same operation. Approval alone sends nothing. [Understand the rules and retries](docs/try-it.md#control-outgoing-mail).
+Your assistant collects your consent. Estafette checks that the message matches the preview but cannot verify your reply. To send each email yourself, choose **Drafts**. [Rules and retries](docs/try-it.md#control-outgoing-mail).
 
 ![From draft to delivery under your rules](docs/images/delivery.svg)
 

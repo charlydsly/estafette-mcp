@@ -12,6 +12,10 @@ This table is filled in from real installations, one row per combination of host
 | O2Switch | Shared, cPanel, zip archive | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Everything works except alerts, which Claude does not handle yet | maintainer, Dec. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Everything works, alerts included | maintainer, Dec. 2026 |
 
+## 1.0.0-rc.7.1
+
+Local PHP 8.4 with GreenMail, PHP 8.2 and 8.3 unit tests, Chromium in both languages at nine widths with and without JavaScript, WebKitGTK and the local channel. Live desktop and mobile ChatGPT and Claude tests remain open.
+
 ## 1.0.0-rc.7
 
 Local test data. PHP 8.4 with GreenMail, 220 tests. PHP 8.2 and 8.3, 182 unit tests each. Chromium in both languages with and without JavaScript at nine widths. WebKitGTK 2.52.6 on Linux, 112 layout checks in English and French at 320, 390, 768 and 1280 px. Safari and physical phones remain open. [Review and limits](review.md).

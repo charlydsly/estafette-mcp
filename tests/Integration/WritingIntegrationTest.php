@@ -306,7 +306,25 @@ final class WritingIntegrationTest extends TestCase
         self::assertStringContainsString('Sending limit reached', $response['result']['content'][0]['text']);
     }
 
-    public function testApprovalForAnExactMessageAndFallbackForRestrictedRecipients(): void
+    public function testReplyAndForwardWaitForChatConfirmation(): void
+    {
+        $app = $this->app('confirm');
+        foreach (['reply_message', 'forward_message'] as $tool) {
+            $args = ['folder' => 'Écrire', 'uid' => $this->originalUid(), 'body' => 'Example'];
+            if ($tool === 'forward_message') {
+                $args['to'] = ['test@example.com'];
+            }
+            self::assertSame('key_required', $this->call($app, $tool, $args)['confirmation']);
+            $preview = $this->call($app, $tool, $args + ['idempotency_key' => $tool]);
+            self::assertSame('not_sent', $preview['mode']);
+            self::assertSame('pending', $preview['confirmation']);
+            self::assertSame($tool, $preview['preview']['tool']);
+            self::assertNotEmpty($preview['preview']['to']);
+            self::assertStringContainsString('Example', $preview['preview']['text']);
+        }
+    }
+
+    public function testChatConfirmationForAnExactMessageAndFallbackForRestrictedRecipients(): void
     {
         if (self::$smtpPort === null) {
             self::markTestSkipped('Requires disposable SMTP.');
@@ -314,20 +332,20 @@ final class WritingIntegrationTest extends TestCase
         $dir = self::$storage . '-approval';
         $app = new Application(Config::fromArray([
             'storage_path' => $dir,
-            'delivery' => ['require_approval' => true, 'allowed_recipients' => ['@example.com'], 'allow_forward' => false],
+            'access' => 'confirm',
+            'delivery' => ['allowed_recipients' => ['@example.com'], 'allow_forward' => false],
         ] + $this->app('send')->config()->all()));
         try {
             $args = ['to' => ['test@example.com'], 'subject' => 'Approval', 'body' => 'Hello', 'idempotency_key' => 'operation'];
             $result = $this->call($app, 'send_message', $args);
-            self::assertSame('pending', $result['approval']);
-            $store = $app->oauthStore();
-            $review = $store->pendingApprovals()[0];
-            self::assertStringContainsString('Hello', $review['preview']);
-            self::assertTrue($store->decide($review['id'], true));
+            self::assertSame('pending', $result['confirmation']);
+            self::assertSame('not_sent', $result['mode']);
+            self::assertStringContainsString('Hello', $result['preview']['text']);
+            $args['confirmation_ref'] = $result['confirmation_ref'];
             foreach ([['body' => 'Changed'], ['bcc' => ['extra@example.com']], ['attachments' => [
                 ['filename' => 'test.txt', 'content_base64' => base64_encode('added')],
             ]]] as $change) {
-                self::assertSame('changed', $this->call($app, 'send_message', $change + $args)['approval']);
+                self::assertSame('changed', $this->call($app, 'send_message', $change + $args)['confirmation']);
             }
             self::assertSame('sent', $this->call($app, 'send_message', $args)['mode']);
             self::assertTrue($this->call($app, 'send_message', $args)['replayed']);

@@ -60,63 +60,15 @@
     });
   });
 
-  // Access level: a handle that slides along the track and settles on the nearest level.
-  // The radio buttons stay the real control (keyboard, screen readers, form); the handle is for the pointer.
-  $$('.es-levels').forEach(function (box) {
-    var radios = $$('.es-levels__input', box), track = $('.es-levels__track', box);
-    if (!radios.length || !track) { return; }
-    var range = document.createElement('input');
-    range.type = 'range'; range.min = 1; range.max = radios.length; range.step = 'any';
-    range.className = 'es-levels__range'; range.tabIndex = -1; range.setAttribute('aria-hidden', 'true');
-    track.appendChild(range);
-    box.classList.add('is-slider');
-    var tween = 0;
-    var paint = function (v) { box.style.setProperty('--p', ((v - 1) / (radios.length - 1)).toFixed(4)); };
-    var pick = function (v) {
-      var r = radios[Math.round(v) - 1];
-      if (r && !r.checked) { r.checked = true; }
-    };
-    var glide = function (to) {
-      cancelAnimationFrame(tween);
-      var from = parseFloat(range.value), start = performance.now(), d = calm ? 0 : 320;
-      var step = function (now) {
-        var t = d ? Math.min(1, (now - start) / d) : 1, k = 1 - Math.pow(1 - t, 3), v = from + (to - from) * k;
-        range.value = v; paint(v);
-        if (t < 1) { tween = requestAnimationFrame(step); }
-      };
-      tween = requestAnimationFrame(step);
-    };
-    var at = 1; radios.forEach(function (r, i) { if (r.checked) { at = i + 1; } });
-    range.value = at; paint(at);
-    range.addEventListener('pointerdown', function () { cancelAnimationFrame(tween); box.classList.remove('is-hinting'); box.classList.add('is-dragging'); });
-    range.addEventListener('input', function () { var v = parseFloat(range.value); paint(v); pick(v); });
-    range.addEventListener('change', function () { box.classList.remove('is-dragging'); glide(Math.round(parseFloat(range.value))); });
-    radios.forEach(function (r, i) { r.addEventListener('change', function () { if (r.checked) { glide(i + 1); } }); });
-
-    // On arrival, the handle nudges right and back once, to show that it slides.
-    var hinted = false;
-    var hint = function () {
-      if (hinted || calm || box.getClientRects().length === 0) { return; }
-      hinted = true;
-      var base = parseFloat(range.value), dir = base < radios.length ? 1 : -1, start = null;
-      box.classList.add('is-hinting');
-      setTimeout(function () {
-        var step = function (now) {
-          if (start === null) { start = now; }
-          var t = Math.min(1, (now - start) / 1100);
-          // out and back twice, the second smaller; never far enough to change the level
-          var off = Math.abs(Math.sin(t * Math.PI * 2)) * (t < .5 ? .32 : .14);
-          range.value = base + off * dir; paint(parseFloat(range.value));
-          if (t < 1) { tween = requestAnimationFrame(step); } else { range.value = base; paint(base); box.classList.remove('is-hinting'); }
-        };
-        tween = requestAnimationFrame(step);
-      }, 700);
-    };
-    var holder = box.closest('.es-step');
-    if (holder && window.MutationObserver) {
-      new MutationObserver(function () { if (holder.classList.contains('is-current')) { hint(); } }).observe(holder, { attributes: true, attributeFilter: ['class'] });
+  // Read-only overrides the optional mailbox actions, including without JS on the server.
+  $$('.es-mail-actions').forEach(function (box) {
+    var form = box.closest('form');
+    function syncActions() {
+      var mode = $('input[name="access"]:checked,select[name="level"]', form);
+      box.disabled = !!mode && mode.value === 'read';
     }
-    hint();
+    form.addEventListener('change', syncActions);
+    syncActions();
   });
 
   // Show / hide a password.
@@ -249,25 +201,6 @@
 
   var panel = $('[data-settings]');
   if (panel) {
-    // Use server time for the countdown, browser time zone for the absolute deadline.
-    var startedAt = Date.now();
-    $$('.es-deadline', panel).forEach(function (label) {
-      var time = $('time', label), expires = Date.parse(time.dateTime);
-      var remaining = expires - Number(label.dataset.now) * 1000;
-      var local = new Date(expires).toLocaleTimeString(document.documentElement.lang);
-      function tick() {
-        var seconds = Math.ceil((remaining - (Date.now() - startedAt)) / 1000);
-        if (seconds <= 0) {
-          label.textContent = label.dataset.expired;
-          var form = label.closest('.es-decision');
-          if (form) { $$('button', form).forEach(function (b) { b.disabled = true; }); }
-          return;
-        }
-        time.textContent = local + ' · ' + Math.floor(seconds / 60) + ' min ' + String(seconds % 60).padStart(2, '0') + ' s';
-        setTimeout(tick, 1000);
-      }
-      tick();
-    });
     var recipients = $('#recipients', panel);
     if (recipients) {
       recipients.addEventListener('input', function () {
@@ -431,7 +364,7 @@
     var access = $('input[name="access"]:checked', form);
     set('mailbox', v('email'));
     var accessLabel = access ? document.querySelector('label[for="' + access.id + '"]') : null;
-    var accessName = accessLabel ? ($('.es-levels__name', accessLabel) || $('.es-choice__title', accessLabel)) : null;
+    var accessName = accessLabel ? $('.es-choice__title', accessLabel) : null;
     set('access', accessName ? accessName.textContent : words.none);
     set('owner', v('owner_password') ? words.password_set : words.none);
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Estafette\Setup;
 
+use Estafette\Application;
 use Estafette\Http\Request;
 use Estafette\Http\Response;
 use Estafette\Imap\ConnectionException;
@@ -80,7 +81,7 @@ final class Installer
         }
         $values = [
             'email' => '', 'name' => '', 'host' => '', 'port' => '993', 'encryption' => 'ssl', 'username' => '', 'smtp_host' => '', 'smtp_port' => '465',
-            'timezone' => 'Europe/Paris', 'language' => $lang->code === 'fr' ? 'fr' : 'en', 'access' => 'draft', 'public_url' => $publicUrl, 'signature' => '',
+            'timezone' => 'Europe/Paris', 'language' => $lang->code === 'fr' ? 'fr' : 'en', 'access' => Application::NEW_ACCESS, 'allow_sort' => '1', 'allow_trash' => '', 'public_url' => $publicUrl, 'signature' => '',
         ];
         // Proof that the visitor controls the hosting: a code written in a file
         // only the owner can open (file manager, FTP or shell).
@@ -155,6 +156,8 @@ final class Installer
             'timezone' => $values['timezone'],
             'language' => $values['language'],
             'access' => $values['access'],
+            'allow_sort' => $values['access'] !== 'read' && $values['allow_sort'] === '1',
+            'allow_trash' => $values['access'] !== 'read' && $values['allow_trash'] === '1',
             'public_url' => rtrim($values['public_url'], '/'),
             'imap' => [
                 'host' => $server['host'],
@@ -321,7 +324,7 @@ final class Installer
                 $errors['smtp_port'] = 'port';
             }
         }
-        if (in_array('access', $steps, true) && !in_array($v['access'], ['read', 'draft', 'send', 'delete'], true)) {
+        if (in_array('access', $steps, true) && !in_array($v['access'], ['read', 'draft', 'confirm', 'send'], true)) {
             $errors['access'] = 'access';
         }
         if (in_array('owner', $steps, true)) {
@@ -538,11 +541,8 @@ final class Installer
             . '</details>'
             . $close('owner');
 
-        // 4. Explicit cumulative permissions, including the default draft mode.
-        $choices = self::accessChoices($lang);
-        $choices['send']['text'] = $lang->t('setup.direct');
         $body .= $open('access', $e($lang->t('setup.intro_access')))
-            . Html::choices('access', $lang->t('setup.access'), $choices, $v('access') ?: 'draft')
+            . self::mailModes($lang, $v('access'), $v('allow_sort') === '1', $v('allow_trash') === '1')
             . $close('access');
 
         // Preferences remain reachable without a script and are verified before writing.
@@ -591,15 +591,28 @@ final class Installer
         return Html::page($lang, $lang->t('setup.title'), $body, 'setup', $status, true, $query);
     }
 
-    /** @return array<string, array{title: string, text: string, badge?: string, tone?: string}> */
-    public static function accessChoices(Lang $lang): array
+    public static function mailModes(Lang $lang, string $access, bool $sort, bool $trash): string
     {
-        return [
-            'read' => ['title' => $lang->t('access.read'), 'text' => $lang->t('access.read_text'), 'badge' => $lang->t('access.safest'), 'tone' => 'safe', 'icon' => 'eye', 'permission' => $lang->t('access.perm_read')],
-            'draft' => ['title' => $lang->t('access.draft'), 'text' => $lang->t('access.draft_text'), 'badge' => $lang->t('access.recommended'), 'tone' => 'recommended', 'icon' => 'pen', 'permission' => $lang->t('access.perm_draft')],
-            'send' => ['title' => $lang->t('access.send'), 'text' => $lang->t('access.send_text'), 'badge' => $lang->t('access.careful'), 'tone' => 'warning', 'icon' => 'send', 'permission' => $lang->t('access.perm_send')],
-            'delete' => ['title' => $lang->t('access.delete'), 'text' => $lang->t('access.delete_text'), 'badge' => $lang->t('access.careful'), 'tone' => 'warning', 'icon' => 'trash', 'permission' => $lang->t('access.perm_delete')],
-        ];
+        $choices = [];
+        foreach (['draft' => 'pen', 'confirm' => 'shield', 'send' => 'send', 'read' => 'eye'] as $mode => $icon) {
+            $choices[$mode] = ['title' => $lang->t('access.' . $mode), 'text' => $lang->t('access.' . $mode . '_text'), 'icon' => $icon];
+        }
+        $choices['confirm'] += ['badge' => $lang->t('access.recommended'), 'tone' => 'recommended'];
+        return '<div class="es-mail-modes">'
+            . Html::choices('access', $lang->t('setup.access'), $choices, $access === 'delete' ? 'send' : $access)
+            . self::mailActions($lang, $sort, $trash) . '</div>';
+    }
+
+    public static function mailActions(Lang $lang, bool $sort, bool $trash, bool $sortAllowed = true, bool $trashAllowed = true): string
+    {
+        $html = '<fieldset class="es-mail-actions"><legend>' . Html::e($lang->t('access.actions')) . '</legend>';
+        foreach (['sort' => $sort, 'trash' => $trash] as $name => $checked) {
+            $allowed = $name === 'sort' ? $sortAllowed : $trashAllowed;
+            $html .= '<label><input type="checkbox" name="allow_' . $name . '" value="1"' . ($checked ? ' checked' : '')
+                . '> <span>' . Html::e($lang->t('access.' . $name))
+                . ($allowed ? '' : '<small>' . Html::e($lang->t('access.blocked')) . '</small>') . '</span></label>';
+        }
+        return $html . '</fieldset>';
     }
 
     /** Signature: drop or choose an .html file, or paste the code; a preview follows. */

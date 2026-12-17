@@ -19,7 +19,7 @@ final class ConsentPage
 {
     /** What an agent may do at each access level, in order. */
     private const ABILITIES = ['read', 'sort', 'drafts', 'send', 'trash'];
-    private const LEVEL = ['read' => 1, 'draft' => 3, 'send' => 4, 'delete' => 5];
+    private const LEVEL = ['read' => 1, 'draft' => 3, 'confirm' => 4, 'send' => 4, 'delete' => 5];
 
     private ?Lang $lang = null;
     /** @var array<string, mixed>|null */
@@ -30,6 +30,8 @@ final class ConsentPage
         private readonly string $access,
         private readonly string $language = 'en',
         private readonly ?\Estafette\Mail\DeliveryPolicy $policy = null,
+        private readonly bool $sort = true,
+        private readonly ?bool $trash = null,
     ) {
     }
 
@@ -64,9 +66,13 @@ final class ConsentPage
         $level = self::LEVEL[$this->access] ?? 1;
         $abilities = '<ul class="es-perms es-abilities">';
         foreach (self::ABILITIES as $i => $ability) {
-            $can = $i < $level;
+            $can = match ($ability) {
+                'sort' => $level > 1 && $this->sort,
+                'trash' => $level > 1 && ($this->trash ?? $level === 5),
+                default => $i < $level,
+            };
             $description = $can && $ability === 'send'
-                ? Html::sendingRules($lang, $this->policy)
+                ? Html::sendingRules($lang, $this->policy, $this->access)
                 : $e($lang->t('consent.ability_' . $ability));
             $abilities .= '<li class="es-perm es-ability es-ability--' . ($can ? 'yes' : 'no') . '">' . Html::icon($can ? 'check' : 'cross')
                 . '<span><span class="es-visually-hidden">' . $e($lang->t($can ? 'consent.can' : 'consent.cannot')) . ' : </span>' . $description . '</span></li>';
