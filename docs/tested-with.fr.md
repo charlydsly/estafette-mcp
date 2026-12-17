@@ -23,6 +23,16 @@ Ce tableau se remplit à partir d'installations réelles, une ligne par combinai
 
 [Procédure et critères](validation.fr.md). Les essais locaux avec GreenMail ne remplissent aucune case de ce tableau.
 
+### Contrôles locaux du ZIP public
+
+Révision `4da46de` · SHA-256 `42825026a8ea651b35930f3c7ce4ed350782ab522c5d1a30c1209e976331ea20`.
+
+- **Intégration** — 40 tests et 292 assertions réussis avec PHP 8.4 et GreenMail sur les classes extraites du ZIP, avec PHPUnit du dépôt.
+- **Mise à jour réseau** — La 0.7.0-alpha a détecté la RC8 sur GitHub, téléchargé et installé le ZIP puis restauré la 0.7.0-alpha. Le banc de test a fourni le proxy HTTPS aux flux PHP. Le réseau direct de l’hébergeur reste à vérifier.
+- **Docker local** — PHP 8.3 et Apache avec les fichiers du ZIP public. Après remplacement du conteneur, le même volume a conservé la configuration, la signature, le jeton de test et ses restrictions. La découverte OAuth a répondu 200 et MCP sans jeton a répondu 401 avant et après. Le test utilise les dépendances du ZIP, car le téléchargement Composer dans le conteneur a échoué sur la chaîne TLS du Cloud.
+- **Relève IMAP** — GreenMail isolé, 40 messages puis 60 pendant une pause. Après reprise, 100 événements distincts récupérés par lots de 17, aucun manquant et aucun nouvel événement à la relève suivante. Ce test court ne mesure ni les webhooks externes ni sept jours de fiabilité.
+- **Performances** — Sur 101 dossiers sans LIST-STATUS, 104 commandes et 4,69 s avec compteurs, 3 commandes et 97 ms sans compteurs. Utiliser `list_folders` avec `include_counts=false` pour découvrir les noms seuls. Un fil de 100 messages a demandé 9 commandes et 407 ms pour ses résumés. Mesures ponctuelles locales à reproduire chez les hébergeurs.
+
 ## 1.0.0-rc.7.1
 
 PHP 8.4 et GreenMail en local, tests unitaires PHP 8.2 et 8.3, Chromium en français et anglais sur neuf largeurs avec et sans JavaScript, WebKitGTK et connecteur local. Les essais dans ChatGPT et Claude sur ordinateur et téléphone restent à effectuer.

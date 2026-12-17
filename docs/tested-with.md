@@ -23,6 +23,16 @@ This table is filled in from real installations, one row per combination of host
 
 [Procedure and criteria](validation.md). Local GreenMail tests do not count as evidence for this table.
 
+### Local checks of the public ZIP
+
+Revision `4da46de` · SHA-256 `42825026a8ea651b35930f3c7ce4ed350782ab522c5d1a30c1209e976331ea20`.
+
+- **Integration** — 40 tests and 292 assertions passed with PHP 8.4 and GreenMail using classes extracted from the ZIP and PHPUnit from the checkout.
+- **Network upgrade** — 0.7.0-alpha detected RC8 on GitHub, downloaded and installed the ZIP, then restored 0.7.0-alpha. The test harness supplied the HTTPS proxy to PHP streams. Direct hosting network access still needs testing.
+- **Local Docker** — PHP 8.3 and Apache with the public ZIP contents. Replacing the container with the same volume preserved configuration, signature, test token and restrictions. OAuth discovery returned 200 and unauthenticated MCP returned 401 both times. This test used ZIP dependencies because the Composer download inside Docker failed on the Cloud TLS certificate chain.
+- **IMAP monitoring** — Isolated GreenMail received 40 messages, then 60 during a pause. After restart, polling in batches of 17 returned 100 distinct events, none missing and no new events on the next watcher run. This short run does not cover external webhooks or seven days of reliability.
+- **Performance** — With 101 folders and no LIST-STATUS, counts took 104 commands and 4.69 s. Names alone took 3 commands and 97 ms. Use `list_folders` with `include_counts=false` for discovery. A 100-message thread took 9 commands and 407 ms for summaries. These are single local observations to repeat on real hosts.
+
 ## 1.0.0-rc.7.1
 
 Local PHP 8.4 with GreenMail, PHP 8.2 and 8.3 unit tests, Chromium in both languages at nine widths with and without JavaScript, WebKitGTK and the local channel. Live desktop and mobile ChatGPT and Claude tests remain open.
