@@ -424,7 +424,7 @@ return [
     'settings.change_password' => 'Changer le mot de passe',
     'settings.short_diagnostics' => 'Diagnostic',
     'settings.diagnostics_hint' => 'Ces contrôles sont locaux. Le test IMAP se lance à votre demande, en lecture seule.',
-    'settings.title_alerts' => 'Alertes « nouveau mail »',
+    'settings.title_alerts' => 'Alertes de réception',
     'settings.short_update' => 'Mises à jour',
     'settings.title_update' => 'Mises à jour',
     'settings.intro_update' => 'Estafette regarde deux fois par jour sur GitHub si une nouvelle version existe. Rien d’autre n’est envoyé.',

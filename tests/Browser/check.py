@@ -89,6 +89,10 @@ def exercise(page, folder, width):
             page.click(f'[data-section="{section}"]')
         page.wait_for_selector(f"#{section}.is-current")
         layout(page, (*context, section))
+        if width <= 760:
+            title = page.locator(f"#{section}-title")
+            assert title.evaluate("""el => el.offsetHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1
+                && el.scrollWidth <= el.clientWidth + 1"""), (*context, section, "mobile title")
         if section == "access":
             for value in ("deny", "approve"):
                 page.locator(f'button[value="{value}"]').click(trial=True)
@@ -97,6 +101,9 @@ def exercise(page, folder, width):
         if section == "sending":
             page.click('[data-mode=dark]')
             assert page.is_visible(".es-preview__frame.is-dark")
+            assert page.locator("#sending .es-preview__frame").evaluate("""frame =>
+                frame.nextElementSibling.getBoundingClientRect().top - frame.getBoundingClientRect().bottom >= 12
+            """), (*context, "signature caption spacing")
             page.click(".es-advanced summary")
             page.fill("#signature", '<strong>Test</strong><img src="about:blank"><style>p{color:red}</style>')
             assert page.locator(".es-preview__frame strong").inner_text() == "Test"

@@ -1160,6 +1160,7 @@ body.es-page .es-brand{display:inline-flex;align-items:center;gap:.45rem;letter-
 .es-modes button[aria-pressed=true]{color:var(--es-text);background:white;box-shadow:0 1px 3px #0001;font-weight:600}
 .es-page .es-preview__frame{background:#fff;color:#181919;border:1px solid var(--es-border);border-radius:14px;min-height:5rem;max-height:18rem;overflow-wrap:anywhere;line-height:1.5}
 .es-page .es-preview__frame.is-dark{background:#202422;color:#f7faf8;border-color:#202422}
+.es-page .es-preview__frame + .es-field__hint{margin:.75rem 0 0;line-height:1.5}
 .es-page .es-preview .es-button{margin-top:.5rem}
 .es-page .es-preview[hidden],.es-page [data-simple][hidden]{display:none}
 .es-page .es-forgotten code{display:inline-block;max-width:100%;word-break:normal;overflow-wrap:anywhere}
@@ -1170,4 +1171,15 @@ body.es-page .es-brand{display:inline-flex;align-items:center;gap:.45rem;letter-
 @media (max-width:560px){
   .es-page--settings #update .es-facts>div{grid-template-columns:1fr;gap:.12rem}
   .es-page--settings #update .es-facts{gap:.9rem}
+}
+
+/* Compact mobile headings. Let longer translations and enlarged text wrap naturally. */
+@media (max-width:760px){
+  .es-page--setup .es-form .es-step .es-step__head,.es-page--setup .es-solo .es-step__head{margin-bottom:1.35rem}
+  .es-page--setup .es-form .es-step .es-step__head .es-step__title,.es-page--setup .es-solo .es-step__head .es-step__title{font-size:clamp(1.125rem,5.25vw,1.375rem);line-height:1.25;text-wrap:balance}
+  .es-js .es-page--setup .es-form .es-step__head{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto;align-items:center;gap:.75rem}
+  .es-js .es-page--setup .es-form .es-step__head .es-hero{grid-row:1;width:2.25rem;height:2.25rem;border-radius:.75rem}
+  .es-js .es-page--setup .es-form .es-step__head .es-hero>.es-icon{width:1.2rem;height:1.2rem}
+  .es-js .es-page--setup .es-form .es-step__head .es-step__title{margin:0}
+  .es-js .es-page--setup .es-form .es-step__head .es-step__intro{grid-column:1/-1}
 }
