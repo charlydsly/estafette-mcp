@@ -2,33 +2,33 @@
 
 [Français](interface.fr.md) · [Documentation](README.md) · [Installation](install.md)
 
-Start by choosing your assistant’s permissions. Then review requests, customize your signature and check alerts, even on your phone. [Try a practice email](first-steps.md).
+Follow your assistant from initial permissions to the first alert. [Try a practice email](first-steps.md).
 
-These RC6 screenshots use a sample mailbox. The sending settings show a mailbox that allows sending under specific conditions. New installations start in Drafts mode.
+These RC7.1 screenshots use a sample mailbox.
 
 ## 1 · Choose access
 
-Keep **Drafts** to review replies in your mail app and send them yourself. Choose **Read only** to limit the agent to searching and reading.
+By default, your assistant shows you the email and waits for your OK in chat. Reply in writing or use the button if your assistant offers one. You stay in the same conversation.
 
-![Drafts selected in access setup](images/permissions.png)
+![The three sending modes in Estafette](images/permissions.png)
 
-## 2 · Find a request
+## 2 · Check permissions
 
-Open the pending request from the overview. Check how much time remains before reviewing it.
+From Overview, open **Agents and access** to restrict a connection.
 
-![Overview showing a request and its deadline](images/overview.png)
+![Estafette](images/overview.png)
 
-## 3 · Review on your phone
+## 3 · Choose on mobile
 
-Check **Bcc**, links and files too. Only attachment metadata is visible. **Allow once** does not send anything. The agent must repeat the same request to send the message. Deny it if unsure.
+Your assistant collects your consent. Estafette checks that the message matches the preview but cannot verify your reply. To send each email yourself, choose **Drafts**.
 
-<img src="images/approval.png" width="340" alt="Request with a Bcc recipient and a PDF">
+<img src="images/rules-mobile.png" width="340" alt="The three sending modes in Estafette">
 
 ## 4 · Limit sending
 
 For agents allowed to send, restrict recipients to a list. A single unlisted address, even in Bcc, keeps the whole message in drafts. Save your rules.
 
-![Recipient list and prior approval enabled](images/rules.png)
+![The three sending modes in Estafette](images/rules.png)
 
 ## 5 · Check your signature
 

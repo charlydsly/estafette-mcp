@@ -125,7 +125,7 @@ try {
                 echo "OK.\n";
             } catch (Estafette\Mail\SendException $e) {
                 echo "failed.\n" . $e->getMessage() . "\n";
-                if (in_array($app->access(), ['send', 'delete'], true)) {
+                if (in_array($app->access(), ['confirm', 'send', 'delete'], true)) {
                     exit(1);
                 }
                 echo "(Only needed for direct sending: drafts work without SMTP.)\n";
@@ -474,7 +474,7 @@ function init(Closure $err): int
     }
     $language = strtolower(ask('Language of reply and forward headers: en or fr', str_starts_with($timezone, 'Europe/Paris') ? 'fr' : 'en'));
     $language = str_starts_with($language, 'fr') ? 'fr' : 'en';
-    $access = strtolower(ask('Agent access: read, draft (read + sort), send, delete', 'draft'));
+    $access = strtolower(ask('Agent access: read, draft, confirm (ask in chat), send (without confirmation)', Application::NEW_ACCESS));
     if (!in_array($access, Application::ACCESS_LEVELS, true)) {
         $err('Choose read, draft, send or delete.');
 

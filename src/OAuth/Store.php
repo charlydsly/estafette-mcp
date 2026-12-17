@@ -48,14 +48,13 @@ final class Store
                 family TEXT PRIMARY KEY,
                 level TEXT NOT NULL
             );
-            CREATE TABLE IF NOT EXISTS approvals (
-                id TEXT PRIMARY KEY,
-                family TEXT,
-                request_key TEXT UNIQUE NOT NULL,
-                digest TEXT NOT NULL,
-                preview TEXT,
-                state TEXT NOT NULL,
-                expires INTEGER NOT NULL
+            DROP TABLE IF EXISTS approvals;
+            CREATE TABLE IF NOT EXISTS connection_actions (
+                family TEXT PRIMARY KEY, sort INTEGER NOT NULL, trash INTEGER NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS chat_confirmations (
+                request_key TEXT PRIMARY KEY, family TEXT, digest TEXT NOT NULL,
+                reference TEXT NOT NULL, used INTEGER NOT NULL, expires INTEGER NOT NULL
             );
             CREATE TABLE IF NOT EXISTS clients (
                 client_id TEXT PRIMARY KEY,
@@ -235,13 +234,29 @@ final class Store
         return $cap === false ? 'read' : $cap;
     }
 
-    public function limitConnection(string $family, ?string $level): void
+    /** @return array{sort:bool,trash:bool} */
+    public function connectionActions(string $family): array
+    {
+        $stmt = $this->pdo->prepare('SELECT sort, trash FROM connection_actions WHERE family = ?');
+        $stmt->execute([$family]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $level = $this->connectionAccess($family);
+        return [
+            'sort' => $level !== 'read' && (!$row || $row['sort']),
+            'trash' => $level !== 'read' && ($row ? (bool) $row['trash'] : in_array($level, [null, 'delete'], true)),
+        ];
+    }
+
+    public function limitConnection(string $family, ?string $level, ?bool $sort = null, ?bool $trash = null): void
     {
         if ($level !== null && !in_array($level, \Estafette\Application::ACCESS_LEVELS, true)) {
             throw new \InvalidArgumentException('Invalid access level.');
         }
-        $this->transaction(function () use ($family, $level): void {
+        $this->transaction(function () use ($family, $level, $sort, $trash): void {
             $this->forgetConnection($family);
+            if ($sort !== null && $trash !== null) {
+                $this->pdo->prepare('INSERT INTO connection_actions VALUES (?, ?, ?)')->execute([$family, (int) $sort, (int) $trash]);
+            }
             if ($level !== null) {
                 $this->pdo->prepare('INSERT INTO connection_limits VALUES (?, ?)')->execute([$family, $level]);
             }
@@ -250,75 +265,66 @@ final class Store
 
     private function forgetConnection(string $family): void
     {
+        $this->pdo->prepare('DELETE FROM connection_actions WHERE family = ?')->execute([$family]);
         $this->pdo->prepare('DELETE FROM connection_limits WHERE family = ?')->execute([$family]);
-        $this->pdo->prepare('DELETE FROM approvals WHERE family = ?')->execute([$family]);
+        $this->pdo->prepare('DELETE FROM chat_confirmations WHERE family = ?')->execute([$family]);
     }
 
-    /** Serialize approval consumption across HTTP workers. Only the transition to used permits SMTP. */
-    public function claimApproval(?string $family, string $key, string $digest, string $preview): string
+    /**
+     * Bind a retry to the exact preview without persisting message content.
+     * The assistant, not the reference, is responsible for asking the user.
+     * @return array{status:string,reference?:string,expires?:int}
+     */
+    public function confirmInChat(?string $family, string $key, string $digest, ?string $reference): array
     {
-        return $this->transaction(function () use ($family, $key, $digest, $preview): string {
-            $now = time();
+        return $this->transaction(function () use ($family, $key, $digest, $reference): array {
             if ($family !== null && in_array($this->connectionAccess($family), ['read', 'draft'], true)) {
-                return 'denied';
+                return ['status' => 'denied'];
             }
-            self::expireApprovals($this->pdo, $now);
+            $now = time();
+            $this->pdo->prepare('DELETE FROM chat_confirmations WHERE expires < ?')->execute([$now - 86400]);
             $request = hash('sha256', serialize([$family, $key]));
-            $stmt = $this->pdo->prepare('SELECT id, state, digest FROM approvals WHERE request_key = ?');
+            $stmt = $this->pdo->prepare('SELECT * FROM chat_confirmations WHERE request_key = ?');
             $stmt->execute([$request]);
             $row = $stmt->fetch(\PDO::FETCH_ASSOC);
             if (!$row) {
-                if (strlen($preview) > 250000 || $this->pdo->query("SELECT COUNT(*) FROM approvals WHERE state = 'pending'")->fetchColumn() >= 20) {
-                    return 'unavailable';
+                if ($reference !== null) {
+                    return ['status' => 'invalid'];
                 }
-                $this->pdo->prepare("INSERT INTO approvals VALUES (?, ?, ?, ?, ?, 'pending', ?)")
-                    ->execute([bin2hex(random_bytes(16)), $family, $request, $digest, $preview, $now + 600]);
-
-                return 'pending';
+                $id = bin2hex(random_bytes(16));
+                $this->pdo->prepare('INSERT INTO chat_confirmations VALUES (?, ?, ?, ?, 0, ?)')
+                    ->execute([$request, $family, $digest, $id, $now + 600]);
+                return ['status' => 'pending', 'reference' => $id, 'expires' => $now + 600];
             }
             if (!hash_equals($row['digest'], $digest)) {
-                return 'changed';
+                return ['status' => 'changed'];
             }
-            if ($row['state'] !== 'approved') {
-                return $row['state'];
+            if ($row['used']) {
+                return ['status' => 'used'];
             }
-            $this->pdo->prepare("UPDATE approvals SET state = 'used' WHERE id = ?")->execute([$row['id']]);
-
-            return 'granted';
+            if ($row['expires'] <= $now) {
+                return ['status' => 'expired'];
+            }
+            if ($reference === null) {
+                return ['status' => 'pending', 'reference' => $row['reference'], 'expires' => $row['expires']];
+            }
+            if (!hash_equals($row['reference'], $reference)) {
+                return ['status' => 'invalid'];
+            }
+            $this->pdo->prepare('UPDATE chat_confirmations SET used = 1 WHERE request_key = ?')->execute([$request]);
+            return ['status' => 'granted'];
         });
     }
 
-    public static function expireApprovals(\PDO $db, int $now): void
+    public function hasNewConnectionRules(): bool
     {
-        $db->prepare("UPDATE approvals SET state = 'expired', preview = NULL WHERE expires <= ? AND state IN ('pending','approved')")->execute([$now]);
-        $db->prepare('DELETE FROM approvals WHERE expires < ?')->execute([$now - 86400]);
+        return (bool) $this->pdo->query("SELECT EXISTS(SELECT 1 FROM connection_actions)
+            OR EXISTS(SELECT 1 FROM connection_limits WHERE level = 'confirm')")->fetchColumn();
     }
 
-    public function pendingApprovals(): array
+    public function clearConfirmations(): void
     {
-        self::expireApprovals($this->pdo, time());
-
-        return $this->pdo->query("SELECT id, family, preview, expires FROM approvals WHERE state = 'pending' ORDER BY expires")->fetchAll(\PDO::FETCH_ASSOC);
-    }
-
-    public function decide(string $id, bool $allow): bool
-    {
-        return $this->decideWithDeadline($id, $allow) !== null;
-    }
-
-    /** Return the original deadline only for the winning decision. */
-    public function decideWithDeadline(string $id, bool $allow): ?int
-    {
-        $stmt = $this->pdo->prepare("UPDATE approvals SET state = ?, preview = NULL WHERE id = ? AND state = 'pending' AND expires > ?");
-        $stmt->execute([$allow ? 'approved' : 'denied', $id, time()]);
-
-        if ($stmt->rowCount() !== 1) {
-            return null;
-        }
-        $deadline = $this->pdo->prepare('SELECT expires FROM approvals WHERE id = ?');
-        $deadline->execute([$id]);
-
-        return (int) $deadline->fetchColumn();
+        $this->pdo->exec('DELETE FROM chat_confirmations');
     }
 
     public function revokeFamily(string $family): void
@@ -347,8 +353,9 @@ final class Store
     {
         return $this->transaction(function (): int {
             $count = $this->pdo->exec('UPDATE tokens SET revoked = 1 WHERE revoked = 0');
+            $this->pdo->exec('DELETE FROM connection_actions');
             $this->pdo->exec('DELETE FROM connection_limits');
-            $this->pdo->exec('DELETE FROM approvals');
+            $this->pdo->exec('DELETE FROM chat_confirmations');
             $this->pdo->exec('DELETE FROM codes');
             EventStore::disconnect($this->pdo, null);
 
@@ -412,7 +419,7 @@ final class Store
     {
         $now = time();
         $this->pdo->prepare('DELETE FROM codes WHERE expires_at < ?')->execute([$now - 3600]);
-        self::expireApprovals($this->pdo, $now);
+        $this->pdo->prepare('DELETE FROM chat_confirmations WHERE expires < ?')->execute([$now - 86400]);
         $this->pdo->prepare('DELETE FROM tokens WHERE expires_at < ?')->execute([$now - 86400]);
         $this->pdo->exec('DELETE FROM connection_limits WHERE NOT EXISTS (SELECT 1 FROM tokens WHERE tokens.family = connection_limits.family)');
         $this->pdo->prepare('DELETE FROM events WHERE at < ?')->execute([$now - 86400]);

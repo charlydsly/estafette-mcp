@@ -1,4 +1,4 @@
-# RC7 · Pre-release review brief
+# RC8 · Pre-release review brief
 
 [Français](review.fr.md) · [Release criteria](../ROADMAP.md) · [Measurements](tested-with.md) · [Protocol](validation.md)
 
@@ -9,8 +9,8 @@ This internal review covers candidate changes and prepares independent review. S
 | Decision | Safeguards and evidence to inspect | Follow-up |
 |---|---|---|
 | Who can act? | The application limits tools by mailbox and connection. RemoteAccessTest covers two connections and token renewal. | Repeat with ChatGPT and Claude. Check revocation from another device and account recovery. |
-| Which message can leave? | DeliveryPolicy and OAuth storage bind approval to a connection, key and content digest. DeliveryControlsTest checks that downgrading and restoring permissions cannot revive an approval. | Compare recipients, Bcc, signature and files with the received email. Check expiration, denial and fallback to drafts. |
-| How should incoming text be handled? | Assistant instructions include headers, links and attachments. MailHelpersTest checks marker separation in text. | Assistants may misinterpret instructions. Keep permissions minimal, verify recipients and require approval for sensitive mail. |
+| Which message can leave? | A reference binds connection, key and content for ten minutes. | Compare Bcc, signature and files received. Check how the agent handles refusal. |
+| How should incoming text be handled? | Assistant instructions include headers, links and attachments. MailHelpersTest checks marker separation in text. | Assistants may misinterpret instructions. Keep permissions minimal, verify recipients and use drafts for sensitive mail. |
 | What leaves the host? | HttpsWebhookClient checks the public destination and certificate. Review subscriptions, Claude alerts, log rotation and diagnostic data. | Check what each service receives, backup permissions and hosting log privacy. |
 | Can users roll back? | Updater checks the digest, declared extracted size (250 MB total), web entry point and backup entries. UpdateTest covers legacy manifests and interrupted downloads. | Check the signed archive, network update, low disk space and Docker volume restoration. Keep independent copies of configuration and data. |
 

@@ -154,69 +154,66 @@ final class SettingsPageTest extends TestCase
         self::assertSame('<p>Sig</p>', file_get_contents($this->dir . '/storage/signature.html'));
     }
 
-    public function testDecisionReceiptCannotBeInventedAndExpiredAttemptsStayOnAccess(): void
+    public function testOldCodeCannotSilentlyIgnoreNewAgentRestrictions(): void
     {
         $cookie = $this->login();
         $store = $this->app()->oauthStore();
-        $token = $this->token($cookie);
-        foreach (['approve' => 'Approved.', 'deny' => 'Request denied.'] as $choice => $notice) {
-            $store->claimApproval(null, $choice, 'digest', 'example');
-            $form = ['action' => 'decision', 'decision' => $choice, 'id' => $store->pendingApprovals()[0]['id'], 'token' => $token];
-            $response = $this->request('POST', $form, $cookie);
-            self::assertSame(302, $response->status);
-            $url = $response->headers['Location'];
-            self::assertSame('access', parse_url($url, PHP_URL_FRAGMENT));
-            parse_str(parse_url($url, PHP_URL_QUERY), $query);
-            self::assertStringContainsString($notice, $this->request('GET', [], $cookie, $query)->body);
-            $forged = $query;
-            $forged['deadline']++;
-            self::assertStringNotContainsString($notice, $this->request('GET', [], $cookie, $forged)->body);
-            $query['proof'] = 'invalid';
-            self::assertStringNotContainsString($notice, $this->request('GET', [], $cookie, $query)->body);
-            $repeat = $this->request('POST', $form, $cookie);
-            self::assertSame(400, $repeat->status);
-            self::assertStringContainsString('data-initial="access"', $repeat->body);
-            self::assertStringContainsString('already handled', $repeat->body);
+        $store->saveToken('demo', 'access', 'agent', 'resource', 'mail', 'session', 300);
+        $store->limitConnection('session', 'draft', false, false);
+        mkdir($this->dir . '/code');
+        $backup = $this->dir . '/storage/update/backup';
+        mkdir($backup, 0700, true);
+        file_put_contents($backup . '/.version', '1.0.0-rc.7');
+        try {
+            $response = $this->request('POST', ['action' => 'update_restore', 'token' => $this->token($cookie)], $cookie);
+            self::assertStringContainsString('cannot enforce your new permissions', $response->body);
+            self::assertFileExists($backup . '/.version');
+        } finally {
+            unlink($backup . '/.version');
+            rmdir($backup);
+            rmdir($this->dir . '/code');
         }
+    }
+
+    public function testLegacyWebApprovalCannotSilentlyEnableSending(): void
+    {
+        $config = $this->app()->config()->all();
+        $config['access'] = 'delete';
+        $config['delivery'] = ['require_approval' => true, 'allow_forward' => false];
+        ConfigWriter::write($this->configPath, $config);
+        self::assertSame('draft', $this->app()->access());
+        self::assertTrue($this->app()->canTrash());
+        $cookie = $this->login();
+        $body = $this->request('GET', [], $cookie)->body;
+        self::assertStringContainsString('Web approvals have been retired', $body);
+        self::assertStringNotContainsString('value="decision"', $body);
+        $form = ['action' => 'access', 'access' => 'confirm', 'token' => $this->token($cookie), 'allow_trash' => '1'];
+        self::assertSame(302, $this->request('POST', $form, $cookie)->status);
+        self::assertSame('confirm', $this->app()->access());
+        self::assertTrue($this->app()->canTrash());
+        self::assertFalse($this->app()->canSort());
+        self::assertFalse($this->app()->config()->get('delivery.allow_forward'));
     }
 
     public function testConsentExplainsDeliveryLimitsWithoutListingAddresses(): void
     {
         foreach (Application::ACCESS_LEVELS as $level) {
             $config = $this->app()->config()->all();
-            $config['delivery'] = ['require_approval' => true, 'allow_forward' => false, 'allowed_recipients' => ['private@example.org']];
+            $config['access'] = $level;
+            $config['delivery'] = ['allow_forward' => false, 'allowed_recipients' => ['private@example.org']];
             $app = new Application(Config::fromArray($config));
             $consent = new \Estafette\OAuth\ConsentPage('you@example.com', $level, 'en', $app->deliveryPolicy());
             $body = $consent->consent(['name' => 'Test'], 'https://example.org/callback', [])->body;
             self::assertStringNotContainsString('private@example.org', $body);
-            foreach (['prior approval', 'including Bcc', 'Forwards stay in drafts'] as $rule) {
-                self::assertSame(in_array($level, ['send', 'delete'], true), str_contains($body, $rule));
+            self::assertSame($level === 'confirm', str_contains($body, 'cannot verify your reply'));
+            foreach (['including Bcc', 'Forwards stay in drafts'] as $rule) {
+                self::assertSame(in_array($level, ['confirm', 'send', 'delete'], true), str_contains($body, $rule));
             }
         }
         self::assertSame('draft', Application::cappedAccess('draft', 'send'));
         self::assertSame('read', Application::cappedAccess('delete', 'read'));
         self::assertSame('send', Application::cappedAccess('send', null));
         self::assertSame('read', Application::cappedAccess('send', 'unknown'));
-    }
-
-    public function testOwnerReviewsInertPreviewAndCanDenyOnlyOnce(): void
-    {
-        $store = $this->app()->oauthStore();
-        $preview = '</textarea><script>unexpected()</script>';
-        self::assertSame('pending', $store->claimApproval(null, 'test', 'digest', $preview));
-        $id = $store->pendingApprovals()[0]['id'];
-        $cookie = $this->login();
-        $token = $this->token($cookie);
-        self::assertStringNotContainsString('unexpected()', $this->request('GET')->body);
-        $page = $this->request('GET', [], $cookie)->body;
-        self::assertStringNotContainsString($preview, $page);
-        self::assertStringContainsString('&lt;script&gt;unexpected()', $page);
-        $form = ['action' => 'decision', 'decision' => 'deny', 'id' => $id, 'token' => $token];
-        self::assertSame(400, $this->request('POST', ['token' => 'wrong'] + $form, $cookie)->status);
-        self::assertSame(302, $this->request('POST', $form, $cookie)->status);
-        self::assertFalse($store->decide($id, true));
-        self::assertSame('denied', $store->claimApproval(null, 'test', 'digest', $preview));
-        self::assertSame([], $store->pendingApprovals());
     }
 
     public function testRoutineOptionsPreserveConnectionAndValidateHours(): void
@@ -246,12 +243,12 @@ final class SettingsPageTest extends TestCase
         $token = $this->token($cookie);
         $this->request('POST', ['action' => 'limit', 'family' => 'session', 'level' => 'read', 'token' => $token], $cookie);
         self::assertSame('read', $store->connectionAccess('session'));
-        $form = ['action' => 'delivery', 'recipients' => '@example.org, a@example.com', 'approval' => '1', 'block_forward' => '1', 'token' => $token];
+        $form = ['action' => 'delivery', 'recipients' => '@example.org, a@example.com', 'block_forward' => '1', 'token' => $token];
         self::assertSame(400, $this->request('POST', ['recipients' => 'invalid'] + $form, $cookie)->status);
         $this->request('POST', $form, $cookie);
         $config = $this->app()->config();
         self::assertSame(['@example.org', 'a@example.com'], $config->get('delivery.allowed_recipients'));
-        self::assertTrue($config->get('delivery.require_approval'));
+        self::assertNull($config->get('delivery.require_approval'));
         self::assertFalse($config->get('delivery.allow_forward'));
     }
 
@@ -269,22 +266,6 @@ final class SettingsPageTest extends TestCase
         self::assertSame(400, $this->request('POST', $form, $cookie)->status);
         self::assertSame(302, $this->request('POST', $form + ['scope' => 'all'], $cookie)->status);
         self::assertSame([], $this->app()->config()->get('delivery.allowed_recipients'));
-    }
-
-    public function testReviewShowsBccAndLinkDestinationsAsText(): void
-    {
-        $preview = json_encode([
-            'subject' => 'Review', 'text' => '<em>inert</em>', 'to' => ['alex@example.org'],
-            'bcc' => ['hidden@example.org'], 'html' => '<a href="https://example.org/actual">Label</a>',
-        ], JSON_THROW_ON_ERROR);
-        $this->app()->oauthStore()->claimApproval(null, 'test', 'digest', $preview);
-        $body = $this->request('GET', [], $this->login())->body;
-        self::assertStringContainsString('data-initial="overview"', $body);
-        self::assertStringContainsString('<strong>Bcc</strong> hidden@example.org', $body);
-        self::assertStringContainsString('&lt;em&gt;inert&lt;/em&gt;', $body);
-        self::assertStringContainsString('https://example.org/actual', $body);
-        self::assertStringNotContainsString('href="https://example.org/actual"', $body);
-        self::assertStringContainsString('data-expired=', $body);
     }
 
     public function testSignatureTestRequiresConfirmationAndCannotBeReplayedOrRedirected(): void

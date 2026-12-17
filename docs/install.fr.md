@@ -4,7 +4,7 @@
 
 À la fin de ce guide, vous pourrez demander à votre assistant de retrouver un message et vérifier sa réponse dans vos brouillons. Préparez une boîte de test et l’accès à votre hébergement. [Voir le résultat attendu](first-steps.fr.md).
 
-**Choisissez votre version.** Le ZIP pour mutualisé (0.7.0-alpha) contient les dépendances. Prenez le fichier `estafette-…zip`. Les archives « Source code » de GitHub ne les contiennent pas. Docker construit depuis cette révision installe la 1.0.0-rc.7 avec les correctifs de fiabilité et les contrôles d’envoi ajoutés depuis. Utilisez une boîte de test.
+**[Télécharger la RC8](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8)**. Prenez `estafette-1.0.0-rc.8.zip`, qui contient les dépendances. Les archives « Source code » de GitHub ne les contiennent pas. Utilisez une boîte de test.
 
 Une installation en moins de 15 minutes reste un objectif de validation. Prévoyez un délai supplémentaire pour le DNS et le HTTPS. Pour tester la RC sur mutualisé, [construisez le ZIP localement](validation.fr.md).
 
@@ -109,12 +109,12 @@ Ouvrez ensuite `https://estafette.example.com/setup` et suivez [Remplir la page 
 
 ## Remplir la page d'installation
 
-La RC7 propose quatre étapes après les vérifications de l’accueil. Les écrans du ZIP publié peuvent différer.
+La RC8 propose quatre étapes après les vérifications de l’accueil.
 
 1. **Code d'installation.** Il prouve que l'hébergement est bien à vous. Si un agent a fait l'installation, il vous l'a donné. Sinon, ouvrez le fichier `estafette/storage/setup-code.txt` dans le gestionnaire de fichiers et copiez son contenu. Sous Docker, lancez `docker compose exec --user www-data estafette php bin/estafette setup-code` depuis le dossier contenant `compose.yml`.
 2. **Votre boîte mail.** Tapez l'adresse et son mot de passe. Estafette trouve tout seul les réglages de la boîte. S'il n'y arrive pas, ouvrez *Je veux régler les serveurs moi-même* et recopiez ce que votre hébergeur appelle « serveur entrant » (IMAP) et « serveur sortant » (SMTP). La connexion est testée avant que quoi que ce soit soit enregistré.
 3. **Votre mot de passe Estafette.** Choisissez-en un nouveau, d'au moins 12 caractères, différent de celui de la boîte. Vous le taperez une fois pour autoriser chaque agent.
-4. **Ce que vos agents ont le droit de faire.** Le niveau recommandé, *lire, trier et préparer des brouillons*, n'envoie jamais rien tout seul : les brouillons vous attendent dans votre messagerie.
+4. Par défaut, votre assistant vous montre le mail et attend votre accord dans la conversation. Répondez par écrit ou utilisez le bouton proposé par votre assistant. Vous restez dans la même conversation.
 
 Au récapitulatif, vérifiez les droits. Vous pouvez ajouter votre nom, votre signature HTML, la langue et le fuseau horaire. Cliquez sur **Installer Estafette**. Copiez l’adresse dans votre assistant puis autorisez la connexion. Ouvrez **Tester la connexion** et comparez la réponse à votre boîte. Si le niveau choisi le permet, vérifiez aussi la présence du brouillon. Le test IMAP ne vérifie pas l’envoi SMTP.
 
@@ -154,6 +154,10 @@ Sur Docker ou une copie git, la page donne la commande à lancer sur le serveur.
 ## Changer vos réglages
 
 Ouvrez `https://estafette.example.com/settings` et tapez votre mot de passe Estafette. Vous y retrouvez les agents connectés (et pouvez les déconnecter), le niveau d'accès, votre nom, votre signature et les mots de passe.
+
+La mise à jour conserve les droits existants. Si vous exigiez une validation web, les demandes sont annulées sans envoi et l’envoi reste désactivé. Choisissez un mode dans **Réglages → Envoi des mails**. Les anciens aperçus sont supprimés à l’ouverture du stockage OAuth.
+
+Si la version précédente ne peut pas appliquer vos nouveaux droits, le retour arrière depuis les réglages est bloqué. Pour revenir en arrière, restaurez ensemble le code, la configuration et le stockage sauvegardés avant la mise à jour. Isolez d’abord la boîte et vérifiez les anciennes demandes, les connexions révoquées et les envois récents avant de reconnecter vos agents.
 
 Dans la RC, vérifiez les droits par agent, les [règles d’envoi](try-it.fr.md#contrôler-les-envois) et le diagnostic. Relisez le rapport avant partage.
 

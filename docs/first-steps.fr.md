@@ -29,7 +29,7 @@ Ouvrez **Brouillons** dans votre application mail. Vérifiez le destinataire, l�
 ## 4. Choisissez jusqu’où déléguer
 
 - Pour garder la décision finale dans votre messagerie, conservez **Brouillons**. Ce niveau permet aussi de classer les mails.
-- Pour autoriser certains envois, [définissez vos règles](interface.fr.md). Un accord ponctuel autorise une tentative identique pendant le délai affiché. L’assistant doit encore la lancer.
+- Par défaut, votre assistant vous montre le mail et attend votre accord dans la conversation. Répondez par écrit ou utilisez le bouton proposé par votre assistant. Vous restez dans la même conversation.
 - Pour arrêter le partage, révoquez la connexion dans les réglages. Les données déjà consultées peuvent rester chez le fournisseur de l’assistant selon ses conditions.
 
 Un message peut demander à votre assistant de transmettre un document ou de suivre un lien. Vérifiez toujours la demande et les destinataires, surtout en copie cachée. [Comprendre les données partagées](../SECURITY.md#français).

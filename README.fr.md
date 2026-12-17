@@ -8,9 +8,21 @@
 
 **Estafette relie votre boîte mail à ChatGPT ou à Claude.** Posez votre question comme vous le feriez à un collègue. Votre assistant retrouve les échanges, en résume les points importants et dépose sa proposition **dans le dossier Brouillons de votre messagerie habituelle**.
 
-Ouvrez le brouillon sur votre téléphone, changez une phrase et envoyez-le quand vous êtes prêt. **Par défaut, votre assistant ne peut rien envoyer.**
+Ouvrez le brouillon sur votre téléphone, changez une phrase et envoyez-le quand vous êtes prêt.
 
-[Ma boîte est-elle compatible ?](docs/mailboxes.fr.md) · [Voir les écrans](docs/interface.fr.md) · [Faire un premier essai](docs/first-steps.fr.md)
+[Ma boîte est-elle compatible ?](docs/mailboxes.fr.md) · [Faire un premier essai](docs/first-steps.fr.md)
+
+## De votre demande à vos brouillons
+
+![Votre assistant prépare une demande de délai pour le devis. Estafette enregistre sa réponse dans vos brouillons. Vous la relisez et décidez de l’envoyer.](docs/images/draft.fr.svg)
+
+## Vous choisissez qui envoie le mail
+
+Par défaut, votre assistant vous montre le mail et attend votre accord dans la conversation. Répondez par écrit ou utilisez le bouton proposé par votre assistant. Vous restez dans la même conversation.
+
+![Les trois modes d’envoi dans Estafette](docs/images/rules.fr.png)
+
+[Découvrir les six écrans clés](docs/interface.fr.md)
 
 ## Trois façons de gagner du temps
 
@@ -24,13 +36,7 @@ Ouvrez le brouillon sur votre téléphone, changez une phrase et envoyez-le quan
 
 Votre courrier reste chez votre fournisseur. L’assistant reçoit les informations qu’il consulte. [Comprendre le trajet de vos données](SECURITY.md#français)
 
-> **Quelle version allez-vous installer ?** Cette révision est en **1.0.0-rc.7**. Le [dernier ZIP publié](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) est la **0.7.0-alpha**. Il précède les correctifs de la 0.7.1 et les contrôles décrits ci-dessous. Pour essayer la RC, utilisez les [sources](docs/try-it.fr.md) ou [Docker](docs/install.fr.md#sur-un-vps). La validation en conditions réelles reste en cours.
-
-## Estafette en images
-
-![Vue d’ensemble avec une demande en attente](docs/images/overview.fr.png)
-
-[Découvrir les six écrans clés](docs/interface.fr.md)
+> **[Télécharger la préversion 1.0.0-rc.8](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8)** · Choisissez le fichier `estafette-1.0.0-rc.8.zip`. Les essais terrain se poursuivent. Utilisez une boîte de test.
 
 ## Choisir une installation
 
@@ -45,16 +51,17 @@ Vérifiez [les prérequis de votre boîte](docs/mailboxes.fr.md) et les [options
 
 ## Définir les droits
 
-| Niveau | Lire et chercher | Trier et rédiger | Envoyer | Corbeille |
-|---|:---:|:---:|:---:|:---:|
-| `read` | ✓ | | | |
-| **`draft`** (par défaut) | ✓ | ✓ | | |
-| `send` | ✓ | ✓ | ✓ | |
-| `delete` | ✓ | ✓ | ✓ | ✓ |
+| Mode | Qui envoie le mail ? |
+|---|---|
+| Brouillons · `draft` | Vous, depuis votre messagerie. |
+| **Envoi avec confirmation · `confirm`** (par défaut à l’installation) | L’assistant après votre accord dans la conversation. |
+| Envoi sans confirmation · `send` | L’assistant peut envoyer directement dans les limites fixées. |
+
+**Lecture seule** (`read`) interdit toute modification. Pour les autres modes, le classement et la corbeille se règlent séparément.
 
 Dans `/settings`, limitez chaque connexion OAuth sous le plafond global. Vous pouvez imposer les brouillons pour les transferts ou les destinataires hors liste, y compris en copie cachée. Aucun outil ne propose de suppression définitive.
 
-**Accord facultatif avant envoi.** Vérifiez le message dans `/settings#access`. L’accord autorise une seule tentative dans les dix minutes suivant la demande. L’agent doit répéter l’opération à l’identique. Un accord seul ne déclenche aucun envoi. [Comprendre les règles et les reprises](docs/try-it.fr.md#contrôler-les-envois).
+L’assistant recueille votre accord. Estafette vérifie que le message correspond à l’aperçu, mais ne peut pas vérifier votre réponse. Pour garder la main sur chaque envoi, choisissez **Brouillons**. [Règles et reprises](docs/try-it.fr.md#contrôler-les-envois).
 
 ![Du brouillon à l’envoi selon vos règles](docs/images/delivery.fr.svg)
 

@@ -12,6 +12,21 @@ Ce tableau se remplit à partir d'installations réelles, une ligne par combinai
 | O2Switch | Mutualisé, cPanel, archive zip | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Tout fonctionne sauf les alertes, que Claude ne gère pas encore | mainteneur, déc. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Tout fonctionne, alertes comprises | mainteneur, déc. 2026 |
 
+## 1.0.0-rc.8
+
+**Préversion.** Après chaque essai, remplacer « À faire » par la date, la révision ou le SHA-256, le client et sa version, le résultat et les réserves. Utiliser une ligne par appareil si les résultats diffèrent. Ne publier aucune adresse privée.
+
+| Installation | ChatGPT | Claude | Routine Claude | Suivi sur sept jours |
+|---|---|---|---|---|
+| Mutualisé · ZIP | À faire | À faire | À faire | À faire |
+| VPS · Docker | À faire | À faire | À faire | À faire |
+
+[Procédure et critères](validation.fr.md). Les essais locaux avec GreenMail ne remplissent aucune case de ce tableau.
+
+## 1.0.0-rc.7.1
+
+PHP 8.4 et GreenMail en local, tests unitaires PHP 8.2 et 8.3, Chromium en français et anglais sur neuf largeurs avec et sans JavaScript, WebKitGTK et connecteur local. Les essais dans ChatGPT et Claude sur ordinateur et téléphone restent à effectuer.
+
 ## 1.0.0-rc.7
 
 Essais locaux sur données de test. PHP 8.4 avec GreenMail, 220 tests. PHP 8.2 et 8.3, 182 tests unitaires chacun. Chromium en deux langues avec et sans JavaScript sur neuf largeurs. WebKitGTK 2.52.6 sur Linux, 112 contrôles de mise en page en français et anglais à 320, 390, 768 et 1 280 px. Le rendu sur Safari et téléphone reste à vérifier. [Revue et limites](review.fr.md).

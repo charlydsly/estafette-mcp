@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420" role="img" aria-labelledby="title description">
+<title id="title">From a quote to a reply ready for review</title>
+<desc id="description">You ask your assistant to request more time. Estafette saves the reply in Drafts for you to review and send.</desc>
+<defs>
+<pattern id="post" width="118" height="89" patternUnits="userSpaceOnUse">
+<g transform="translate(22 26) rotate(-12)" stroke="#e8e8e8" fill="none"><rect width="22" height="15" rx="3"/><path d="M1 2l10 7 10-7"/></g>
+</pattern>
+<radialGradient id="paper"><stop stop-color="#fff"/><stop offset="1" stop-color="#f6f6f6"/></radialGradient>
+<filter id="lift" x="-25%" y="-30%" width="150%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+</defs>
+<rect width="920" height="420" fill="url(#paper)"/>
+<rect width="920" height="420" fill="url(#post)"/>
+<g font-family="Inter, Arial, sans-serif" fill="#171717" font-size="19">
+<rect x="30" y="82" width="346" height="276" rx="22" opacity=".09" filter="url(#lift)"/>
+<rect x="30" y="74" width="346" height="276" rx="22" fill="white" stroke="#e6e6e6"/>
+<g transform="translate(55 98)" fill="none" stroke="#086543" stroke-width="2" stroke-linejoin="round">
+<path d="M5 1h15q4 0 4 4v10q0 4-4 4H10l-8 5V5q0-4 3-4Z"/>
+<path d="M7 8h12M7 13h8"/>
+</g>
+<text x="91" y="118" font-size="22" font-weight="bold">Your assistant</text>
+<path d="M30 140h346" stroke="#eee"/>
+<rect x="64" y="158" width="292" height="103" rx="16" fill="#f3f4f4"/>
+<text x="80" y="186">Find Thursday’s quote.
+<tspan x="80" dy="26">Draft a reply asking for</tspan>
+<tspan x="80" dy="26">one more week to decide.</tspan></text>
+<g fill="#086543"><path d="M63 279Q65 292 77 293Q65 295 63 307Q61 295 49 293Q61 291 63 279Z"/><path d="M75 274Q76 280 81 281Q76 282 75 288Q74 282 69 281Q74 280 75 274Z"/></g>
+<text x="89" y="295" font-size="18">I’ll take care of it! I’ll draft
+<tspan x="89" dy="24">the reply without sending it.</tspan></text>
+<path d="M376 207H520" stroke="#15815b" stroke-width="2" stroke-dasharray="4 5"/>
+<path d="m510 200 9 7-9 7" fill="none" stroke="#086543" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="417" y="182" width="58" height="58" rx="17" opacity=".1" filter="url(#lift)"/>
+<rect x="417" y="178" width="58" height="58" rx="17" fill="#086543"/>
+<g stroke="white" stroke-width="2.3" stroke-linejoin="round" fill="none"><rect x="430" y="196" width="32" height="22" rx="4"/><path d="m431 198 15 11 15-11"/></g>
+<text x="446" y="263" font-size="17" text-anchor="middle" font-weight="bold">Estafette</text>
+<rect x="524" y="44" width="366" height="348" rx="22" opacity=".1" filter="url(#lift)"/>
+<rect x="524" y="36" width="366" height="348" rx="22" fill="white" stroke="#e3e5e4"/>
+<path d="M549 77V60q0-3 3-3h7l4 4h11q3 0 3 3v13q0 3-3 3h-22q-3 0-3-3Z" fill="#e6f6ed" stroke="#086543" stroke-width="2"/>
+<text x="589" y="77" font-size="22" font-weight="bold">Your drafts</text>
+<path d="M524 101h366M549 166h316" stroke="#eee"/>
+<text x="549" y="142" font-size="22" font-weight="bold">Re: June 12 quote</text>
+<text x="549" y="202">Hi Alex,
+<tspan x="549" dy="39">Thanks for the quote. Could I</tspan>
+<tspan x="549" dy="26">have one more week to make</tspan>
+<tspan x="549" dy="26">a decision?</tspan></text>
+<rect x="549" y="324" width="316" height="38" rx="10" fill="#e6f6ed"/>
+<text x="707" y="349" text-anchor="middle" font-weight="bold" font-size="17" fill="#086543">Ready for review · Not sent</text>
+</g></svg>

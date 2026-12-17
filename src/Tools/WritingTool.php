@@ -12,9 +12,9 @@ use Estafette\Mail\Outgoing;
 use Estafette\Mcp\ToolError;
 
 /**
- * Base of the tools that write email. In draft mode (the default) they
+ * Base of the tools that write email. In draft mode they
  * create a draft in the Drafts folder; direct sending must be enabled by the
- * user ("send" access), and even then the agent may ask for a draft.
+ * user ("confirm" or "send" access), and even then the agent may ask for a draft.
  */
 abstract class WritingTool extends MailTool
 {
@@ -40,8 +40,8 @@ abstract class WritingTool extends MailTool
     /** Sentence appended to descriptions, so the agent knows what will happen. */
     protected function modeSentence(): string
     {
-        if ($this->canSend && $this->outbox->needsApproval()) {
-            return ' Sending needs an idempotency_key and owner approval in /settings. Use draft_only to save a draft. Always check mode.';
+        if ($this->canSend && $this->outbox->needsConfirmation()) {
+            return ' ' . \Estafette\Mail\DeliveryPolicy::INSTRUCTIONS;
         }
 
         return $this->canSend
@@ -57,6 +57,10 @@ abstract class WritingTool extends MailTool
             'description' => 'Unique key for one operation. Reuse for retries within 24 hours to prevent duplicates.',
         ]] : [];
         if ($this->canSend && $this->name() !== 'save_draft') {
+            if ($this->outbox->needsConfirmation()) {
+                $properties['confirmation_ref'] = ['type' => 'string', 'pattern' => '^[0-9a-f]{32}$',
+                    'description' => 'Omit for preview. Supply its reference only after explicit user confirmation in chat.'];
+            }
             $properties['draft_only'] = ['type' => 'boolean', 'default' => false, 'description' => 'Save as a draft instead of sending.'];
         }
 
@@ -74,7 +78,11 @@ abstract class WritingTool extends MailTool
         if ($key !== null && (!is_string($key) || trim($key) === '' || strlen($key) > 128)) {
             throw new ToolError('Provide a non-empty idempotency_key of at most 128 bytes.');
         }
-        $result = $send ? $this->outbox->send($message, $key, $tool) : $this->outbox->saveDraft($message, $key);
+        $reference = $arguments['confirmation_ref'] ?? null;
+        if ($reference !== null && (!is_string($reference) || !preg_match('/^[0-9a-f]{32}$/D', $reference))) {
+            throw new ToolError('Invalid confirmation reference.');
+        }
+        $result = $send ? $this->outbox->send($message, $key, $tool, $reference) : $this->outbox->saveDraft($message, $key);
         if ($result['mode'] === 'not_sent') {
             return $result;
         }

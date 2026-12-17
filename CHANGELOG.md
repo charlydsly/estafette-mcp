@@ -2,9 +2,27 @@
 
 [Français](CHANGELOG.fr.md) · [Documentation](docs/README.md) · [Roadmap](ROADMAP.md)
 
-## On main · no release ZIP yet
+## 1.0.0-rc.8 prerelease
 
-These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
+[ZIP, SHA-256 checksum and provenance attestation](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8) · [Field tests](docs/validation.md)
+
+### 1.0.0-rc.8
+
+RC8 prepares for field testing and keeps the three sending modes unchanged. A new test uses two OAuth connections on one mailbox and checks recovery after a lost server response. The RC7 migration check now covers pending requests and previously granted web approvals.
+
+### 1.0.0-rc.7.1
+
+| Mode | Who sends the email? |
+|---|---|
+| Drafts · `draft` | You do, from your mail app. |
+| **Send with confirmation · `confirm`** (new installation default) | Your assistant after your OK in chat. |
+| Send without confirmation · `send` | Your assistant can send directly within your limits. |
+
+**Read only** (`read`) prevents all changes. For other modes, sorting and Trash are separate permissions.
+
+Your assistant collects your consent. Estafette checks that the message matches the preview but cannot verify your reply. To send each email yourself, choose **Drafts**.
+
+Upgrading preserves existing permissions. If you required web approval, pending requests are cancelled without sending and sending remains disabled. Choose a mode under **Settings → Sending email**. Old previews are removed when the OAuth store opens.
 
 ### 1.0.0-rc.7
 

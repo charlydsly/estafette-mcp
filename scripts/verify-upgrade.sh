@@ -3,6 +3,11 @@
 set -euo pipefail
 old="$1"
 new="$2"
+profile="${3:-draft}"
+case "$profile" in
+    draft|web-approval) ;;
+    *) echo "Expected draft or web-approval" >&2; exit 2 ;;
+esac
 root="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -11,6 +16,9 @@ unzip -q "$root/dist/estafette-$old.zip" -d "$work"
 cd "$work/estafette"
 mkdir -p storage
 echo '<?php return ["account"=>["email"=>"owner@example.org"],"access"=>"draft","updates"=>["check"=>false]];' > config.php
+if [[ "$profile" == web-approval ]]; then
+    echo '<?php return ["account"=>["email"=>"owner@example.org"],"access"=>"delete","delivery"=>["require_approval"=>true],"updates"=>["check"=>false]];' > config.php
+fi
 echo '<b>Signature Example</b>' > storage/signature.html
 echo 'keep' > storage/probe
 check() {
@@ -22,7 +30,26 @@ check() {
         $store = $app->oauthStore();
         if ($argv[1] === "init") $store->saveToken("probe", "access", "agent", "resource", "mail", "probe", 600);
         if (!$store->token("probe", "access")) exit(1);
-    ' "$2"
+        if ($argv[2] !== "web-approval") exit(0);
+        if ($argv[1] === "init") {
+            $store->limitConnection("probe", "send");
+            foreach (["approved", "pending"] as $key) {
+                if ($store->claimApproval("probe", $key, "digest", "example") !== "pending") exit(1);
+                if ($key === "approved" && !$store->decide($store->pendingApprovals()[0]["id"], true)) exit(1);
+            }
+        } elseif ($argv[1] === "upgraded") {
+            $agent = new Estafette\Application($app->config(), "probe");
+            if ($app->access() !== "draft" || !$app->canTrash() || !$app->legacyApproval()) exit(1);
+            if ($agent->access() !== "draft" || $agent->canTrash()) exit(1);
+            $db = new PDO("sqlite:storage/estafette.sqlite");
+            $tables = $db->query("SELECT name FROM sqlite_master")->fetchAll(PDO::FETCH_COLUMN);
+            if (in_array("approvals", $tables, true)) exit(1);
+        } else {
+            if ($store->pendingApprovals() !== [] || $store->connectionAccess("probe") !== "send") exit(1);
+            // An old grant must not survive the round trip, even with the same operation key.
+            if ($store->claimApproval("probe", "approved", "digest", "example") !== "pending") exit(1);
+        }
+    ' "$2" "$profile"
     sha256sum -c "$work/state.sha256"
 }
 sha256sum config.php storage/signature.html storage/probe > "$work/state.sha256"

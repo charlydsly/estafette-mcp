@@ -6,6 +6,7 @@ namespace Estafette\Tests\Integration;
 
 use Estafette\Application;
 use Estafette\Config;
+use Estafette\Http\Request;
 use Estafette\Imap\ImapClient;
 use Estafette\Imap\ImapException;
 use Estafette\Imap\Literal;
@@ -306,7 +307,25 @@ final class WritingIntegrationTest extends TestCase
         self::assertStringContainsString('Sending limit reached', $response['result']['content'][0]['text']);
     }
 
-    public function testApprovalForAnExactMessageAndFallbackForRestrictedRecipients(): void
+    public function testReplyAndForwardWaitForChatConfirmation(): void
+    {
+        $app = $this->app('confirm');
+        foreach (['reply_message', 'forward_message'] as $tool) {
+            $args = ['folder' => 'Écrire', 'uid' => $this->originalUid(), 'body' => 'Example'];
+            if ($tool === 'forward_message') {
+                $args['to'] = ['test@example.com'];
+            }
+            self::assertSame('key_required', $this->call($app, $tool, $args)['confirmation']);
+            $preview = $this->call($app, $tool, $args + ['idempotency_key' => $tool]);
+            self::assertSame('not_sent', $preview['mode']);
+            self::assertSame('pending', $preview['confirmation']);
+            self::assertSame($tool, $preview['preview']['tool']);
+            self::assertNotEmpty($preview['preview']['to']);
+            self::assertStringContainsString('Example', $preview['preview']['text']);
+        }
+    }
+
+    public function testChatConfirmationForAnExactMessageAndFallbackForRestrictedRecipients(): void
     {
         if (self::$smtpPort === null) {
             self::markTestSkipped('Requires disposable SMTP.');
@@ -314,20 +333,20 @@ final class WritingIntegrationTest extends TestCase
         $dir = self::$storage . '-approval';
         $app = new Application(Config::fromArray([
             'storage_path' => $dir,
-            'delivery' => ['require_approval' => true, 'allowed_recipients' => ['@example.com'], 'allow_forward' => false],
+            'access' => 'confirm',
+            'delivery' => ['allowed_recipients' => ['@example.com'], 'allow_forward' => false],
         ] + $this->app('send')->config()->all()));
         try {
             $args = ['to' => ['test@example.com'], 'subject' => 'Approval', 'body' => 'Hello', 'idempotency_key' => 'operation'];
             $result = $this->call($app, 'send_message', $args);
-            self::assertSame('pending', $result['approval']);
-            $store = $app->oauthStore();
-            $review = $store->pendingApprovals()[0];
-            self::assertStringContainsString('Hello', $review['preview']);
-            self::assertTrue($store->decide($review['id'], true));
+            self::assertSame('pending', $result['confirmation']);
+            self::assertSame('not_sent', $result['mode']);
+            self::assertStringContainsString('Hello', $result['preview']['text']);
+            $args['confirmation_ref'] = $result['confirmation_ref'];
             foreach ([['body' => 'Changed'], ['bcc' => ['extra@example.com']], ['attachments' => [
                 ['filename' => 'test.txt', 'content_base64' => base64_encode('added')],
             ]]] as $change) {
-                self::assertSame('changed', $this->call($app, 'send_message', $change + $args)['approval']);
+                self::assertSame('changed', $this->call($app, 'send_message', $change + $args)['confirmation']);
             }
             self::assertSame('sent', $this->call($app, 'send_message', $args)['mode']);
             self::assertTrue($this->call($app, 'send_message', $args)['replayed']);
@@ -336,6 +355,73 @@ final class WritingIntegrationTest extends TestCase
             self::assertSame('delivery_policy', $blocked['reason']);
             $forward = $this->call($app, 'forward_message', ['folder' => 'Écrire', 'uid' => $this->originalUid(), 'to' => ['test@example.com']]);
             self::assertSame('draft', $forward['mode']);
+        } finally {
+            array_map('unlink', glob($dir . '/*') ?: []);
+            @rmdir($dir);
+        }
+    }
+
+    public function testTwoConnectionsAndLostConfirmationResponse(): void
+    {
+        if (self::$smtpPort === null) {
+            self::markTestSkipped('Requires disposable SMTP.');
+        }
+        $dir = self::$storage . '-connections';
+        $app = new Application(Config::fromArray([
+            'storage_path' => $dir,
+            'public_url' => 'https://mail.example.com',
+        ] + $this->app('confirm')->config()->all()));
+        $subject = 'Recovery ' . bin2hex(random_bytes(6));
+        $args = ['to' => ['test@example.com'], 'subject' => $subject, 'body' => 'Example', 'idempotency_key' => $subject];
+        $mailbox = new Mailbox(static fn (): ImapClient => self::client());
+        $count = static fn (string $folder): int => $mailbox->search($folder, (new SearchQuery())->subject($subject))['total'];
+        $request = static function (string $token, array $arguments) use ($app) {
+            return $app->httpApp()->handle(new Request('POST', '/mcp', [
+                'Authorization' => 'Bearer ' . $token, 'Content-Type' => 'application/json',
+            ], body: json_encode([
+                'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+                'params' => ['name' => 'send_message', 'arguments' => $arguments],
+            ], JSON_THROW_ON_ERROR)));
+        };
+        $call = static function (string $token, array $arguments) use ($request): array {
+            $response = $request($token, $arguments);
+            self::assertSame(200, $response->status);
+            $result = json_decode($response->body, true, flags: JSON_THROW_ON_ERROR)['result'];
+            self::assertFalse($result['isError'], $result['content'][0]['text']);
+
+            return $result['structuredContent'];
+        };
+
+        try {
+            $store = $app->oauthStore();
+            foreach (['writer', 'assistant'] as $agent) {
+                $store->saveToken($agent, 'access', $agent, $app->authorizationServer()->resource(), 'mail', $agent, 300);
+            }
+            $store->limitConnection('writer', 'draft');
+            $store->limitConnection('assistant', 'send');
+            self::assertSame('draft', $call('writer', $args)['mode']);
+            self::assertSame(1, $count('Drafts'));
+            // The global confirmation requirement overrides the less restrictive connection.
+            $preview = $call('assistant', $args);
+            self::assertSame('pending', $preview['confirmation']);
+            $confirmed = $args + ['confirmation_ref' => $preview['confirmation_ref']];
+            $store->limitConnection('writer', 'confirm');
+            self::assertSame('invalid', $call('writer', $confirmed)['confirmation']);
+            self::assertSame(0, $count('INBOX'));
+            self::assertSame(0, $count('Sent'));
+
+            // Discard the first response as if the connection dropped after delivery.
+            $request('assistant', $confirmed);
+            $receipt = $call('assistant', $confirmed);
+            self::assertSame('sent', $receipt['mode']);
+            self::assertTrue($receipt['replayed']);
+            $store->revokeFamily('assistant');
+            self::assertSame(401, $request('assistant', $confirmed)->status);
+            for ($i = 0; $i < 20 && $count('INBOX') === 0; ++$i) {
+                usleep(200_000);
+            }
+            self::assertSame(1, $count('INBOX'));
+            self::assertSame(1, $count('Sent'));
         } finally {
             array_map('unlink', glob($dir . '/*') ?: []);
             @rmdir($dir);

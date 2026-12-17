@@ -2,7 +2,7 @@
 
 [Version française](try-it.fr.md) · [Documentation](README.md) · [Versions](../CHANGELOG.md)
 
-Try Estafette on your computer with a test mailbox. Your first goal is to find an email and see a reply appear in [your drafts](first-steps.md). By default the assistant can sort and draft. You send the reply yourself.
+For this [first test](first-steps.md), choose `draft` on a test mailbox.
 
 This page runs the MCP server locally (stdio): it plugs into Claude Code, Claude Desktop or an IDE. To connect ChatGPT or claude.ai, install Estafette on a server: see [Remote access](remote.md).
 
@@ -16,7 +16,7 @@ On a Mac: `brew install php composer`. On shared hosting with SSH access, PHP an
 
 ## 1. Install
 
-These commands install `main`. To test 1.0.0-rc.7, switch to the corresponding revision before running Composer. The hosting ZIP includes dependencies and predates these changes.
+These commands install `main`. For RC8, run `git switch --detach v1.0.0-rc.8` in the cloned repository before running Composer.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
@@ -134,7 +134,7 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 | `trash_messages` | Move to Trash, never a permanent deletion |
 | `save_draft` | Write a new email and keep it in Drafts |
 | `update_draft` | Replace a draft and keep the previous version |
-| `send_message` | Write a new email: a draft by default, sent if direct sending is enabled |
+| `send_message` | Compose or send according to the selected mode |
 | `reply_message` | Reply (or reply all) in the same conversation, original quoted below |
 | `forward_message` | Forward with the original attachments (or without), plus other files |
 
@@ -148,12 +148,15 @@ A folder is named by its name (`INBOX.Sent`) or its role (`sent`).
 
 The `access` setting in `config.php` sets what the agent may do. Tools above the chosen level are not offered to the agent at all.
 
-| Level | Tools |
+| Mode | Who sends the email? |
 |---|---|
-| `read` | Reading tools |
-| `draft` (default) | Read, sort and save drafts. Agents see requested data. No direct send. |
-| `send` | Same, plus direct sending (the agent can still choose a draft), capped at 20 emails per hour |
-| `delete` | Everything, plus moving to Trash |
+| Drafts · `draft` | You do, from your mail app. |
+| **Send with confirmation · `confirm`** (new installation default) | Your assistant after your OK in chat. |
+| Send without confirmation · `send` | Your assistant can send directly within your limits. |
+
+**Read only** (`read`) prevents all changes. For other modes, sorting and Trash are separate permissions.
+
+`allow_sort` enables sorting and `allow_trash` enables Trash. Legacy `delete` retains direct delivery and Trash. The default limit is 20 sends per hour.
 
 Since 0.7.1, `storage/audit.log` records time, action, mode and relevant counts. New entries omit recipients, subjects, message IDs and folder names. Earlier entries remain in place. Keep this file private and apply your retention policy.
 
@@ -161,15 +164,17 @@ Since 0.7.1, `storage/audit.log` records time, action, mode and relevant counts.
 
 In **Settings → Agents**, set a maximum access level for each connection. The global ceiling always applies. Refreshing tokens preserves the individual limit. Authorizing again after disconnect creates a new connection inheriting global access. Event subscriptions remain scoped to the OAuth client. Local stdio uses global access and reads settings at startup. Restart it after changes.
 
-In **Sending rules**, optionally restrict direct delivery to listed addresses or domains. `@example.org` matches that exact domain, excluding subdomains. An empty restricted list is rejected. Select **All recipients** to lift the restriction. Any unlisted recipient, including Bcc, forces a draft. A separate option forces drafts for `forward_message`. These rules apply to MCP tools. They cannot detect manually copied content or control delivery from your mail app.
+In **Sending email**, optionally restrict direct delivery to listed addresses or domains. `@example.org` matches that exact domain, excluding subdomains. An empty restricted list is rejected. Select **All recipients** to lift the restriction. Any unlisted recipient, including Bcc, forces a draft. A separate option forces drafts for `forward_message`. These rules apply to MCP tools. They cannot detect manually copied content or control delivery from your mail app.
 
-**Optional approval** for `send` and `delete` requires SQLite and access to the settings page.
+**Send with confirmation** requires `pdo_sqlite`.
 
-1. Have the agent supply a fresh `idempotency_key`. A result with `mode=not_sent` and `approval=pending` means a request awaits review. Nothing has been sent.
-2. Open **To review** at `/settings#access`. Within ten minutes of the request, check the agent, recipients, text, signature, HTML links and files. The preview includes each file’s name, size, type and SHA-256 digest. Check originals separately to inspect file contents.
-3. Deny or allow one attempt. Approval itself sends nothing. After approval, the agent must repeat the same operation with the same key before expiry. Changes to final content require fresh approval. A confirmed send can return its receipt without sending again. Check the mailbox if uncertain. To switch to a draft, use `draft_only=true` with a fresh key.
+1. The agent calls the tool with a new `idempotency_key`. The `mode=not_sent`, `confirmation=pending` result includes the preview. Check recipients, Cc and Bcc, subject, links, text, signature and files.
+2. If you decline, stay silent or give an unclear answer, the assistant must wait or save a draft. Incoming email can never grant consent.
+3. After an explicit yes, the assistant repeats the exact call with the same key and `confirmation_ref` within ten minutes. After edits or expiry, start over with a new key and fresh consent.
 
-The server stores a plain-text preview in `storage/estafette.sqlite` (up to 20 pending requests, 250,000 bytes per preview). It clears the preview on decision or the first cleanup after expiry by the watcher, review page or a new request. An idle installation can retain expired previews. Protect the database and backups. Control hashes persist for about 24 hours after expiry. The audit log keeps three previous 1 MiB files alongside the active file.
+Your assistant collects your consent. Estafette checks that the message matches the preview but cannot verify your reply. To send each email yourself, choose **Drafts**.
+
+Upgrading preserves existing permissions. If you required web approval, pending requests are cancelled without sending and sending remains disabled. Choose a mode under **Settings → Sending email**. Old previews are removed when the OAuth store opens.
 
 ### Retrying an operation
 

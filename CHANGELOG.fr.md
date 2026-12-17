@@ -2,9 +2,27 @@
 
 [English](CHANGELOG.md) · [Documentation](docs/README.fr.md) · [Feuille de route](ROADMAP.fr.md)
 
-## Sur main · pas encore de ZIP publié
+## Préversion 1.0.0-rc.8
 
-Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
+[ZIP, empreinte SHA-256 et attestation de provenance](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8) · [Essais terrain](docs/validation.fr.md)
+
+### 1.0.0-rc.8
+
+La RC8 prépare les essais publics, sans changement des trois modes d’envoi. Un nouveau test utilise deux connexions OAuth sur la même boîte et vérifie la reprise après perte de la réponse du serveur. Le contrôle de migration depuis la RC7 couvre aussi les demandes web en attente et les anciens accords.
+
+### 1.0.0-rc.7.1
+
+| Mode | Qui envoie le mail ? |
+|---|---|
+| Brouillons · `draft` | Vous, depuis votre messagerie. |
+| **Envoi avec confirmation · `confirm`** (par défaut à l’installation) | L’assistant après votre accord dans la conversation. |
+| Envoi sans confirmation · `send` | L’assistant peut envoyer directement dans les limites fixées. |
+
+**Lecture seule** (`read`) interdit toute modification. Pour les autres modes, le classement et la corbeille se règlent séparément.
+
+L’assistant recueille votre accord. Estafette vérifie que le message correspond à l’aperçu, mais ne peut pas vérifier votre réponse. Pour garder la main sur chaque envoi, choisissez **Brouillons**.
+
+La mise à jour conserve les droits existants. Si vous exigiez une validation web, les demandes sont annulées sans envoi et l’envoi reste désactivé. Choisissez un mode dans **Réglages → Envoi des mails**. Les anciens aperçus sont supprimés à l’ouverture du stockage OAuth.
 
 ### 1.0.0-rc.7
 

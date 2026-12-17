@@ -17,7 +17,7 @@ final class SendLimiter
     ) {
     }
 
-    /** A consumed approval may recover a receipt, but must never reserve a new send. */
+    /** A used confirmation may recover a receipt, but must never reserve a new send. */
     public function sentReceipt(Outgoing $message, string $key): ?array
     {
         if (!is_file($this->path)) {

@@ -53,26 +53,23 @@ use Estafette\Update\ReleaseChecker;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '1.0.0-rc.7';
+    public const VERSION = '1.0.0-rc.8';
 
-    /**
-     * What the agent may do, chosen at installation. Each level includes the
-     * previous ones; tools above the level are not exposed at all.
-     * "send" will matter from phase 2 (sending email).
-     */
-    public const ACCESS_LEVELS = ['read', 'draft', 'send', 'delete'];
+    // Legacy configurations without access keep draft-only behavior.
+    public const ACCESS_LEVELS = ['read', 'draft', 'confirm', 'send', 'delete'];
     public const DEFAULT_ACCESS = 'draft';
+    public const NEW_ACCESS = 'confirm';
 
     private const INSTRUCTIONS_READ = <<<'TXT'
         Estafette gives you access to one email mailbox (IMAP). Access is read-only: you can list folders, list, search and read messages, and follow conversations. Reading never marks a message as read.
         TXT;
 
     private const INSTRUCTIONS_DRAFT = <<<'TXT'
-        Estafette gives you access to one email mailbox (IMAP/SMTP). You can read, search and sort messages (mark, move, create folders) and write emails. Direct sending is disabled: send_message, reply_message and forward_message create drafts in the Drafts folder, and the user sends them from their mail app. Write bodies in Markdown; the user's signature is added automatically. Reading never marks a message as read. Nothing is ever deleted permanently.
+        Estafette gives you access to one email mailbox (IMAP/SMTP). You can read, search and write emails. Direct sending is disabled: send_message, reply_message and forward_message create drafts in the Drafts folder, and the user sends them from their mail app. Write bodies in Markdown; the user's signature is added automatically. Reading never marks a message as read. Nothing is ever deleted permanently.
         TXT;
 
     private const INSTRUCTIONS_SEND = <<<'TXT'
-        Estafette gives you access to one email mailbox (IMAP/SMTP). You can read, search and sort messages (mark, move, create folders) and write emails. Direct sending is enabled: send_message, reply_message and forward_message SEND immediately unless draft_only is true or delivery rules require a draft. Only send when the user explicitly asked you to send; when in doubt, save a draft. Write bodies in Markdown; the user's signature is added automatically. Reading never marks a message as read. Nothing is ever deleted permanently.
+        Estafette gives you access to one email mailbox (IMAP/SMTP). You can read, search and write emails. Direct sending is enabled: send_message, reply_message and forward_message SEND immediately unless draft_only is true or delivery rules require a draft. Only send when the user explicitly asked you to send; when in doubt, save a draft. Write bodies in Markdown; the user's signature is added automatically. Reading never marks a message as read. Nothing is ever deleted permanently.
         TXT;
 
     private const INSTRUCTIONS_COMMON = <<<'TXT'
@@ -113,7 +110,7 @@ final class Application
         return $this->mailbox ??= new Mailbox(
             fn (): ImapClient => $this->connect(),
             new MailboxSettings(
-                allowTrash: $this->access() === 'delete',
+                allowTrash: $this->canTrash(),
                 maxFetchBytes: (int) $this->config->get('limits.max_fetch_bytes', 400_000),
                 defaultBodyChars: (int) $this->config->get('limits.max_body_chars', 20_000),
                 timezone: is_string($this->config->get('timezone')) ? $this->config->get('timezone') : null,
@@ -186,7 +183,28 @@ final class Application
 
     public function deliveryPolicy(): Mail\DeliveryPolicy
     {
-        return new Mail\DeliveryPolicy($this->config, $this->family, fn () => $this->oauthStore());
+        return new Mail\DeliveryPolicy($this->config, $this->family, fn () => $this->oauthStore(), $this->access() === 'confirm');
+    }
+
+    public function legacyApproval(): bool
+    {
+        return $this->config->get('delivery.require_approval', false) !== false;
+    }
+
+    public function canSort(): bool
+    {
+        return $this->access() !== 'read' && $this->config->get('allow_sort', true) === true
+            && ($this->family === null || $this->oauthStore()->connectionActions($this->family)['sort']);
+    }
+
+    public function canTrash(): bool
+    {
+        $legacy = strtolower((string) $this->config->get('access', '')) === 'delete';
+        if ($this->access() === 'read' || $this->config->get('allow_trash', $legacy) !== true) {
+            return false;
+        }
+        // Old read/draft/send caps never included Trash.
+        return $this->family === null || $this->oauthStore()->connectionActions($this->family)['trash'];
     }
 
     public static function cappedAccess(string $global, ?string $limit): string
@@ -207,6 +225,9 @@ final class Application
             throw new \RuntimeException('access must be one of: ' . implode(', ', self::ACCESS_LEVELS) . '.');
         }
 
+        if ($this->legacyApproval() && $access !== 'read') {
+            $access = 'draft';
+        }
         if ($this->family !== null) {
             return $this->effectiveAccess = self::cappedAccess($access, $this->oauthStore()->connectionAccess($this->family));
         }
@@ -243,16 +264,18 @@ final class Application
             $audit = $this->auditLog();
             $outbox = $this->outbox($principal);
             $canSend = $level >= 2;
-            $tools[] = new MarkMessages($mailbox, $audit);
-            $tools[] = new MoveMessages($mailbox, $audit);
-            $tools[] = new CreateFolder($mailbox, $audit);
+            if ($this->canSort()) {
+                $tools[] = new MarkMessages($mailbox, $audit);
+                $tools[] = new MoveMessages($mailbox, $audit);
+                $tools[] = new CreateFolder($mailbox, $audit);
+            }
             $draft = new SaveDraft($mailbox, $outbox, $audit, false);
             $tools[] = $draft;
             $tools[] = new Tools\UpdateDraft($mailbox, $outbox, $audit, $draft, $this->storagePath());
             $tools[] = new SendMessage($mailbox, $outbox, $audit, $canSend);
             $tools[] = new ReplyMessage($mailbox, $outbox, $audit, $canSend);
             $tools[] = new ForwardMessage($mailbox, $outbox, $audit, $canSend);
-            if ($level >= 3) {
+            if ($this->canTrash()) {
                 $tools[] = new TrashMessages($mailbox, $audit);
             }
         }
@@ -271,10 +294,15 @@ final class Application
         $intro = match ($this->access()) {
             'read' => self::INSTRUCTIONS_READ,
             'draft' => self::INSTRUCTIONS_DRAFT,
-            default => $this->config->get('delivery.require_approval', false)
-                ? 'Sending requires an idempotency_key and owner approval in /settings. Repeat the identical call with the same key only after approval. Use draft_only for a draft.'
-                : self::INSTRUCTIONS_SEND,
+            'confirm' => Mail\DeliveryPolicy::INSTRUCTIONS,
+            default => self::INSTRUCTIONS_SEND,
         };
+        if ($this->canSort()) {
+            $intro .= ' Sorting is enabled.';
+        }
+        if ($this->canTrash()) {
+            $intro .= ' Moving to Trash is enabled.';
+        }
 
         if ($this->config->get('delivery.allowed_recipients', []) || !$this->config->get('delivery.allow_forward', true)) {
             $intro .= "\nDelivery rules may force a draft. Always check the returned mode.";
@@ -292,6 +320,11 @@ final class Application
      */
     public function server(?\Closure $logger = null, ?string $principal = null, ?WebhookClient $webhooks = null): Server
     {
+        // Local stdio can also have an old approval queue. Migrate it before serving tools.
+        if ($this->legacyApproval() && extension_loaded('pdo_sqlite') && is_file($this->storagePath() . '/estafette.sqlite')) {
+            $this->oauthStore();
+        }
+
         return new Server(self::NAME, self::VERSION, $this->instructions(), $this->tools($principal), $logger, fn (): ?MailEvents => $this->mailEvents($webhooks, $logger), $principal);
     }
 
@@ -387,9 +420,11 @@ final class Application
         return AuthorizationServer::canonical($url);
     }
 
+    private ?Store $store = null;
+
     public function oauthStore(): Store
     {
-        return new Store($this->storagePath() . '/estafette.sqlite');
+        return $this->store ??= new Store($this->storagePath() . '/estafette.sqlite');
     }
 
     public function ownerPassword(): OwnerPassword
@@ -447,7 +482,7 @@ final class Application
             $this->publicUrl(),
             $this->ownerPassword(),
             $this->secretKey(),
-            new ConsentPage($this->config->email(), $this->access(), $this->language(), $this->deliveryPolicy()),
+            new ConsentPage($this->config->email(), $this->access(), $this->language(), $this->deliveryPolicy(), $this->canSort(), $this->canTrash()),
             $fetcher ?? new HttpsMetadataFetcher(),
         );
     }

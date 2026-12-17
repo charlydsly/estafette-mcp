@@ -2,33 +2,33 @@
 
 [English](interface.md) · [Documentation](README.fr.md) · [Installation](install.fr.md)
 
-Commencez par choisir les droits de votre assistant. Vous pourrez ensuite suivre ses demandes, personnaliser votre signature et contrôler les alertes, y compris depuis votre téléphone. [Essayer avec un message](first-steps.fr.md).
+Suivez le parcours de votre assistant, de ses premiers droits à sa première alerte. [Essayer avec un message](first-steps.fr.md).
 
-Ces captures de la RC6 utilisent une boîte fictive. Les réglages d’envoi illustrent une boîte qui autorise l’envoi sous conditions. Une installation neuve commence en mode Brouillons.
+Ces captures de la RC7.1 utilisent une boîte fictive.
 
 ## 1 · Choisir les droits
 
-Gardez **Brouillons** pour relire les réponses dans votre messagerie avant de les envoyer vous-même. Choisissez **Lecture seule** si vous souhaitez uniquement chercher et lire vos messages.
+Par défaut, votre assistant vous montre le mail et attend votre accord dans la conversation. Répondez par écrit ou utilisez le bouton proposé par votre assistant. Vous restez dans la même conversation.
 
-![Étape Droits avec Brouillons sélectionné](images/permissions.fr.png)
+![Les trois modes d’envoi dans Estafette](images/permissions.fr.png)
 
-## 2 · Repérer une demande
+## 2 · Vérifier les droits
 
-Ouvrez **À valider** depuis la vue d’ensemble. Vérifiez le délai restant avant de commencer la relecture.
+Dans la vue d’ensemble, ouvrez **Agents et droits** pour limiter une connexion.
 
-![Vue d’ensemble avec une demande et son échéance](images/overview.fr.png)
+![Estafette](images/overview.fr.png)
 
-## 3 · Relire sur téléphone
+## 3 · Choisir sur téléphone
 
-Vérifiez aussi la **copie cachée**, les liens et les fichiers. Seules les métadonnées des pièces jointes sont visibles. **Autoriser une fois** ne déclenche aucun envoi. L’agent doit refaire la même demande pour envoyer le message. En cas de doute, refusez.
+L’assistant recueille votre accord. Estafette vérifie que le message correspond à l’aperçu, mais ne peut pas vérifier votre réponse. Pour garder la main sur chaque envoi, choisissez **Brouillons**.
 
-<img src="images/approval.fr.png" width="340" alt="Demande avec un destinataire en copie cachée et un PDF">
+<img src="images/rules-mobile.fr.png" width="340" alt="Les trois modes d’envoi dans Estafette">
 
 ## 4 · Limiter les envois
 
 Pour les agents qui peuvent envoyer, limitez les destinataires à une liste. Une seule adresse hors liste, même en copie cachée, garde tout le message en brouillon. Enregistrez les règles.
 
-![Liste de destinataires et accord préalable activés](images/rules.fr.png)
+![Les trois modes d’envoi dans Estafette](images/rules.fr.png)
 
 ## 5 · Vérifier la signature
 

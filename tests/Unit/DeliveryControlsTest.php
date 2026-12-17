@@ -24,55 +24,51 @@ final class DeliveryControlsTest extends TestCase
         @rmdir($this->dir);
     }
 
-    public function testOnlyOneConnectionCanUseAnApprovalOnce(): void
+    public function testReferenceIsBoundToOneConnectionAndMessage(): void
     {
         $path = $this->dir . '/store.sqlite';
         $store = new Store($path);
         foreach (['a', 'b'] as $family) {
             $store->saveToken($family, 'access', 'client', 'resource', 'mail', $family, 300);
         }
-        $claim = fn ($family) => (new Store($path))->claimApproval($family, 'operation', 'digest', 'preview');
-        self::assertSame('pending', $claim('a'));
-        self::assertTrue($store->decide($store->pendingApprovals()[0]['id'], true));
-        self::assertSame('pending', $claim('b'));
-        self::assertSame('granted', $claim('a'));
-        self::assertSame('used', $claim('a'));
+        $claim = fn ($family, $ref = null, $digest = 'digest') => (new Store($path))->confirmInChat($family, 'op', $digest, $ref);
+        $first = $claim('a');
+        self::assertSame('pending', $first['status']);
+        self::assertSame($first, $claim('a'));
+        $ref = $first['reference'];
+        self::assertSame('invalid', $claim('b', $ref)['status']);
+        self::assertSame('changed', $claim('a', $ref, 'edited')['status']);
+        self::assertSame('granted', $claim('a', $ref)['status']);
+        self::assertSame('used', $claim('a', $ref)['status']);
         $store->revokeFamily('b');
-        self::assertSame([], $store->pendingApprovals());
-        self::assertSame('denied', $claim('b'));
+        self::assertSame('denied', $claim('b')['status']);
     }
 
-    public function testDowngradingAndRestoringAccessDoesNotReviveApproval(): void
+    public function testChangingRightsInvalidatesPendingReferences(): void
     {
         $store = new Store($this->dir . '/store.sqlite');
         $store->saveToken('first', 'access', 'client', 'resource', 'mail', 'first', 300);
-        $claim = fn (string $digest) => $store->claimApproval('first', 'key', $digest, 'preview');
-        self::assertSame('pending', $claim('original'));
-        self::assertTrue($store->decide($store->pendingApprovals()[0]['id'], true));
-        self::assertSame('changed', $claim('changed'));
-        $store->limitConnection('first', 'draft');
-        self::assertSame('denied', $claim('original'));
-        $store->limitConnection('first', 'send');
-        self::assertSame('pending', $claim('original'));
+        $claim = fn ($ref) => $store->confirmInChat('first', 'key', 'digest', $ref);
+        $ref = $claim(null)['reference'];
+        $store->limitConnection('first', 'draft', false, true);
+        self::assertSame(['sort' => false, 'trash' => true], $store->connectionActions('first'));
+        self::assertSame('denied', $claim($ref)['status']);
+        $store->limitConnection('first', 'confirm');
+        self::assertSame('invalid', $claim($ref)['status']);
     }
 
-    public function testExpiryBlocksPendingAndApprovedRequestsAndClearsPreviews(): void
+    public function testExpiryAndRemovalOfLegacyPreviews(): void
     {
+        mkdir($this->dir);
         $path = $this->dir . '/store.sqlite';
-        $store = new Store($path);
-        $claim = fn ($key) => $store->claimApproval(null, $key, 'digest', 'preview');
-        $claim('one');
-        $claimed = $store->pendingApprovals()[0]['id'];
-        self::assertTrue($store->decide($claimed, true));
-        $claim('two');
-        $pending = $store->pendingApprovals()[0]['id'];
         $db = new \PDO('sqlite:' . $path);
-        $db->exec('UPDATE approvals SET expires = ' . (time() - 1));
-        self::assertFalse($store->decide($pending, true));
+        $db->exec("CREATE TABLE approvals (preview TEXT); INSERT INTO approvals VALUES ('example')");
+        $store = new Store($path);
+        self::assertSame(0, $db->query("SELECT COUNT(*) FROM sqlite_master WHERE name='approvals'")->fetchColumn());
+        $ref = $store->confirmInChat(null, 'key', 'digest', null)['reference'];
+        $db->exec('UPDATE chat_confirmations SET expires = ' . (time() - 1));
         (new EventStore($path))->prune();
-        self::assertSame(0, $db->query('SELECT COUNT(preview) FROM approvals')->fetchColumn());
-        self::assertSame('expired', $claim('one'));
-        self::assertSame('expired', $claim('two'));
+        self::assertSame('expired', $store->confirmInChat(null, 'key', 'digest', $ref)['status']);
     }
 
     public function testAuditRotationKeepsThreeBackupsAndExcludesAddresses(): void
