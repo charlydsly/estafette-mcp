@@ -1,4 +1,4 @@
-# RC7.1 · Dossier de revue avant diffusion
+# RC8 · Dossier de revue avant diffusion
 
 [English](review.md) · [Critères de sortie](../ROADMAP.fr.md) · [Mesures](tested-with.fr.md) · [Protocole](validation.fr.md)
 

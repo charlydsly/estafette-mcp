@@ -1,20 +1,29 @@
-# Validation de la 1.0.0-rc.7.1
+# Validation de la 1.0.0-rc.8
 
 [English](validation.md) · [Matrice](tested-with.fr.md) · [Feuille de route](../ROADMAP.fr.md) · [Documentation](README.fr.md) · [Versions](../CHANGELOG.fr.md)
 
-Avant de signer la décision de sortie, renseignez le [dossier de revue](review.fr.md). Pour les migrations locales, vérifiez aussi la dernière archive publique avec `scripts/verify-upgrade.sh 0.7.0-alpha 1.0.0-rc.7.1` puis la RC6 selon le même principe. Placez les archives vérifiées dans `dist/`.
+Avant de signer la décision de sortie, renseignez le [dossier de revue](review.fr.md). Pour les migrations locales, vérifiez aussi la dernière archive publique avec `scripts/verify-upgrade.sh 0.7.0-alpha 1.0.0-rc.8` puis la RC6 selon le même principe. Placez les archives vérifiées dans `dist/`.
 
 La décision de publier la 1.0 stable reste ouverte. Utilisez des comptes de test dédiés. Conservez les fichiers EML et les journaux hors du dossier web et de Git. Seuls les résultats agrégés et les anomalies anonymisées sont destinés au partage. Notez `php bin/estafette version` et la révision ou l’empreinte de l’archive à chaque essai.
 
 ## Installation et retour arrière
 
-**Préparer la candidate.** Sur une machine de confiance avec Git, PHP 8.2+, Composer, Bash, tar et zip, placez-vous sur la révision à tester. Lancez `scripts/build-archive.sh` à la racine du dépôt. Le script empaquette le commit `HEAD`. Vérifiez la version et conservez l’empreinte de `dist/estafette-1.0.0-rc.7.1.zip`. Identifiez cette archive comme une compilation locale. Utilisez un répertoire neuf pour chaque installation.
+**Préparer la candidate.** Sur une machine de confiance avec Git, PHP 8.2+, Composer, Bash, tar et zip, placez-vous sur la révision à tester. Lancez `scripts/build-archive.sh` à la racine du dépôt. Le script empaquette le commit `HEAD`. Vérifiez la version et conservez l’empreinte de `dist/estafette-1.0.0-rc.8.zip`. Identifiez cette archive comme une compilation locale. Utilisez un répertoire neuf pour chaque installation.
 
 Sur mutualisé (ZIP) et VPS (Docker), faites suivre le [parcours bêta](beta.fr.md) à une personne qui ne programme pas. Chronométrez du début du guide à la lecture du premier message et à la vérification du brouillon dans la messagerie. Notez le temps total, les interventions et les blocages. Objectif inférieur à 15 minutes en autonomie. Notez séparément les résultats de ChatGPT et de Claude dans la matrice.
 
-Sur une copie isolée, vérifiez l’installation vierge puis le passage de 0.9 à la RC et la restauration. Dans le dépôt avec les deux ZIP de confiance, lancez `scripts/verify-upgrade.sh 0.9.0-alpha 1.0.0-rc.7.1`. Le script utilise le programme de mise à jour de chaque version. Il vérifie la configuration, le fichier de signature, un fichier témoin, un jeton de test et le rendu MIME texte et HTML. Il ne valide pas le téléchargement réseau ni la restauration d’un volume Docker.
+Sur une copie isolée, vérifiez l’installation vierge puis le passage de 0.9 à la RC et la restauration. Dans le dépôt avec les deux ZIP de confiance, lancez `scripts/verify-upgrade.sh 0.9.0-alpha 1.0.0-rc.8`. Le script utilise le programme de mise à jour de chaque version. Il vérifie la configuration, le fichier de signature, un fichier témoin, un jeton de test et le rendu MIME texte et HTML. Il ne valide pas le téléchargement réseau ni la restauration d’un volume Docker.
 
 Avec ChatGPT puis Claude, sur ordinateur et téléphone, dans les deux langues, vérifiez les trois modes pour un nouveau mail, une réponse et un transfert. Testez refus, silence, modification, expiration, retrait de droits et coupure réseau. Vérifiez les reçus et l’absence de doublon.
+
+## Deux agents sur la même boîte
+
+1. Sur une boîte dédiée, activez la confirmation globale. Limitez un agent aux brouillons et donnez à l’autre le droit d’envoi maximal.
+2. Demandez à chacun de vous envoyer un message avec un objet distinct. Vérifiez le dossier Brouillons pour le premier. Le second doit présenter son message et attendre, sans passage par Estafette.
+3. Corrigez un destinataire, refusez le premier texte puis demandez une nouvelle proposition. Vérifiez que rien ne part avant votre accord sur la dernière version. Après accord, comptez les exemplaires reçus et les copies envoyées.
+4. Révoquez une seule connexion. Vérifiez que son prochain appel échoue et que l’autre fonctionne toujours. Inversez les rôles puis recommencez.
+
+Pour vérifier la migration avec les ZIP locaux RC7 et RC8, lancez `scripts/verify-upgrade.sh 1.0.0-rc.7 1.0.0-rc.8 web-approval`. Le scénario crée une demande en attente et une demande accordée, contrôle le passage en brouillons et vérifie que les anciens accords ne reviennent pas après restauration du code.
 
 ## Signatures et revue indépendante
 
@@ -56,7 +65,7 @@ Le résultat mesure les manques, les doublons, la médiane et le 95e percentile 
 Lors de la création d’un tag, GitHub Actions signe la provenance du ZIP et vérifie le justificatif avant de préparer la publication. Pour une archive publiée avec son fichier Sigstore, utilisez une version récente de GitHub CLI. L’archive locale de développement ne dispose pas de cette attestation. Le bouton de mise à jour vérifie toujours le SHA-256.
 
 ```sh
-zip=estafette-1.0.0-rc.7.1.zip
+zip=estafette-1.0.0-rc.8.zip
 sha256sum -c "$zip.sha256"
 gh attestation verify "$zip" --bundle "$zip.sigstore.json" --repo charlydsly/estafette-mcp --signer-workflow charlydsly/estafette-mcp/.github/workflows/release.yml
 ```

@@ -112,7 +112,7 @@ Aucune session réalisée. Répartir les cinq personnes entre mutualisé et VPS.
 
 ## RC7.1
 
-**Plan validé, à implémenter avant la RC8.** Une seule confirmation, dans la conversation. L’assistant demande l’accord par écrit ou avec un bouton selon son interface. Aucun second accord dans Estafette.
+**Implémenté en RC7.1. Essais terrain prévus en RC8.** Une seule confirmation, dans la conversation. L’assistant demande l’accord par écrit ou avec un bouton selon son interface. Aucun second accord dans Estafette.
 
 ### Choix à l’installation et dans les réglages
 

@@ -1,4 +1,4 @@
-# RC7.1 · Pre-release review brief
+# RC8 · Pre-release review brief
 
 [Français](review.fr.md) · [Release criteria](../ROADMAP.md) · [Measurements](tested-with.md) · [Protocol](validation.md)
 

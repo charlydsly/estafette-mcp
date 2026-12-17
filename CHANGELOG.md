@@ -6,6 +6,10 @@
 
 These changes accumulate. To test them together, [install the sources](docs/try-it.md). The web updater only offers published releases.
 
+### 1.0.0-rc.8
+
+RC8 prepares for field testing and keeps the three sending modes unchanged. A new test uses two OAuth connections on one mailbox and checks recovery after a lost server response. The RC7 migration check now covers pending requests and previously granted web approvals.
+
 ### 1.0.0-rc.7.1
 
 | Mode | Who sends the email? |

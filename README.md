@@ -36,7 +36,7 @@ By default, your assistant shows you the email and waits for your OK in chat. Re
 
 Your mail stays with your provider. Your assistant receives the information it accesses. [See how your data travels](#where-does-your-data-go)
 
-> **Which version will you install?** This revision contains **1.0.0-rc.7.1**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
+> **Which version will you install?** This revision contains **1.0.0-rc.8**. The [latest published ZIP](https://github.com/charlydsly/estafette-mcp/releases/tag/v0.7.0-alpha) is **0.7.0-alpha**. It predates the 0.7.1 fixes and the controls below. Use [source](docs/try-it.md) or [Docker](docs/install.md#on-a-vps) to try the candidate. Field validation is still in progress.
 
 ## Choose an installation
 

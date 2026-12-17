@@ -6,6 +6,10 @@
 
 Ces changements se cumulent. Pour les tester ensemble, [installez les sources](docs/try-it.fr.md). La mise à jour depuis les réglages ne propose que des versions publiées.
 
+### 1.0.0-rc.8
+
+La RC8 prépare les essais publics, sans changement des trois modes d’envoi. Un nouveau test utilise deux connexions OAuth sur la même boîte et vérifie la reprise après perte de la réponse du serveur. Le contrôle de migration depuis la RC7 couvre aussi les demandes web en attente et les anciens accords.
+
 ### 1.0.0-rc.7.1
 
 | Mode | Qui envoie le mail ? |

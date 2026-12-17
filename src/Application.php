@@ -53,7 +53,7 @@ use Estafette\Update\ReleaseChecker;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '1.0.0-rc.7.1';
+    public const VERSION = '1.0.0-rc.8';
 
     // Legacy configurations without access keep draft-only behavior.
     public const ACCESS_LEVELS = ['read', 'draft', 'confirm', 'send', 'delete'];
