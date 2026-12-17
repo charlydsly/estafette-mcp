@@ -9,7 +9,7 @@ import tempfile
 from playwright.sync_api import sync_playwright
 
 
-DOCS = {1280: {"permissions", "overview", "rules", "signature"}, 390: {"approval", "alerts"}}
+DOCS = {1280: {"review-mail", "permissions", "overview", "rules", "signature"}, 390: {"approval", "alerts"}}
 
 
 def capture(page, folder, width, output):
@@ -27,6 +27,12 @@ def capture(page, folder, width, output):
         dest.parent.mkdir(parents=True, exist_ok=True)
         page.evaluate("document.activeElement.blur(); window.scrollTo(0, 0)")
         page.screenshot(path=dest, full_page=True, animations="disabled")
+
+    if output is None and width == 1280:
+        load("quote")
+        page.evaluate("location.hash = 'access'")
+        page.wait_for_selector("#access.is-current")
+        shot("review-mail")
 
     load("setup")
     page.evaluate("window.fetch = async () => ({json: async () => ({ok:true})})")

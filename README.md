@@ -16,6 +16,12 @@ Open the draft on your phone, change a sentence and send it when you’re ready.
 
 ![You ask your assistant to request more time. Estafette saves the reply in Drafts for you to review and send.](docs/images/draft.svg)
 
+## See exactly what’s going out
+
+If you let your assistant send email, you can require your approval every time. Review the reply and its recipients in Estafette, then choose **Deny** or **Allow once**. Approval alone never sends the email.
+
+![Estafette’s review screen showing the reply to the quote awaiting your decision.](docs/images/review-mail.png)
+
 [Explore six key screens](docs/interface.md)
 
 ## Three ways to save time

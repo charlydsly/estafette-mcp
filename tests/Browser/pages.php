@@ -55,6 +55,18 @@ foreach (['fr', 'en'] as $lang) {
     $store = $app->oauthStore();
     $store->saveClient('agent', null, 'Agent', ['https://example.org/callback'], 'none', 'test');
     $store->saveToken('demo', 'access', 'agent', 'resource', 'mail', 'session', 300);
+    if ($illustrations) {
+        $store->claimApproval('session', 'quote', 'quote-preview', json_encode([
+            'from' => 'camille@example.com', 'to' => ['alex@example.org'], 'cc' => [], 'bcc' => [],
+            'subject' => $fr ? 'Re : Devis du 12 juin' : 'Re: June 12 quote',
+            'text' => $fr
+                ? "Bonjour Alex,\n\nMerci pour le devis. Pourrais-je avoir une semaine de plus pour vous donner ma réponse ?\n\nCamille"
+                : "Hi Alex,\n\nThanks for the quote. Could I have one more week to make a decision?\n\nCamille",
+            'html' => '', 'attachments' => [],
+        ], JSON_THROW_ON_ERROR));
+        $save('quote', $page->handle($request('/settings', $cookie)));
+        $store->decide($store->pendingApprovals()[0]['id'], false);
+    }
     $store->claimApproval('session', 'test', 'digest', json_encode([
         'from' => 'camille@example.com', 'to' => ['alex@example.org'], 'cc' => [], 'bcc' => ['archive@example.org'],
         'subject' => $fr ? 'Point de jeudi' : 'Thursday meeting',

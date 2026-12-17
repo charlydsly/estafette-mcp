@@ -60,7 +60,7 @@ Use `#overview`, `#access`, `#agents` and `#rules` for these views. Without Java
 
 ## Checking RC6
 
-From the repository root with PHP, Composer dependencies, Python Playwright and Chromium, run `python3 tests/Browser/check.py` to check navigation, keyboard controls and enlarged text. Run `python3 tests/Browser/screenshots.py` to refresh the 12 guide images. Pass an output directory to write all 24 states there in both languages and at both widths. Data and mailbox verification responses are simulated.
+From the repository root with PHP, Composer dependencies, Python Playwright and Chromium, run `python3 tests/Browser/check.py` to check navigation, keyboard controls and enlarged text. Run `python3 tests/Browser/screenshots.py` to refresh the 12 guide images and both README screenshots. Pass an output directory to write all 24 states there in both languages and at both widths. Data and mailbox verification responses are simulated.
 
 ## WebKitGTK checks
 

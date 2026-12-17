@@ -23,9 +23,9 @@
 <text x="80" y="186">Retrouve le devis de jeudi.
 <tspan x="80" dy="26">Prépare une réponse pour</tspan>
 <tspan x="80" dy="26">demander 7 jours de plus.</tspan></text>
-<circle cx="64" cy="304" r="13" fill="#086543"/>
-<path d="m58 304 4 4 8-9" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="88" y="310" font-weight="bold" fill="#086543" font-size="18">Brouillon enregistré</text>
+<g fill="#086543"><path d="M63 279Q65 292 77 293Q65 295 63 307Q61 295 49 293Q61 291 63 279Z"/><path d="M75 274Q76 280 81 281Q76 282 75 288Q74 282 69 281Q74 280 75 274Z"/></g>
+<text x="89" y="295" font-size="18">Je m’en occupe ! Je prépare
+<tspan x="89" dy="24">la réponse sans l’envoyer.</tspan></text>
 <path d="M376 207H520" stroke="#15815b" stroke-width="2" stroke-dasharray="4 5"/>
 <path d="m510 200 9 7-9 7" fill="none" stroke="#086543" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
 <rect x="417" y="182" width="58" height="58" rx="17" opacity=".1" filter="url(#lift)"/>

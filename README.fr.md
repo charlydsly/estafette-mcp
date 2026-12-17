@@ -16,6 +16,12 @@ Ouvrez le brouillon sur votre téléphone, changez une phrase et envoyez-le quan
 
 ![Votre assistant prépare une demande de délai pour le devis. Estafette enregistre sa réponse dans vos brouillons. Vous la relisez et décidez de l’envoyer.](docs/images/draft.fr.svg)
 
+## Vous décidez quels mails peuvent partir
+
+Si vous autorisez votre assistant à envoyer des mails, vous pouvez exiger votre accord à chaque fois. Dans Estafette, relisez la réponse, vérifiez les destinataires et choisissez **Refuser** ou **Autoriser une fois**. Votre accord seul n’envoie rien.
+
+![Écran À valider dans Estafette. La réponse au devis est en attente de votre décision.](docs/images/review-mail.fr.png)
+
 [Découvrir les six écrans clés](docs/interface.fr.md)
 
 ## Trois façons de gagner du temps
