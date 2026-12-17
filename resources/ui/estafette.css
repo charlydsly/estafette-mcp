@@ -1185,6 +1185,13 @@ body.es-page .es-brand{display:inline-flex;align-items:center;gap:.45rem;letter-
   .es-js .es-page--setup .es-form .es-step__head .es-step__intro{grid-column:1/-1}
 }
 
+/* Leave room for wider system fonts on the smallest settings screens. */
+@container es-main (max-width:20rem){
+  .es-js .es-page--setup .es-form .es-settings__section .es-step__head{gap:.5rem}
+  .es-js .es-page--setup .es-form .es-settings__section .es-step__head .es-hero{width:2rem;height:2rem}
+  .es-js .es-page--setup .es-form .es-settings__section .es-step__head .es-step__title{font-size:clamp(1rem,5vw,1.125rem)}
+}
+
 /* Preserve visible focus on the proxy for the hidden file input. */
 .es-drop:has(.es-drop__input:focus-visible) .es-drop__pick{outline:3px solid var(--es-green);outline-offset:3px}
 .es-page .es-facts dt{max-width:100%}
