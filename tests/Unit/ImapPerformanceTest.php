@@ -13,6 +13,30 @@ use PHPUnit\Framework\TestCase;
 
 final class ImapPerformanceTest extends TestCase
 {
+    public function testLineReadsAreChunkedAndBounded(): void
+    {
+        $class = new \ReflectionClass(\Estafette\Imap\SocketTransport::class);
+        $transport = $class->newInstanceWithoutConstructor();
+        $stream = fopen('php://temp', 'w+');
+        $class->getProperty('stream')->setValue($transport, $stream);
+        $long = str_repeat('x', 32_767) . "\r\n";
+        fwrite($stream, "short\r\n" . $long);
+        for ($i = 0; $i < 512; ++$i) {
+            fwrite($stream, str_repeat('x', 16_384));
+        }
+        rewind($stream);
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $short = $transport->readLine();
+        $peak = memory_get_peak_usage() - $before;
+        self::assertSame("short\r\n", $short);
+        self::assertLessThan(1_000_000, $peak);
+        self::assertSame($long, $transport->readLine());
+        $this->expectException(\Estafette\Imap\ConnectionException::class);
+        $this->expectExceptionMessage('Oversized');
+        $transport->readLine();
+    }
+
     public function testDiscoveryWithoutListStatusNeedsOnlyOneCommand(): void
     {
         $reply = '';
