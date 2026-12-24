@@ -118,7 +118,7 @@ final class Server
         } catch (JsonRpcError $e) {
             return $isNotification ? null : $this->error($id, $e);
         } catch (\Throwable $e) {
-            $this->log('Internal error in ' . $method . ': ' . $e->getMessage());
+            $this->log('Internal error: ' . $e::class);
 
             return $isNotification ? null : $this->error($id, new JsonRpcError(JsonRpcError::INTERNAL_ERROR, 'Internal error'));
         }
@@ -237,7 +237,7 @@ final class Server
                 default => $this->toolFailure($e->getMessage(), 'mail_error', 'Refresh the folder and verify the request.'),
             };
         } catch (\Throwable $e) {
-            $this->log('Tool ' . $name . ' failed: ' . $e::class . ': ' . $e->getMessage());
+            $this->log('Tool ' . $name . ' failed: ' . $e::class);
 
             return $this->toolFailure('The tool failed unexpectedly. Details are in the server log.');
         }

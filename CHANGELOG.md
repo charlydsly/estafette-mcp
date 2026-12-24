@@ -2,6 +2,15 @@
 
 [Français](CHANGELOG.fr.md) · [Documentation](docs/README.md) · [Roadmap](ROADMAP.md)
 
+## 1.0.0-rc.9 · local candidate
+
+- Recover access with a one-time code read on the host. A second installation cannot replace a completed one. Settings, passwords and signatures use atomic writes.
+- Claude Code checks the OAuth return against the login it started, preserves unreadable connection files and waits for each poll to finish.
+- Limit HTTP and IMAP reads, reject malformed literals and incomplete downloads, and omit unexpected exception messages from HTTP and MCP logs.
+- Index send quotas and confirmations, remove stale connection permissions and guide agents to skip unnecessary folder counts. Sending modes and default counts are unchanged.
+
+On RC8 and earlier, use `php bin/estafette password` on the server. Remove any old `storage/reset-password.txt`, including before rolling back.
+
 ## 1.0.0-rc.8 prerelease
 
 [ZIP, SHA-256 checksum and provenance attestation](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8) · [Field tests](docs/validation.md)

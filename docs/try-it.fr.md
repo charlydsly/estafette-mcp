@@ -121,7 +121,7 @@ Puis demandez par exemple : « Qu'est-ce qui est arrivé depuis hier dans ma bo�
 
 | Outil | Rôle |
 |---|---|
-| `list_folders` | Dossiers, rôle détecté (inbox, sent, drafts, trash, junk, archive), nombre de messages et de non lus |
+| `list_folders` | Dossiers, rôle détecté (inbox, sent, drafts, trash, junk, archive), nombre de messages et de non lus. Utilisez `include_counts=false` pour les noms et rôles seuls. |
 | `check_updates` | Vérifier les versions disponibles |
 | `list_messages` | Messages les plus récents d'un dossier, avec pagination (`before_uid`) et filtre non lus |
 | `search_messages` | Recherche côté serveur : expéditeur, destinataire, objet, texte, dates, non lus, suivis |

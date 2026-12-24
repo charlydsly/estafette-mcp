@@ -755,7 +755,13 @@ final class ImapClient
     {
         $raw = $this->transport->readLine();
         while (preg_match('/\{(\d+)\+?\}\r?\n$/', $raw, $m)) {
-            $raw .= $this->transport->readBytes((int) $m[1]);
+            // Allow MIME expansion of the 15 MB attachment limit.
+            $bytes = (int) $m[1];
+            if ($bytes > 32_000_000 - strlen($raw)) {
+                $this->transport->close();
+                throw new ConnectionException('IMAP response exceeds the safe read limit.');
+            }
+            $raw .= $this->transport->readBytes($bytes);
             $raw .= $this->transport->readLine();
         }
 

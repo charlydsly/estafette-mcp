@@ -23,7 +23,7 @@ SESSION = re.compile(
 HOME = re.compile(r"(?:/(?:Users|home)/|[A-Z]:[\\/]+Users[\\/]+)[\w.-]+[\\/]", re.I)
 PRIVATE = re.compile(
     r"(?:^|/)(?:\.env(?:\..*)?|config(?:\.local)?\.php|owner-password|setup-code\.txt|"
-    r"reset-password\.txt|id_rsa|id_ed25519|auth\.json|[^/]+\.(?:pem|key|p12|pfx|"
+    r"reset-password\.txt|recovery-code\.txt|id_rsa|id_ed25519|auth\.json|[^/]+\.(?:pem|key|p12|pfx|"
     r"eml|mbox|sqlite3?(?:-\w+)?|db|log|sql))$|^(?:storage|data|secrets)/"
 )
 

@@ -42,7 +42,7 @@ final class InstallerTest extends TestCase
 
     protected function tearDown(): void
     {
-        foreach (['storage/owner-password', 'storage/setup-failures.json', 'storage/signature.html', 'storage/setup-code.txt', 'config.php'] as $file) {
+        foreach (['storage/settings.lock', 'storage/owner-password', 'storage/setup-failures.json', 'storage/signature.html', 'storage/setup-code.txt', 'config.php'] as $file) {
             @unlink($this->dir . '/' . $file);
         }
         @rmdir($this->storage);
@@ -192,6 +192,15 @@ final class InstallerTest extends TestCase
         self::assertSame('confirm', $config->get('access'));
         self::assertTrue($config->get('allow_trash'));
         self::assertFalse($config->get('allow_sort'));
+    }
+
+    public function testSecondSetupCannotOverwriteAnInstalledMailbox(): void
+    {
+        self::assertSame(200, $this->post(['access' => 'read'])->status);
+        $original = file_get_contents($this->config);
+        $this->post(['access' => 'send', 'owner_password' => 'different password']);
+        self::assertSame($original, file_get_contents($this->config));
+        self::assertTrue((new OwnerPassword($this->storage . '/owner-password'))->verify('correct horse battery'));
     }
 
     public function testReadOnlyGuideOmitsDraftVerification(): void

@@ -56,6 +56,8 @@ final class Store
                 request_key TEXT PRIMARY KEY, family TEXT, digest TEXT NOT NULL,
                 reference TEXT NOT NULL, used INTEGER NOT NULL, expires INTEGER NOT NULL
             );
+            CREATE INDEX IF NOT EXISTS confirmations_expiry ON chat_confirmations (expires);
+            CREATE INDEX IF NOT EXISTS confirmations_family ON chat_confirmations (family);
             CREATE TABLE IF NOT EXISTS clients (
                 client_id TEXT PRIMARY KEY,
                 secret_hash TEXT,
@@ -420,8 +422,11 @@ final class Store
         $now = time();
         $this->pdo->prepare('DELETE FROM codes WHERE expires_at < ?')->execute([$now - 3600]);
         $this->pdo->prepare('DELETE FROM chat_confirmations WHERE expires < ?')->execute([$now - 86400]);
-        $this->pdo->prepare('DELETE FROM tokens WHERE expires_at < ?')->execute([$now - 86400]);
-        $this->pdo->exec('DELETE FROM connection_limits WHERE NOT EXISTS (SELECT 1 FROM tokens WHERE tokens.family = connection_limits.family)');
+        $this->transaction(function () use ($now): void {
+            $this->pdo->prepare('DELETE FROM tokens WHERE expires_at < ?')->execute([$now - 86400]);
+            $this->pdo->exec('DELETE FROM connection_actions WHERE NOT EXISTS (SELECT 1 FROM tokens WHERE tokens.family = connection_actions.family)');
+            $this->pdo->exec('DELETE FROM connection_limits WHERE NOT EXISTS (SELECT 1 FROM tokens WHERE tokens.family = connection_limits.family)');
+        });
         $this->pdo->prepare('DELETE FROM events WHERE at < ?')->execute([$now - 86400]);
         $this->pdo->prepare("DELETE FROM clients WHERE source = 'cimd' AND expires_at < ?")->execute([$now]);
     }

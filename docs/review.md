@@ -1,8 +1,14 @@
-# RC8 · Pre-release review brief
+# RC9 · Pre-release review brief
 
 [Français](review.fr.md) · [Release criteria](../ROADMAP.md) · [Measurements](tested-with.md) · [Protocol](validation.md)
 
 This internal review covers candidate changes and prepares independent review. Stable approval remains open. Use fictional messages on an isolated installation.
+
+## RC9 checks
+
+- Verify recovery code expiry, incorrect entries and replay in SettingsPageTest. InstallerTest covers a second installation. Inspect storage permissions after replacing files.
+- ImapPerformanceTest checks discovery of 100 folders with a single LIST even without LIST-STATUS. DeliveryControlsTest checks cleanup of stale permissions.
+- The HTTP entry point reads at most 1,000,001 bytes to enforce a 1,000,000-byte body limit. PHP handles multipart uploads separately. The IMAP client limits metadata lines to 8 MiB, checks a 32 MB budget before each literal and allows 128 levels of nesting. Verify large messages and provider-specific responses in field trials.
 
 ## Review checklist
 

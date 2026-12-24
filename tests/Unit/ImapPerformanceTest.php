@@ -13,6 +13,27 @@ use PHPUnit\Framework\TestCase;
 
 final class ImapPerformanceTest extends TestCase
 {
+    public function testDiscoveryWithoutListStatusNeedsOnlyOneCommand(): void
+    {
+        $reply = '';
+        for ($i = 1; $i <= 100; ++$i) {
+            $reply .= "* LIST () \"/\" Folder$i\r\n";
+        }
+        $fake = (new FakeTransport("* OK [CAPABILITY IMAP4rev1] ready\r\n"))
+            ->on('/^LIST /', $reply . "{tag} OK done\r\n");
+        $box = new Mailbox(fn () => new ImapClient($fake));
+        $result = (new \Estafette\Tools\ListFolders($box))->call(['include_counts' => false]);
+        self::assertCount(100, $result['folders']);
+        self::assertCount(1, $fake->commands);
+    }
+
+    public function testOversizedLiteralIsRejectedBeforeReading(): void
+    {
+        $this->expectException(\Estafette\Imap\ImapException::class);
+        $this->expectExceptionMessage('safe read limit');
+        new ImapClient(new FakeTransport("* OK {32000001}\r\n"));
+    }
+
     public function testHundredFoldersInOneCommand(): void
     {
         $reply = '';

@@ -19,3 +19,5 @@ claude --dangerously-load-development-channels server:estafette-channel
 Dans `channel/`, lancez `node estafette-channel.mjs status` pour vérifier la connexion. `node estafette-channel.mjs logout` supprime les identifiants locaux. Révoquez aussi l’accès dans `/settings`.
 
 Tests — `npm test`.
+
+Une seule relève s’exécute à la fois. Quand le serveur le fournit, le champ `uidvalidity` permet de distinguer les générations successives d’un même dossier.

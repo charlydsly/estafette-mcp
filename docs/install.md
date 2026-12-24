@@ -165,7 +165,9 @@ In **Identity and signature**, type text or import HTML. Switching to simple tex
 
 In **Alerts**, check the latest watcher signal and webhook subscriptions. Polling and the Claude Code channel can work without a webhook. Send yourself a distinctive message and check the notification in the agent. Check your mailbox directly after an interruption. In **Diagnostics**, start the IMAP test to check read-only access.
 
-Forgot your Estafette password? In the file manager, create an empty file named `reset-password.txt` in `estafette/storage`, then reload `/settings` within the hour.
+**Forgot your Estafette password?** On RC9, create an empty `estafette/storage/recovery-code.txt` in your hosting file manager. Reload `/settings`, reopen the file and enter its code on that page within an hour. The file is deleted on use. Never share this code. Existing agents remain connected.
+
+On RC8 and earlier, use `php bin/estafette password` on the server. Remove any old `storage/reset-password.txt`, including before rolling back.
 
 For a clean installation, use a separate directory and separate storage. Keep the original installation private and backed up.
 

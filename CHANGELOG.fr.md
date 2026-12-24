@@ -2,6 +2,15 @@
 
 [English](CHANGELOG.md) · [Documentation](docs/README.fr.md) · [Feuille de route](ROADMAP.fr.md)
 
+## 1.0.0-rc.9 · candidate locale
+
+- Récupérez votre accès avec un code à usage unique lu sur l’hébergement. Une seconde installation ne peut plus écraser la première. Les réglages, mots de passe et signatures sont écrits de façon atomique.
+- Le connecteur Claude Code vérifie que le retour OAuth correspond à la connexion lancée, préserve un fichier de connexion illisible et attend la fin de chaque relève.
+- Les lectures HTTP et IMAP sont plafonnées. Estafette refuse les blocs IMAP mal formés et les téléchargements incomplets. Les journaux HTTP et MCP omettent les messages d’exceptions imprévues.
+- Les quotas et confirmations sont indexés. Les droits obsolètes sont nettoyés. Les agents sont invités à éviter les comptages inutiles. Les trois modes d’envoi et le comptage par défaut sont conservés.
+
+En RC8 et versions antérieures, utilisez `php bin/estafette password` sur le serveur. Supprimez tout ancien fichier `storage/reset-password.txt`, y compris avant un retour en arrière.
+
 ## Préversion 1.0.0-rc.8
 
 [ZIP, empreinte SHA-256 et attestation de provenance](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8) · [Essais terrain](docs/validation.fr.md)

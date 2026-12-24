@@ -121,7 +121,7 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 
 | Tool | Purpose |
 |---|---|
-| `list_folders` | Folders, detected role (inbox, sent, drafts, trash, junk, archive), message and unread counts |
+| `list_folders` | Folders, detected role (inbox, sent, drafts, trash, junk, archive), message and unread counts. Use `include_counts=false` for names and roles only. |
 | `check_updates` | Check available releases |
 | `list_messages` | Most recent messages of a folder, with pagination (`before_uid`) and an unread filter |
 | `search_messages` | Server-side search: sender, recipient, subject, text, dates, unread, flagged |

@@ -6,6 +6,7 @@ namespace Estafette\Settings;
 
 use Estafette\Application;
 use Estafette\Config;
+use Estafette\PrivateFile;
 use Estafette\Http\Request;
 use Estafette\Http\Response;
 use Estafette\Imap\ImapClient;
@@ -28,13 +29,13 @@ use Estafette\Ui\Lang;
  *
  * Protected by the Estafette password (same rate limit as the consent
  * page). A forgotten password is reset by creating the file
- * storage/reset-password.txt with the host's file manager: only the owner
+ * storage/recovery-code.txt with the host's file manager: only the owner
  * of the hosting can do that, and the file only counts for one hour.
  */
 final class SettingsPage
 {
     public const COOKIE = 'estafette_settings';
-    public const RESET_FILE = 'reset-password.txt';
+    public const RESET_FILE = 'recovery-code.txt';
     private const SESSION_TTL = 3600;
     private const RESET_TTL = 3600;
 
@@ -65,7 +66,7 @@ final class SettingsPage
         $owner = $this->app->ownerPassword();
         $action = $request->method === 'POST' ? (string) $request->input('action') : '';
 
-        // Forgotten password: the reset file proves access to the hosting.
+        // Forgotten password: the owner must read the one-time code on the host.
         $reset = $this->resetState();
         if ($reset === 'valid') {
             if ($action === 'reset') {
@@ -73,8 +74,10 @@ final class SettingsPage
                 if (mb_strlen($password) < OwnerPassword::MIN_LENGTH) {
                     return $this->resetPage($lang, 'owner_short');
                 }
+                if ($this->resetState(trim((string) $request->input('recovery_code'))) !== 'consumed') {
+                    return $this->resetPage($lang, 'recovery_code');
+                }
                 $owner->set($password);
-                @unlink($this->resetPath());
                 $this->app->oauthStore()->clearEvents('login_failed');
 
                 return $this->startSession($lang, 'password_reset');
@@ -227,13 +230,7 @@ final class SettingsPage
                 if (!is_dir(dirname($path))) {
                     @mkdir(dirname($path), 0700, true);
                 }
-                $old = umask(0077);
-                try {
-                    $written = @file_put_contents($path, $signature, LOCK_EX);
-                } finally {
-                    umask($old);
-                }
-                if ($written !== strlen($signature)) {
+                if (!PrivateFile::replace($path, $signature)) {
                     return $this->settingsPage($lang, $request, ['_general' => 'write_failed']);
                 }
             }
@@ -498,8 +495,12 @@ final class SettingsPage
     /** @param \Closure(array<string, mixed>): array<string, mixed> $change */
     private function write(Lang $lang, Request $request, string $section, \Closure $change): Response
     {
-        $config = Config::load($this->configPath)->all();
-        if (!ConfigWriter::write($this->configPath, $change($config))) {
+        $saved = PrivateFile::locked($this->app->storagePath() . '/settings.lock', function () use ($change): bool {
+            $config = Config::load($this->configPath)->all();
+
+            return ConfigWriter::write($this->configPath, $change($config));
+        });
+        if (!$saved) {
             return $this->settingsPage($lang, $request, ['_general' => 'write_failed']);
         }
 
@@ -572,15 +573,46 @@ final class SettingsPage
         return $store->countEvents('login_failed', 900, $ip) >= 5 || $store->countEvents('login_failed', 3600) >= 20;
     }
 
-    /** @return 'none'|'valid'|'old' */
-    private function resetState(): string
+    /** @return 'none'|'valid'|'old'|'consumed' */
+    private function resetState(?string $submitted = null): string
     {
         $path = $this->resetPath();
-        if (!is_file($path)) {
+        clearstatcache(true, $path);
+        if (is_link($path) || !is_file($path) || !($file = @fopen($path, 'r+'))) {
             return 'none';
         }
+        try {
+            if (!flock($file, LOCK_EX)) {
+                return 'none';
+            }
+            clearstatcache(true, $path);
+            $stat = fstat($file);
+            if (!$stat || $stat['ino'] !== @fileinode($path) || $stat['nlink'] !== 1) {
+                return 'none';
+            }
+            if ($stat['mtime'] <= time() - self::RESET_TTL || $stat['mtime'] > time()) {
+                return 'old';
+            }
+            if ($stat['size'] === 0) {
+                $value = bin2hex(random_bytes(16)) . "\n";
+                if (!@chmod($path, 0600) || fwrite($file, $value) !== strlen($value) || !fflush($file)) {
+                    return 'none';
+                }
 
-        return (int) filemtime($path) > time() - self::RESET_TTL ? 'valid' : 'old';
+                return 'valid';
+            }
+            $code = trim((string) fread($file, 64));
+            if ($stat['size'] > 64 || !preg_match('/^[a-f0-9]{32}$/D', $code)) {
+                return 'old';
+            }
+            if ($submitted !== null && hash_equals($code, $submitted) && @unlink($path)) {
+                return 'consumed';
+            }
+
+            return 'valid';
+        } finally {
+            fclose($file);
+        }
     }
 
     private function resetPath(): string
@@ -643,10 +675,13 @@ final class SettingsPage
             . '<h1 class="es-step__title">' . $e($lang->t('settings.reset_title')) . '</h1>'
             . '<p class="es-step__intro">' . $e($lang->t('settings.reset_text')) . '</p></div>'
             . '<form class="es-form es-solo__form" method="post" action="settings"><input type="hidden" name="action" value="reset">'
+            . Html::field(['name' => 'recovery_code', 'label' => $lang->t('settings.recovery_code'), 'type' => 'password',
+                'error' => $error === 'recovery_code' ? $lang->t('settings.bad_recovery') : null,
+                'attrs' => 'required maxlength="32" autocomplete="one-time-code" autofocus'])
             . Html::field(['name' => 'new_password', 'label' => $lang->t('settings.new_password'), 'type' => 'password',
                 'hint' => '<span data-rule="length">' . Html::icon('check') . $e($lang->t('setup.owner_rule')) . '</span>',
-                'error' => $error !== null ? $lang->t('setup.err_' . $error) : null,
-                'attrs' => 'required minlength="12" autocomplete="new-password" autofocus', 'toggle' => $lang->t('ui.show')])
+                'error' => $error === 'owner_short' ? $lang->t('setup.err_' . $error) : null,
+                'attrs' => 'required minlength="12" autocomplete="new-password"', 'toggle' => $lang->t('ui.show')])
             . '<div class="es-actions"><button type="submit" class="es-button es-button--primary">' . $e($lang->t('settings.reset_save')) . '</button></div></form></section>';
 
         return Html::page($lang, $lang->t('settings.reset_title'), $body, 'settings', $error !== null ? 400 : 200, false, []);

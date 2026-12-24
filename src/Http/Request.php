@@ -10,6 +10,7 @@ namespace Estafette\Http;
  */
 final class Request
 {
+    public const MAX_BODY_BYTES = 1_000_000;
     public const MAX_UPLOAD = 100_000;
 
     /** @var array<string, string> lower-case header names */

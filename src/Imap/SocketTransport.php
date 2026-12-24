@@ -48,17 +48,14 @@ final class SocketTransport implements Transport
 
     public function readLine(): string
     {
-        $line = fgets($this->stream());
+        // A literal is read separately. Never let a single metadata line exhaust memory.
+        $line = fgets($this->stream(), 8_388_609);
         if ($line === false) {
             $this->failRead();
         }
-        // A line longer than PHP's buffer is returned in pieces: glue them.
-        while (!str_ends_with($line, "\n")) {
-            $more = fgets($this->stream());
-            if ($more === false) {
-                $this->failRead();
-            }
-            $line .= $more;
+        if (!str_ends_with($line, "\n")) {
+            $this->close();
+            throw new ConnectionException('Incomplete or oversized IMAP response line.');
         }
 
         return $line;

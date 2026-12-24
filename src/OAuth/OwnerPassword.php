@@ -40,9 +40,9 @@ final class OwnerPassword
         if (!is_dir($dir)) {
             mkdir($dir, 0700, true);
         }
-        $old = umask(0077);
-        file_put_contents($this->path, password_hash($password, PASSWORD_DEFAULT) . "\n");
-        umask($old);
-        @chmod($this->path, 0600);
+        $hash = password_hash($password, PASSWORD_DEFAULT);
+        if (!\Estafette\PrivateFile::replace($this->path, $hash . "\n")) {
+            throw new \RuntimeException('Unable to store the Estafette password.');
+        }
     }
 }

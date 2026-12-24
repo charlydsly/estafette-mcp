@@ -165,7 +165,9 @@ Dans **Identité et signature**, saisissez le texte ou importez le HTML. Passer 
 
 Dans **Alertes**, vérifiez le dernier signal du veilleur, puis les abonnements webhook. La relève et le canal Claude Code peuvent fonctionner sans webhook. Envoyez-vous un message identifiable et vérifiez sa notification dans l’agent. Après une interruption, consultez aussi directement la boîte. Dans **Diagnostic**, lancez le test IMAP pour vérifier l’accès en lecture seule.
 
-Mot de passe Estafette oublié : dans le gestionnaire de fichiers, créez un fichier vide nommé `reset-password.txt` dans `estafette/storage`, puis rechargez `/settings` dans l'heure.
+**Mot de passe Estafette oublié ?** En RC9, créez un fichier vide `estafette/storage/recovery-code.txt` dans le gestionnaire de fichiers de votre hébergement. Rechargez `/settings`, rouvrez le fichier et saisissez son code sur cette page dans l’heure. Le fichier disparaît après utilisation. Ne partagez jamais ce code. Les agents existants restent connectés.
+
+En RC8 et versions antérieures, utilisez `php bin/estafette password` sur le serveur. Supprimez tout ancien fichier `storage/reset-password.txt`, y compris avant un retour en arrière.
 
 Pour repartir de zéro, utilisez un autre répertoire et un stockage distinct. Conservez une sauvegarde privée de l’installation initiale.
 

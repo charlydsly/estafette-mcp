@@ -44,12 +44,12 @@ final class ResponseParser
         return $tokens;
     }
 
-    private function value(): mixed
+    private function value(int $depth = 0): mixed
     {
         $char = $this->peek();
 
         return match ($char) {
-            '(' => $this->parseList(),
+            '(' => $this->parseList($depth + 1),
             '"' => $this->quoted(),
             '{' => $this->literal(),
             default => $this->atom(),
@@ -57,8 +57,11 @@ final class ResponseParser
     }
 
     /** @return list<mixed> */
-    private function parseList(): array
+    private function parseList(int $depth): array
     {
+        if ($depth > 128) {
+            throw new ImapException('IMAP response nested too deeply.');
+        }
         $this->pos++; // (
         $items = [];
         while (true) {
@@ -76,7 +79,7 @@ final class ResponseParser
                 // Truncated response: return what we have.
                 return $items;
             }
-            $items[] = $this->value();
+            $items[] = $this->value($depth);
         }
     }
 
@@ -109,12 +112,19 @@ final class ResponseParser
         if ($end === false) {
             return $this->atom();
         }
-        $size = (int) rtrim(substr($this->data, $this->pos + 1, $end - $this->pos - 1), '+');
+        $length = substr($this->data, $this->pos + 1, $end - $this->pos - 1);
+        if (!preg_match('/^\d+\+?$/D', $length)) {
+            throw new ImapException('Invalid IMAP literal length.');
+        }
+        $size = (int) $length;
         $this->pos = $end + 1;
         if (substr($this->data, $this->pos, 2) === "\r\n") {
             $this->pos += 2;
         } elseif (($this->data[$this->pos] ?? '') === "\n") {
             $this->pos++;
+        }
+        if ($size > $this->length - $this->pos) {
+            throw new ImapException('Truncated IMAP literal.');
         }
         $value = substr($this->data, $this->pos, $size);
         $this->pos += $size;

@@ -27,7 +27,7 @@ final class HttpApp
             $response = $this->route($request);
         } catch (\Throwable $e) {
             if ($this->logger !== null) {
-                ($this->logger)('HTTP error on ' . $request->path . ': ' . $e->getMessage());
+                ($this->logger)('HTTP request failed: ' . $e::class);
             }
             $response = Response::json(['error' => 'server_error', 'error_description' => 'Internal error'], 500);
         }

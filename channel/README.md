@@ -19,3 +19,5 @@ claude --dangerously-load-development-channels server:estafette-channel
 In `channel/`, run `node estafette-channel.mjs status` to check the connection. `node estafette-channel.mjs logout` removes the local credentials. Also revoke access in `/settings`.
 
 Tests — `npm test`.
+
+Only one poll runs at a time. When available, notification metadata includes `uidvalidity` to distinguish different generations of the same folder.

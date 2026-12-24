@@ -36,9 +36,13 @@ final class Http
             throw new UpdateException('network', 'GitHub could not be reached.');
         }
         $status = 0;
+        $expected = null;
         foreach (stream_get_meta_data($in)['wrapper_data'] ?? [] as $line) {
             if (is_string($line) && preg_match('#^HTTP/\S+ (\d{3})#', $line, $m)) {
                 $status = (int) $m[1]; // the last one wins, after redirects
+                $expected = null;
+            } elseif (is_string($line) && preg_match('/^Content-Length:\s*(\d+)\s*$/i', $line, $m)) {
+                $expected = (int) $m[1];
             }
         }
         $out = $saveTo !== null ? @fopen($saveTo, 'wb') : null;
@@ -48,28 +52,33 @@ final class Http
         }
         $body = '';
         $size = 0;
-        while (!feof($in)) {
-            $chunk = fread($in, 65536);
-            if ($chunk === false || ($chunk === '' && stream_get_meta_data($in)['timed_out'])) {
-                break;
-            }
-            $size += strlen($chunk);
-            if ($size > $maxBytes) {
-                fclose($in);
-                if ($out !== null) {
-                    fclose($out);
+        try {
+            while (!feof($in)) {
+                $chunk = fread($in, 65536);
+                if ($chunk === false || ($chunk === '' && (!feof($in) || stream_get_meta_data($in)['timed_out']))) {
+                    throw new UpdateException('network', 'The download stopped before completion.');
                 }
-                throw new UpdateException('download', 'The file is larger than expected.');
+                $size += strlen($chunk);
+                if ($size > $maxBytes) {
+                    throw new UpdateException('download', 'The file is larger than expected.');
+                }
+                if ($out === null) {
+                    $body .= $chunk;
+                } elseif (fwrite($out, $chunk) !== strlen($chunk)) {
+                    throw new UpdateException('writable', 'The download could not be saved.');
+                }
             }
+            if ($expected !== null && $size !== $expected) {
+                throw new UpdateException('network', 'Unexpected download length.');
+            }
+            if ($out !== null && !fflush($out)) {
+                throw new UpdateException('writable', 'The download could not be saved.');
+            }
+        } finally {
+            fclose($in);
             if ($out !== null) {
-                fwrite($out, $chunk);
-            } else {
-                $body .= $chunk;
+                fclose($out);
             }
-        }
-        fclose($in);
-        if ($out !== null) {
-            fclose($out);
         }
 
         return ['status' => $status, 'body' => $body];

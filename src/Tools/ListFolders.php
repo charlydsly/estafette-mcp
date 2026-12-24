@@ -18,7 +18,7 @@ final class ListFolders extends MailTool
 
     public function description(): string
     {
-        return 'Lists the mailbox folders with their role (inbox, sent, drafts, trash, junk, archive) and, by default, their message and unread counts. Call it first to learn the exact folder names.';
+        return 'Lists the mailbox folders with their role (inbox, sent, drafts, trash, junk, archive) and, by default, their message and unread counts. For folder discovery or role lookup set include_counts=false to avoid a separate request per folder on older servers. Request counts only when needed.';
     }
 
     public function inputSchema(): array
