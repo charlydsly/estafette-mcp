@@ -2,7 +2,9 @@
 
 [Français](CHANGELOG.fr.md) · [Documentation](docs/README.md) · [Roadmap](ROADMAP.md)
 
-## 1.0.0-rc.9 · local candidate
+## 1.0.0-rc.9 prerelease
+
+[ZIP, SHA-256 checksum and provenance attestation](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9) · [Field tests](docs/validation.md)
 
 - Recover access with a one-time code read on the host. A second installation cannot replace a completed one. Settings, passwords and signatures use atomic writes.
 - Claude Code checks the OAuth return against the login it started, preserves unreadable connection files and waits for each poll to finish.

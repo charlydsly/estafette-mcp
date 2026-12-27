@@ -16,7 +16,7 @@ On a Mac: `brew install php composer`. On shared hosting with SSH access, PHP an
 
 ## 1. Install
 
-These commands install `main`. For RC8, run `git switch --detach v1.0.0-rc.8` in the cloned repository before running Composer.
+These commands install `main`. For RC9, run `git switch --detach v1.0.0-rc.9` in the cloned repository before running Composer.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git

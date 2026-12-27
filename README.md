@@ -36,9 +36,9 @@ By default, your assistant shows you the email and waits for your OK in chat. Re
 
 Your mail stays with your provider. Your assistant receives the information it accesses. [See how your data travels](#where-does-your-data-go)
 
-**RC9 is under test.** The download below is still RC8. On RC8 and earlier, use `php bin/estafette password` on the server. Remove any old `storage/reset-password.txt`, including before rolling back.
+**[Password recovery on RC9](docs/install.md)** On RC8 and earlier, use `php bin/estafette password` on the server. Remove any old `storage/reset-password.txt`, including before rolling back.
 
-> **[Download the 1.0.0-rc.8 prerelease](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8)** · Choose `estafette-1.0.0-rc.8.zip`. Field testing is ongoing. Use a test mailbox.
+> **[Download the 1.0.0-rc.9 prerelease](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9)** · Choose `estafette-1.0.0-rc.9.zip`. Field testing is ongoing. Use a test mailbox.
 
 ## Choose an installation
 

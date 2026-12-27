@@ -2,7 +2,9 @@
 
 [English](CHANGELOG.md) · [Documentation](docs/README.fr.md) · [Feuille de route](ROADMAP.fr.md)
 
-## 1.0.0-rc.9 · candidate locale
+## Préversion 1.0.0-rc.9
+
+[ZIP, empreinte SHA-256 et attestation de provenance](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9) · [Essais terrain](docs/validation.fr.md)
 
 - Récupérez votre accès avec un code à usage unique lu sur l’hébergement. Une seconde installation ne peut plus écraser la première. Les réglages, mots de passe et signatures sont écrits de façon atomique.
 - Le connecteur Claude Code vérifie que le retour OAuth correspond à la connexion lancée, préserve un fichier de connexion illisible et attend la fin de chaque relève.
