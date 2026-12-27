@@ -4,7 +4,7 @@
 
 À la fin de ce guide, vous pourrez demander à votre assistant de retrouver un message et vérifier sa réponse dans vos brouillons. Préparez une boîte de test et l’accès à votre hébergement. [Voir le résultat attendu](first-steps.fr.md).
 
-**[Télécharger la RC9](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9)**. Prenez `estafette-1.0.0-rc.9.zip`, qui contient les dépendances. Les archives « Source code » de GitHub ne les contiennent pas. Utilisez une boîte de test.
+**[Télécharger la RC10](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.10)**. Prenez `estafette-1.0.0-rc.10.zip`, qui contient les dépendances. Les archives « Source code » de GitHub ne les contiennent pas. Utilisez une boîte de test.
 
 Une installation en moins de 15 minutes reste un objectif de validation. Prévoyez un délai supplémentaire pour le DNS et le HTTPS. Pour tester la RC sur mutualisé, [construisez le ZIP localement](validation.fr.md).
 
@@ -109,7 +109,7 @@ Ouvrez ensuite `https://estafette.example.com/setup` et suivez [Remplir la page 
 
 ## Remplir la page d'installation
 
-La RC9 propose quatre étapes après les vérifications de l’accueil.
+La RC10 propose quatre étapes après les vérifications de l’accueil.
 
 1. **Code d'installation.** Il prouve que l'hébergement est bien à vous. Si un agent a fait l'installation, il vous l'a donné. Sinon, ouvrez le fichier `estafette/storage/setup-code.txt` dans le gestionnaire de fichiers et copiez son contenu. Sous Docker, lancez `docker compose exec --user www-data estafette php bin/estafette setup-code` depuis le dossier contenant `compose.yml`.
 2. **Votre boîte mail.** Tapez l'adresse et son mot de passe. Estafette trouve tout seul les réglages de la boîte. S'il n'y arrive pas, ouvrez *Je veux régler les serveurs moi-même* et recopiez ce que votre hébergeur appelle « serveur entrant » (IMAP) et « serveur sortant » (SMTP). La connexion est testée avant que quoi que ce soit soit enregistré.
@@ -165,7 +165,7 @@ Dans **Identité et signature**, saisissez le texte ou importez le HTML. Passer 
 
 Dans **Alertes**, vérifiez le dernier signal du veilleur, puis les abonnements webhook. La relève et le canal Claude Code peuvent fonctionner sans webhook. Envoyez-vous un message identifiable et vérifiez sa notification dans l’agent. Après une interruption, consultez aussi directement la boîte. Dans **Diagnostic**, lancez le test IMAP pour vérifier l’accès en lecture seule.
 
-**Mot de passe Estafette oublié ?** En RC9, créez un fichier vide `estafette/storage/recovery-code.txt` dans le gestionnaire de fichiers de votre hébergement. Rechargez `/settings`, rouvrez le fichier et saisissez son code sur cette page dans l’heure. Le fichier disparaît après utilisation. Ne partagez jamais ce code. Les agents existants restent connectés.
+**Mot de passe Estafette oublié ?** En RC10, créez un fichier vide `estafette/storage/recovery-code.txt` dans le gestionnaire de fichiers de votre hébergement. Rechargez `/settings`, rouvrez le fichier et saisissez son code sur cette page dans l’heure. Le fichier disparaît après utilisation. Ne partagez jamais ce code. Les agents existants restent connectés.
 
 En RC8 et versions antérieures, utilisez `php bin/estafette password` sur le serveur. Supprimez tout ancien fichier `storage/reset-password.txt`, y compris avant un retour en arrière.
 

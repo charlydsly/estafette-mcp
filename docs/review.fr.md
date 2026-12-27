@@ -1,11 +1,12 @@
-# RC9 · Dossier de revue avant diffusion
+# RC10 · Dossier de revue avant diffusion
 
 [English](review.md) · [Critères de sortie](../ROADMAP.fr.md) · [Mesures](tested-with.fr.md) · [Protocole](validation.fr.md)
 
 Cette revue interne couvre les changements de la candidate et prépare le travail d’un tiers. Le feu vert pour la stable reste ouvert. Utiliser des messages fictifs et une installation isolée.
 
-## Contrôles RC9
+## Contrôles RC10
 
+- Vérifier les signatures HTML et texte lors de deux enregistrements simultanés et d’un refus d’écriture. Rejouer la récupération et la fermeture de l’ancienne session avec `python3 tests/Browser/live.py`.
 - Vérifier l’expiration, les erreurs de saisie et la réutilisation du code dans SettingsPageTest. InstallerTest couvre une seconde installation. Contrôler les permissions après remplacement des fichiers.
 - ImapPerformanceTest vérifie la découverte de 100 dossiers en une commande LIST même sans LIST-STATUS. DeliveryControlsTest vérifie le nettoyage des droits obsolètes.
 - Le point d’entrée HTTP lit au plus 1 000 001 octets pour limiter le corps à 1 000 000 octets. PHP traite séparément les fichiers multipart. Le client IMAP limite les lignes à 8 Mio, vérifie un budget de 32 Mo avant chaque bloc littéral et accepte 128 niveaux d’imbrication. Vérifier les gros messages et les réponses propres aux fournisseurs sur le terrain.
