@@ -2,6 +2,11 @@
 
 [English](CHANGELOG.md) · [Documentation](docs/README.fr.md) · [Feuille de route](ROADMAP.fr.md)
 
+## À paraître
+
+- Les réglages de l’expéditeur attendent le verrou avant de modifier la signature. En cas de refus d’écriture de la configuration, Estafette tente de restaurer les versions HTML et texte.
+- Les tests HTTP isolent chaque scénario et signalent les erreurs de transport. Un test Chromium vérifie la récupération du compte sur un serveur PHP local.
+
 ## Préversion 1.0.0-rc.9
 
 [ZIP, empreinte SHA-256 et attestation de provenance](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9) · [Essais terrain](docs/validation.fr.md)

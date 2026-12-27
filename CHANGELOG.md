@@ -2,6 +2,11 @@
 
 [Français](CHANGELOG.fr.md) · [Documentation](docs/README.md) · [Roadmap](ROADMAP.md)
 
+## Unreleased
+
+- Sender settings wait for the lock before changing the signature. If configuration writes fail, Estafette attempts to restore the HTML and plain text versions.
+- HTTP tests isolate each scenario and report transport errors. A Chromium test exercises account recovery on a local PHP server.
+
 ## 1.0.0-rc.9 prerelease
 
 [ZIP, SHA-256 checksum and provenance attestation](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9) · [Field tests](docs/validation.md)
