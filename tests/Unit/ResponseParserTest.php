@@ -9,6 +9,18 @@ use PHPUnit\Framework\TestCase;
 
 final class ResponseParserTest extends TestCase
 {
+    public function testMalformedAndExcessiveResponsesAreRejected(): void
+    {
+        foreach (["{-1}\r\n", "{5}\r\nabc", str_repeat('(', 129)] as $raw) {
+            try {
+                (new ResponseParser())->parse($raw);
+                self::fail('Invalid response accepted');
+            } catch (\Estafette\Imap\ImapException $e) {
+                self::assertNotEmpty($e->getMessage());
+            }
+        }
+    }
+
     public function testParsesListResponse(): void
     {
         $tokens = (new ResponseParser())->parse("LIST (\\HasNoChildren \\Sent) \".\" \"INBOX.Sent\"\r\n");

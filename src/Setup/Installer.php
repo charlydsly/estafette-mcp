@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Estafette\Setup;
 
 use Estafette\Application;
+use Estafette\PrivateFile;
 use Estafette\Http\Request;
 use Estafette\Http\Response;
 use Estafette\Imap\ConnectionException;
@@ -172,17 +173,26 @@ final class Installer
                 ? ['host' => $server['host'], 'port' => 465, 'encryption' => 'ssl']
                 : ['host' => $server['smtp']['host'], 'port' => $server['smtp']['port'], 'encryption' => $server['smtp']['encryption']],
         ];
-        // The Estafette password first: if this fails, no configuration is left half done.
-        (new OwnerPassword($this->storagePath . '/owner-password'))->set($ownerPassword);
-        if ($values['signature'] !== '') {
-            $old = umask(0077);
-            file_put_contents($this->storagePath . '/signature.html', $values['signature'], LOCK_EX);
-            umask($old);
-        }
-        if (!ConfigWriter::write($this->configPath, $config)) {
+        // Another setup may have finished while the mailbox was being tested.
+        $saved = PrivateFile::locked($this->storagePath . '/settings.lock', function () use ($code, $ownerPassword, $values, $config): bool {
+            $path = $this->storagePath . '/' . self::CODE_FILE;
+            if (file_exists($this->configPath) || !hash_equals($code, strtoupper(trim((string) @file_get_contents($path))))) {
+                return false;
+            }
+            (new OwnerPassword($this->storagePath . '/owner-password'))->set($ownerPassword);
+            if ($values['signature'] !== '' && !PrivateFile::replace($this->storagePath . '/signature.html', $values['signature'])) {
+                return false;
+            }
+            if (!ConfigWriter::write($this->configPath, $config)) {
+                return false;
+            }
+            @unlink($path);
+
+            return true;
+        });
+        if (!$saved) {
             return $this->failure($lang, '', 'write_failed', $values);
         }
-        @unlink($this->storagePath . '/' . self::CODE_FILE);
 
         return $this->done($lang, rtrim($values['public_url'], '/') . '/mcp', $server['host'], $values['access']);
     }
@@ -710,23 +720,25 @@ final class Installer
      */
     public static function setupCode(string $storagePath): string
     {
-        $file = $storagePath . '/' . self::CODE_FILE;
-        if (is_file($file)) {
-            $code = strtoupper(trim((string) file_get_contents($file)));
-            if (preg_match('/^[A-Z2-9]{4}-[A-Z2-9]{4}$/', $code) === 1) {
-                return $code;
-            }
-        }
-        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         $code = '';
-        for ($i = 0; $i < 8; $i++) {
-            $code .= ($i === 4 ? '-' : '') . $alphabet[random_int(0, strlen($alphabet) - 1)];
-        }
-        $old = umask(0077);
-        $ok = @file_put_contents($file, $code . "\n", LOCK_EX);
-        umask($old);
+        $ok = PrivateFile::locked($storagePath . '/settings.lock', static function () use ($storagePath, &$code): bool {
+            $file = $storagePath . '/' . self::CODE_FILE;
+            if (is_file($file)) {
+                $code = strtoupper(trim((string) file_get_contents($file)));
+                if (preg_match('/^[A-Z2-9]{4}-[A-Z2-9]{4}$/', $code) === 1) {
+                    return true;
+                }
+            }
+            $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            $code = '';
+            for ($i = 0; $i < 8; $i++) {
+                $code .= ($i === 4 ? '-' : '') . $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
 
-        return $ok === false ? '' : $code;
+            return PrivateFile::replace($file, $code . "\n");
+        });
+
+        return $ok ? $code : '';
     }
 
     private function failures(): int

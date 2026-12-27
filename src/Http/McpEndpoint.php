@@ -16,8 +16,6 @@ use Estafette\Mcp\Server;
  */
 final class McpEndpoint
 {
-    private const MAX_BODY_BYTES = 1_000_000;
-
     /** @param \Closure(?string, ?string): Server $server built only once the request is accepted, for the connected agent */
     public function __construct(private readonly \Closure $server)
     {
@@ -28,8 +26,8 @@ final class McpEndpoint
         if ($request->method !== 'POST') {
             return Response::empty(405, ['Allow' => 'POST']);
         }
-        if (strlen($request->body) > self::MAX_BODY_BYTES) {
-            return self::error(413, null, JsonRpcError::INVALID_REQUEST, 'Request too large');
+        if (strlen($request->body) > Request::MAX_BODY_BYTES) {
+            return self::tooLarge();
         }
         try {
             $message = json_decode($request->body, true, 64, JSON_THROW_ON_ERROR);
@@ -104,6 +102,11 @@ final class McpEndpoint
         }
 
         return null;
+    }
+
+    public static function tooLarge(): Response
+    {
+        return self::error(413, null, JsonRpcError::INVALID_REQUEST, 'Request too large');
     }
 
     private static function error(int $status, mixed $id, int $code, string $message): Response

@@ -12,6 +12,27 @@ This table is filled in from real installations, one row per combination of host
 | O2Switch | Shared, cPanel, zip archive | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Everything works except alerts, which Claude does not handle yet | maintainer, Dec. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Everything works, alerts included | maintainer, Dec. 2026 |
 
+## 1.0.0-rc.9 · local candidate
+
+Revision `9e4c286` · local ZIP · SHA-256 `f2bd6aae22fbd3bebef80f29c5d28b212b699c679e197574e030132c74b40ad9`.
+
+- **Code and interface.** 230 tests on PHP 8.4 with GreenMail, including 41 integration tests. 189 unit tests on PHP 8.2 and 8.3. Six Node tests for the Claude Code channel. Chromium in English and French at nine widths with and without JavaScript. 104 WebKitGTK layout checks.
+- **Installation and recovery.** Archive checks and round trips from 0.7.0-alpha, 0.9.0-alpha, RC6, RC7, RC7.1 and the public RC8 ZIP. Legacy web approvals tested separately from RC7. The RC9 ZIP mounted in the local PHP/Apache Docker runtime retained settings, signature, permissions and token after container replacement.
+- **Polling.** 40 messages followed by 60 during downtime. Recovery yielded 100 unique events in total and no duplicates on the next pass.
+- **Dependencies.** Following these local tests, Composer audit on GitHub Actions reported `PKSA-pfdn-kcbw-n4m7`. The prerelease updates `league/commonmark` from 2.10.11 to 2.11.5. Verify the public download against the checksum attached to the prerelease.
+- **Pending.** Shared hosting, OVH VPS, real mailbox, ChatGPT, Claude, network update, seven days of monitoring and independent review remain in the [field protocol](validation.md).
+
+Two GreenMail runs per version, reversing ZIP order. Both versions peaked at 14 MiB with identical command counts. Timings in milliseconds are indicative.
+
+| Operation | Commands | RC8 (ms) | RC9 (ms) |
+|---|---:|---:|---:|
+| 101 folders without counts | 3 | 91.4 / 89.6 | 97.9 / 90.0 |
+| 101 folders with counts | 104 | 4623.5 / 4635.2 | 4568.1 / 4714.0 |
+| List 20 messages | 5 | 195.3 / 185.2 | 191.9 / 184.7 |
+| Search 20 messages | 6 | 232.8 / 226.6 | 232.6 / 248.6 |
+| 100-message thread | 9 | 358.1 / 395.3 | 406.2 / 378.9 |
+| Thread excerpts | 13 | 553.4 / 547.6 | 569.5 / 593.9 |
+
 ## 1.0.0-rc.8
 
 **Prerelease.** For each run, replace “Pending” with date, revision or SHA-256, client and version, outcome and limitations. Add a row per device if results differ. Keep private addresses out of reports.
@@ -22,6 +43,16 @@ This table is filled in from real installations, one row per combination of host
 | VPS · Docker | Pending | Pending | Pending | Pending |
 
 [Procedure and criteria](validation.md). Local GreenMail tests do not count as evidence for this table.
+
+### Local checks of the public ZIP
+
+Revision `4da46de` · SHA-256 `42825026a8ea651b35930f3c7ce4ed350782ab522c5d1a30c1209e976331ea20`.
+
+- **Integration** — 40 tests and 292 assertions passed with PHP 8.4 and GreenMail using classes extracted from the ZIP and PHPUnit from the checkout.
+- **Network upgrade** — 0.7.0-alpha detected RC8 on GitHub, downloaded and installed the ZIP, then restored 0.7.0-alpha. The test harness supplied the HTTPS proxy to PHP streams. Direct hosting network access still needs testing.
+- **Local Docker** — PHP 8.3 and Apache with the public ZIP contents. Replacing the container with the same volume preserved configuration, signature, test token and restrictions. OAuth discovery returned 200 and unauthenticated MCP returned 401 both times. This test used ZIP dependencies because the Composer download inside Docker failed on the Cloud TLS certificate chain.
+- **IMAP monitoring** — Isolated GreenMail received 40 messages, then 60 during a pause. After restart, polling in batches of 17 returned 100 distinct events, none missing and no new events on the next watcher run. This short run does not cover external webhooks or seven days of reliability.
+- **Performance** — With 101 folders and no LIST-STATUS, counts took 104 commands and 4.69 s. Names alone took 3 commands and 97 ms. Use `list_folders` with `include_counts=false` for discovery. A 100-message thread took 9 commands and 407 ms for summaries. These are single local observations to repeat on real hosts.
 
 ## 1.0.0-rc.7.1
 

@@ -13,6 +13,51 @@ use PHPUnit\Framework\TestCase;
 
 final class ImapPerformanceTest extends TestCase
 {
+    public function testLineReadsAreChunkedAndBounded(): void
+    {
+        $class = new \ReflectionClass(\Estafette\Imap\SocketTransport::class);
+        $transport = $class->newInstanceWithoutConstructor();
+        $stream = fopen('php://temp', 'w+');
+        $class->getProperty('stream')->setValue($transport, $stream);
+        $long = str_repeat('x', 32_767) . "\r\n";
+        fwrite($stream, "short\r\n" . $long);
+        for ($i = 0; $i < 512; ++$i) {
+            fwrite($stream, str_repeat('x', 16_384));
+        }
+        rewind($stream);
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $short = $transport->readLine();
+        $peak = memory_get_peak_usage() - $before;
+        self::assertSame("short\r\n", $short);
+        self::assertLessThan(1_000_000, $peak);
+        self::assertSame($long, $transport->readLine());
+        $this->expectException(\Estafette\Imap\ConnectionException::class);
+        $this->expectExceptionMessage('Oversized');
+        $transport->readLine();
+    }
+
+    public function testDiscoveryWithoutListStatusNeedsOnlyOneCommand(): void
+    {
+        $reply = '';
+        for ($i = 1; $i <= 100; ++$i) {
+            $reply .= "* LIST () \"/\" Folder$i\r\n";
+        }
+        $fake = (new FakeTransport("* OK [CAPABILITY IMAP4rev1] ready\r\n"))
+            ->on('/^LIST /', $reply . "{tag} OK done\r\n");
+        $box = new Mailbox(fn () => new ImapClient($fake));
+        $result = (new \Estafette\Tools\ListFolders($box))->call(['include_counts' => false]);
+        self::assertCount(100, $result['folders']);
+        self::assertCount(1, $fake->commands);
+    }
+
+    public function testOversizedLiteralIsRejectedBeforeReading(): void
+    {
+        $this->expectException(\Estafette\Imap\ImapException::class);
+        $this->expectExceptionMessage('safe read limit');
+        new ImapClient(new FakeTransport("* OK {32000001}\r\n"));
+    }
+
     public function testHundredFoldersInOneCommand(): void
     {
         $reply = '';

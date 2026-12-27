@@ -4,7 +4,7 @@
 
 By the end of this guide you can ask your assistant to find a message and check its reply in Drafts. Have a test mailbox and access to your hosting ready. [See the walkthrough](first-steps.md).
 
-**[Download RC8](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8)**. Choose `estafette-1.0.0-rc.8.zip`, which includes dependencies. GitHub’s “Source code” downloads omit them. Use a test mailbox.
+**[Download RC9](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9)**. Choose `estafette-1.0.0-rc.9.zip`, which includes dependencies. GitHub’s “Source code” downloads omit them. Use a test mailbox.
 
 Setup in under 15 minutes is a validation target. Allow extra time for DNS and HTTPS. For a shared-hosting RC test, [build the ZIP locally](validation.md).
 
@@ -109,7 +109,7 @@ Then open `https://estafette.example.com/setup` and follow [Fill in the setup pa
 
 ## Fill in the setup page
 
-RC8 has four steps after the initial checks.
+RC9 has four steps after the initial checks.
 
 1. **Setup code.** It proves the hosting is yours. If an agent did the install, it gave it to you. Otherwise, open `estafette/storage/setup-code.txt` in the file manager and copy its content. With Docker, run `docker compose exec --user www-data estafette php bin/estafette setup-code` from the directory containing `compose.yml`.
 2. **Your mailbox.** Type the address and its password. Estafette finds the mailbox settings on its own. If it cannot, open *I want to set the servers myself* and copy what your host calls "incoming server" (IMAP) and "outgoing server" (SMTP). The connection is tested before anything is saved.
@@ -165,7 +165,9 @@ In **Identity and signature**, type text or import HTML. Switching to simple tex
 
 In **Alerts**, check the latest watcher signal and webhook subscriptions. Polling and the Claude Code channel can work without a webhook. Send yourself a distinctive message and check the notification in the agent. Check your mailbox directly after an interruption. In **Diagnostics**, start the IMAP test to check read-only access.
 
-Forgot your Estafette password? In the file manager, create an empty file named `reset-password.txt` in `estafette/storage`, then reload `/settings` within the hour.
+**Forgot your Estafette password?** On RC9, create an empty `estafette/storage/recovery-code.txt` in your hosting file manager. Reload `/settings`, reopen the file and enter its code on that page within an hour. The file is deleted on use. Never share this code. Existing agents remain connected.
+
+On RC8 and earlier, use `php bin/estafette password` on the server. Remove any old `storage/reset-password.txt`, including before rolling back.
 
 For a clean installation, use a separate directory and separate storage. Keep the original installation private and backed up.
 

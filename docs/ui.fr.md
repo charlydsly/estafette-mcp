@@ -4,6 +4,8 @@
 
 `/setup` guide l’installation. `/authorize` permet au propriétaire d’autoriser une connexion OAuth. Dans `/settings`, il gère les agents, les alertes, le diagnostic et les mises à jour. Les droits d’envoi se règlent dans `/settings#rules`. [Mode de confirmation](try-it.fr.md#contrôler-les-envois).
 
+**Mot de passe Estafette oublié ?** En RC9, créez un fichier vide `estafette/storage/recovery-code.txt` dans le gestionnaire de fichiers de votre hébergement. Rechargez `/settings`, rouvrez le fichier et saisissez son code sur cette page dans l’heure. Le fichier disparaît après utilisation. Ne partagez jamais ce code. Les agents existants restent connectés.
+
 ## Fichiers
 
 | Fichier | Responsabilité |

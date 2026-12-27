@@ -151,6 +151,9 @@ final class SendLimiter
             fingerprint TEXT NOT NULL, receipt TEXT
         )');
 
+        $db->exec('CREATE INDEX IF NOT EXISTS operations_created ON operations (created)');
+        $db->exec('CREATE INDEX IF NOT EXISTS operations_quota ON operations (sending, created)');
+
         return $db;
     }
 
@@ -165,8 +168,8 @@ final class SendLimiter
             $db->exec('PRAGMA user_version = 1');
         }
 
-        $db->prepare("DELETE FROM operations WHERE created <= ? OR (fingerprint = '' AND created <= ?)")
-            ->execute([$now - 86400, $now - 3600]);
+        $db->prepare("DELETE FROM operations WHERE created <= ? AND (created <= ? OR fingerprint = '')")
+            ->execute([$now - 3600, $now - 86400]);
         $find = $db->prepare('SELECT fingerprint, receipt FROM operations WHERE id = ?');
         $find->execute([$id]);
         if ($row = $find->fetch(\PDO::FETCH_ASSOC)) {

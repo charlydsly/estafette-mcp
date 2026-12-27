@@ -80,6 +80,11 @@ final class HttpServerTest extends TestCase
         }
     }
 
+    public function testOversizedRequestIsRejectedAtEntry(): void
+    {
+        self::assertSame(413, self::request('POST', '/mcp', str_repeat(' ', 1_000_001), ['Content-Type: application/json'])[0]);
+    }
+
     public function testOwnerCanRunReadOnlyProbeWithCsrf(): void
     {
         [$status, $headers] = self::request('POST', '/settings', http_build_query(['action' => 'login', 'password' => self::PASSWORD]));

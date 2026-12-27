@@ -21,6 +21,8 @@ auth.json
 owner-password
 setup-code.txt
 reset-password.txt
+recovery-code.txt
+.estafette-*.tmp
 id_rsa
 id_ed25519
 *.db

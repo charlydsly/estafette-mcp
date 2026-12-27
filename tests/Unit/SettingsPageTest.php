@@ -323,6 +323,27 @@ final class SettingsPageTest extends TestCase
         self::assertStringContainsString('session expired', $this->request('POST', ['action' => 'probe'])->body);
     }
 
+    public function testPrivateWritesPreserveDataAndRejectUnsafeRecoveryFiles(): void
+    {
+        $storage = $this->dir . '/storage/';
+        $target = $storage . 'sample';
+        self::assertTrue(\Estafette\PrivateFile::replace($target, ''));
+        self::assertSame(0600, fileperms($target) & 0777);
+        self::assertFalse(\Estafette\PrivateFile::replace($target . '/missing', 'replacement'));
+        self::assertSame('', file_get_contents($target));
+        $path = $storage . SettingsPage::RESET_FILE;
+        touch($storage . 'reset-password.txt');
+        self::assertStringNotContainsString('Choose a new Estafette password', $this->request('GET')->body);
+        if (DIRECTORY_SEPARATOR === '/') {
+            self::assertTrue(symlink($target, $path));
+            self::assertStringNotContainsString('Choose a new Estafette password', $this->request('GET')->body);
+            unlink($path);
+            self::assertTrue(link($target, $path));
+            self::assertStringNotContainsString('Choose a new Estafette password', $this->request('GET')->body);
+            self::assertSame('', file_get_contents($target));
+        }
+    }
+
     public function testResetsAForgottenPasswordWithAFileOnTheHosting(): void
     {
         touch($this->dir . '/storage/' . SettingsPage::RESET_FILE, time() - 7200);
@@ -330,9 +351,25 @@ final class SettingsPageTest extends TestCase
 
         touch($this->dir . '/storage/' . SettingsPage::RESET_FILE);
         self::assertStringContainsString('Choose a new Estafette password', $this->request('GET')->body);
-        $done = $this->request('POST', ['action' => 'reset', 'new_password' => 'another long password']);
+        $path = $this->dir . '/storage/' . SettingsPage::RESET_FILE;
+        $code = trim(file_get_contents($path));
+        self::assertMatchesRegularExpression('/^[a-f0-9]{32}$/', $code);
+        self::assertStringNotContainsString($code, $this->request('GET')->body);
+        $form = ['action' => 'reset', 'new_password' => 'another long password'];
+        foreach (['', 'incorrect', str_repeat('0', 32)] as $bad) {
+            self::assertSame(400, $this->request('POST', $form + ['recovery_code' => $bad])->status);
+            self::assertTrue($this->app()->ownerPassword()->verify(self::PASSWORD));
+        }
+        touch($path, time() - 7200);
+        self::assertNotSame(302, $this->request('POST', $form + ['recovery_code' => $code])->status);
+        self::assertTrue($this->app()->ownerPassword()->verify(self::PASSWORD));
+        touch($path);
+        $done = $this->request('POST', $form + ['recovery_code' => $code]);
         self::assertSame(302, $done->status);
         self::assertFileDoesNotExist($this->dir . '/storage/' . SettingsPage::RESET_FILE);
+        touch($path);
+        $replay = ['new_password' => 'a different password', 'recovery_code' => $code] + $form;
+        self::assertSame(400, $this->request('POST', $replay)->status);
         self::assertTrue($this->app()->ownerPassword()->verify('another long password'));
     }
 }

@@ -13,9 +13,9 @@ Les jalons initiaux définissent les objectifs. Consultez l’historique pour le
 | 4 · Événements | v0.3 | MCP Events (webhook, relève) ; écoute IMAP IDLE relancée par cron | Aucun mail manqué sur 7 jours |
 | 5 · Grand public | v1.0 | Assistant d'installation par type d'hébergement, documentation, installation par un agent | Installé en moins de 15 minutes par des personnes qui ne codent pas |
 
-**État actuel.** Les cinq étapes sont disponibles à l’essai sur `main`. [Préversion RC8](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.8). Les résultats sur le terrain concernent les versions testées.
+**État actuel.** Les cinq étapes sont disponibles à l’essai sur `main`. [Préversion RC9](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9). Les résultats sur le terrain concernent les versions testées.
 
-**1.0.0-rc.8 · validation en cours.** Le [protocole](docs/validation.fr.md) couvre les signatures, les témoins sur sept jours, la revue indépendante et les installations chronométrées. Les résultats locaux figurent dans la [matrice](docs/tested-with.fr.md). Les simulations ne valident pas la semaine de suivi réel. Les critères de publication stable restent ouverts.
+**1.0.0-rc.9 · validation en cours.** Le [protocole](docs/validation.fr.md) couvre les signatures, les témoins sur sept jours, la revue indépendante et les installations chronométrées. Les résultats locaux figurent dans la [matrice](docs/tested-with.fr.md). Les simulations ne valident pas la semaine de suivi réel. Les critères de publication stable restent ouverts.
 
 **0.9.0-alpha intégrée.** Les [contrôles d’envoi](docs/try-it.fr.md#contrôler-les-envois) et les [filtres de routine](docs/claude.fr.md) sont disponibles. La boîte jetable couvre l’envoi après accord et le repli en brouillon. Les tests locaux couvrent notamment les plafonds distincts, la révocation, l’expiration, la rotation du journal et la reprise de nuit. Restent à essayer avec deux clients OAuth sur hébergement réel et une routine Claude de test.
 
@@ -61,7 +61,7 @@ Le [comparatif](docs/comparatif.fr.md) conserve les mesures de départ et les qu
 | 1.0.0-rc.7 · consolidation | Sécurité, restauration, robustesse et documentation | Revue interne et non-régression |
 | 1.0.0-rc.7.1 · réalisée, essais terrain à faire | [Trois modes d’envoi](docs/ux-plan.fr.md#rc71), confirmation dans la conversation et retrait de la validation web | Migration sans élargir les droits, essais ChatGPT et Claude |
 | 1.0.0-rc.8 · préversion publique | Distribution et essais réels | Résultats par version, hébergement et agent |
-| 1.0.0-rc.9 · si nécessaire | Corrections ciblées | Rejouer les parcours et mesures concernés |
+| 1.0.0-rc.9 · préversion publique | Récupération, Claude Code, limites et accès concurrents | Rejouer les parcours et mesures concernés |
 | 1.0.0 · stable | Maintien de tous les critères fonctionnels et de sécurité existants | [Protocole terrain](docs/validation.fr.md) et [résultats](docs/tested-with.fr.md) |
 
 ## Décider de la sortie de la 1.0
@@ -74,7 +74,7 @@ Geler les fonctionnalités après la RC7.1. Rattacher chaque résultat à une r�
 - [ ] **Fiabilité** — sur chaque hébergement, suivre les témoins sept jours sans perte ni doublon, incidents compris. Mesurer les délais et la reprise selon le [protocole](docs/validation.fr.md). Vérifier les signatures reçues dans Gmail, Outlook et Apple Mail, en clair et sombre, réponse et transfert compris.
 - [ ] **Sécurité** — faire examiner la révision par un tiers, corriger et contre-vérifier. Aucune anomalie critique ou élevée connue ouverte. Documenter les risques résiduels.
 - [ ] **Utilisabilité** — [cinq sessions](docs/ux-plan.fr.md#sessions-rc6), lecture et brouillon en autonomie en moins de quinze minutes, Cci, distinction brouillon, confirmation et envoi réel, révocation, récupération et diagnostic. iPhone, Android, Safari, VoiceOver, NVDA, zoom réel à 200 % et animations réduites.
-- [ ] **RC9 si nécessaire** — corriger les écarts et refaire les essais touchés, y compris les sept jours si la surveillance change. Actualiser guides, captures, limitations, migration, historique et notes FR/EN.
+- [ ] **RC9 en validation** — corriger les écarts et refaire les essais touchés, y compris les sept jours si la surveillance change. Actualiser guides, captures, limitations, migration, historique et notes FR/EN.
 - [ ] **Stable** — valider le commit final, passer en 1.0.0, fusionner, créer le tag `v1.0.0`, vérifier dans le brouillon GitHub le ZIP, son SHA-256 et sa provenance Sigstore. Installer ce ZIP, publier puis suivre les incidents. Décider séparément d’une signature indépendante du service de construction.
 
 ## Plus tard

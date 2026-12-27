@@ -53,7 +53,7 @@ use Estafette\Update\ReleaseChecker;
 final class Application
 {
     public const NAME = 'estafette';
-    public const VERSION = '1.0.0-rc.8';
+    public const VERSION = '1.0.0-rc.9';
 
     // Legacy configurations without access keep draft-only behavior.
     public const ACCESS_LEVELS = ['read', 'draft', 'confirm', 'send', 'delete'];
@@ -311,6 +311,8 @@ final class Application
         if ($version !== null) {
             $intro .= "\nMention once that Estafette $version is available. The owner can review it in /settings.";
         }
+
+        $intro .= ' Use list_folders with include_counts=false when you only need names or roles.';
 
         return $intro . "\n\n" . self::INSTRUCTIONS_COMMON;
     }

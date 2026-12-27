@@ -24,6 +24,19 @@ final class DeliveryControlsTest extends TestCase
         @rmdir($this->dir);
     }
 
+    public function testPruneRemovesStaleActionsButKeepsLiveRules(): void
+    {
+        $path = $this->dir . '/store.sqlite';
+        $store = new Store($path);
+        $store->saveToken('old', 'access', 'client', 'resource', 'mail', 'old', 300);
+        $store->limitConnection('old', 'confirm', true, false);
+        $store->prune();
+        self::assertTrue($store->hasNewConnectionRules());
+        (new \PDO('sqlite:' . $path))->exec('UPDATE tokens SET expires_at = 1');
+        $store->prune();
+        self::assertFalse($store->hasNewConnectionRules());
+    }
+
     public function testReferenceIsBoundToOneConnectionAndMessage(): void
     {
         $path = $this->dir . '/store.sqlite';

@@ -16,7 +16,7 @@ On a Mac: `brew install php composer`. On shared hosting with SSH access, PHP an
 
 ## 1. Install
 
-These commands install `main`. For RC8, run `git switch --detach v1.0.0-rc.8` in the cloned repository before running Composer.
+These commands install `main`. For RC9, run `git switch --detach v1.0.0-rc.9` in the cloned repository before running Composer.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git
@@ -121,7 +121,7 @@ Then ask, for example: "What arrived in my mailbox since yesterday?" or "Find th
 
 | Tool | Purpose |
 |---|---|
-| `list_folders` | Folders, detected role (inbox, sent, drafts, trash, junk, archive), message and unread counts |
+| `list_folders` | Folders, detected role (inbox, sent, drafts, trash, junk, archive), message and unread counts. Use `include_counts=false` for names and roles only. |
 | `check_updates` | Check available releases |
 | `list_messages` | Most recent messages of a folder, with pagination (`before_uid`) and an unread filter |
 | `search_messages` | Server-side search: sender, recipient, subject, text, dates, unread, flagged |
