@@ -6,6 +6,7 @@
 
 [ZIP, SHA-256 checksum and provenance attestation](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9) · [Field tests](docs/validation.md)
 
+- Email Markdown rendering now uses `league/commonmark` 2.11.5 to include upstream security fixes.
 - Recover access with a one-time code read on the host. A second installation cannot replace a completed one. Settings, passwords and signatures use atomic writes.
 - Claude Code checks the OAuth return against the login it started, preserves unreadable connection files and waits for each poll to finish.
 - Limit HTTP and IMAP reads, reject malformed literals and incomplete downloads, and omit unexpected exception messages from HTTP and MCP logs.

@@ -6,6 +6,7 @@
 
 [ZIP, empreinte SHA-256 et attestation de provenance](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9) · [Essais terrain](docs/validation.fr.md)
 
+- Le rendu Markdown des mails utilise désormais `league/commonmark` 2.11.5 pour intégrer les correctifs de sécurité.
 - Récupérez votre accès avec un code à usage unique lu sur l’hébergement. Une seconde installation ne peut plus écraser la première. Les réglages, mots de passe et signatures sont écrits de façon atomique.
 - Le connecteur Claude Code vérifie que le retour OAuth correspond à la connexion lancée, préserve un fichier de connexion illisible et attend la fin de chaque relève.
 - Les lectures HTTP et IMAP sont plafonnées. Estafette refuse les blocs IMAP mal formés et les téléchargements incomplets. Les journaux HTTP et MCP omettent les messages d’exceptions imprévues.

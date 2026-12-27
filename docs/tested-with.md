@@ -19,7 +19,7 @@ Revision `9e4c286` · local ZIP · SHA-256 `f2bd6aae22fbd3bebef80f29c5d28b212b69
 - **Code and interface.** 230 tests on PHP 8.4 with GreenMail, including 41 integration tests. 189 unit tests on PHP 8.2 and 8.3. Six Node tests for the Claude Code channel. Chromium in English and French at nine widths with and without JavaScript. 104 WebKitGTK layout checks.
 - **Installation and recovery.** Archive checks and round trips from 0.7.0-alpha, 0.9.0-alpha, RC6, RC7, RC7.1 and the public RC8 ZIP. Legacy web approvals tested separately from RC7. The RC9 ZIP mounted in the local PHP/Apache Docker runtime retained settings, signature, permissions and token after container replacement.
 - **Polling.** 40 messages followed by 60 during downtime. Recovery yielded 100 unique events in total and no duplicates on the next pass.
-- **Dependencies.** No production npm findings or GitHub advisory matches for the 59 locked Composer versions. Packagist returned HTTP 403. Repeat `composer audit --locked` before distribution.
+- **Dependencies.** Following these local tests, Composer audit on GitHub Actions reported `PKSA-pfdn-kcbw-n4m7`. The prerelease updates `league/commonmark` from 2.10.11 to 2.11.5. Verify the public download against the checksum attached to the prerelease.
 - **Pending.** Shared hosting, OVH VPS, real mailbox, ChatGPT, Claude, network update, seven days of monitoring and independent review remain in the [field protocol](validation.md).
 
 Two GreenMail runs per version, reversing ZIP order. Both versions peaked at 14 MiB with identical command counts. Timings in milliseconds are indicative.
