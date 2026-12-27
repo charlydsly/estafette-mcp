@@ -48,6 +48,15 @@ final class UpdateTest extends TestCase
                 'browser_download_url' => 'https://github.com/' . $owner . '/releases/download/' . $tag . '/estafette-' . $version . '.zip']]];
     }
 
+    public function testDoubleDigitCandidateIsOfferedAfterRc9(): void
+    {
+        $releases = [self::release('v1.0.0-rc.9', true), self::release('v1.0.0-rc.10', true)];
+        $old = $this->checker('1.0.0-rc.9', $releases);
+        self::assertSame('1.0.0-rc.10', $old->newer($old->status(true))['version']);
+        $current = $this->checker('1.0.0-rc.10', array_reverse($releases));
+        self::assertNull($current->newer($current->status(true)));
+    }
+
     public function testCandidateIsOfferedOnlyToPreviewInstallations(): void
     {
         $release = self::release('v1.0.0-rc.1', true);

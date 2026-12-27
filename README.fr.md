@@ -36,9 +36,9 @@ Par défaut, votre assistant vous montre le mail et attend votre accord dans la 
 
 Votre courrier reste chez votre fournisseur. L’assistant reçoit les informations qu’il consulte. [Comprendre le trajet de vos données](SECURITY.md#français)
 
-**[Récupération du mot de passe en RC9](docs/install.fr.md)** En RC8 et versions antérieures, utilisez `php bin/estafette password` sur le serveur. Supprimez tout ancien fichier `storage/reset-password.txt`, y compris avant un retour en arrière.
+**[Récupération du mot de passe en RC10](docs/install.fr.md)** En RC8 et versions antérieures, utilisez `php bin/estafette password` sur le serveur. Supprimez tout ancien fichier `storage/reset-password.txt`, y compris avant un retour en arrière.
 
-> **[Télécharger la préversion 1.0.0-rc.9](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9)** · Choisissez le fichier `estafette-1.0.0-rc.9.zip`. Les essais terrain se poursuivent. Utilisez une boîte de test.
+> **[Télécharger la préversion 1.0.0-rc.10](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.10)** · Choisissez le fichier `estafette-1.0.0-rc.10.zip`. Les essais terrain se poursuivent. Utilisez une boîte de test.
 
 ## Choisir une installation
 

@@ -12,6 +12,31 @@ Ce tableau se remplit à partir d'installations réelles, une ligne par combinai
 | O2Switch | Mutualisé, cPanel, archive zip | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Tout fonctionne sauf les alertes, que Claude ne gère pas encore | mainteneur, déc. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Tout fonctionne, alertes comprises | mainteneur, déc. 2026 |
 
+## 1.0.0-rc.9 · ZIP public
+
+[Préversion](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9) · révision `975e8c3` · SHA-256 `de669eda78219957d45a2ed39af87aca142d80d46a54ed077799c612280e4caf`.
+
+**Décision provisoire — différer la stable.** Le ZIP publié inclut CommonMark 2.11.5. Il faut encore livrer le correctif des signatures ci-dessous et poursuivre le [protocole terrain](validation.fr.md).
+
+- **Mise à jour réseau.** Sur une installation isolée de la RC8 publique, détection de la RC9 sur GitHub, contrôle de l’empreinte attendue, téléchargement via le proxy de développement, installation et retour en RC8. Configuration et témoin de stockage identiques aux deux étapes. Le code installé correspond au ZIP public.
+- **Conteneur.** ZIP monté en lecture seule sur PHP/Apache. Le remplacement du conteneur avec le même volume a conservé la configuration, la signature, les restrictions et le jeton. Découverte OAuth en HTTP 200 et MCP sans jeton en 401 avant et après. Le VPS reste à tester.
+- **Relève GreenMail.** 101 dossiers et 1 000 messages fictifs. 49 événements avant l’interruption, 951 à la reprise puis zéro. Lecture par pages de 17, 1 000 objets de test distincts, aucun manque ni doublon. Pic PHP de 14 Mio. Cette mesure locale ne couvre pas sept jours ni une livraison webhook réelle.
+- **Navigateur.** Chromium avec deux sessions isolées sur le serveur PHP local, en français à 390 px et en anglais à 320 px. Code erroné refusé, code valide accepté, ancien accès aux réglages fermé, nouvelle signature enregistrée. Rejouer avec `python3 tests/Browser/live.py` depuis la racine du dépôt.
+
+### Incident HTTP du tag
+
+Les [journaux du premier essai](https://github.com/charlydsly/estafette-mcp/actions/runs/52088751258/attempts/1) montrent une connexion acceptée et un cookie reçu. Ensuite, le test des réglages a vu un corps vide et le test MCP un statut cURL de zéro, sans réponse HTTP. La [relance](https://github.com/charlydsly/estafette-mcp/actions/runs/52088751258/attempts/2) a réussi sur le même commit. Le banc partageait un serveur sur le port 8766, convertissait un échec cURL en chaîne vide et ne conservait ni erreur de transport ni état du processus dans les journaux CI.
+
+L’arrêt contrôlé du serveur juste après la connexion reproduit les deux échecs à l’identique. Cela explique la cascade possible. Le déclencheur historique reste indéterminé. Les 40 répétitions sans injection sur PHP 8.2.36 et 8.3.37 ont réussi. Les machines GitHub utilisaient 8.2.37 et 8.3.38.
+
+Après isolation du serveur, du port et des fichiers par scénario, la même interruption signale cURL 7 et le signal 15 pour les réglages, puis MCP réussit. Aucun nouvel essai automatique. Les 24 passages aléatoires sur PHP 8.2 et 8.3 et quatre suites simultanées sous PHP 8.4 passent. Au prochain incident, consulter la méthode, le chemin, le délai, le code cURL et le statut du processus avant toute relance.
+
+### Signature et identité de l’expéditeur
+
+Sur le ZIP public, deux formulaires concurrents modifient la signature alors que le verrou est encore retenu. Un verrou indisponible provoque un HTTP 400 mais laisse la nouvelle signature avec l’ancien nom. Après correction locale, les modifications attendent le verrou. Les tests de refus d’écriture vérifient la restauration des signatures HTML et texte lors de la création, du remplacement et de la suppression. Ce mécanisme de restauration ne couvre pas une interruption brutale du processus entre deux écritures.
+
+**Contre-vérification locale hors ZIP** — révisions `98c3cd5` et `c718597`. 232 tests et 1 605 assertions sous PHP 8.4 avec GreenMail, 191 tests unitaires sous PHP 8.2 et 8.3, six tests du connecteur et contrôles Chromium sur neuf largeurs dans les deux langues, avec et sans JavaScript. Le parcours de récupération a également réussi sur la version corrigée. Vérifier la prochaine archive et ses tests GitHub avant diffusion.
+
 ## 1.0.0-rc.9 · candidate locale
 
 Révision `9e4c286` · ZIP local · SHA-256 `f2bd6aae22fbd3bebef80f29c5d28b212b699c679e197574e030132c74b40ad9`.

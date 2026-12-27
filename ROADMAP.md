@@ -13,9 +13,9 @@ The original milestones define goals. See the changelog for delivered changes.
 | 4 · Events | v0.3 | MCP Events (webhook, poll); IMAP IDLE listener restarted by cron | No missed email over 7 days |
 | 5 · General availability | v1.0 | Setup assistant per hosting type, docs, agent-driven install | Installed in under 15 minutes by people who don't code |
 
-**Current status.** Test the five phases on `main`. [RC9 prerelease](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9). Earlier field results apply to the versions tested.
+**Current status.** Test the five phases on `main`. [RC10 prerelease](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.10). Earlier field results apply to the versions tested.
 
-**1.0.0-rc.9 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
+**1.0.0-rc.10 · validation in progress.** The [procedure](docs/validation.md) covers signatures, seven days of control messages, independent review and timed installs. See the [matrix](docs/tested-with.md) for local results. Simulations cannot validate a live week. Stable release criteria remain open.
 
 **0.9.0-alpha integrated.** [Delivery controls](docs/try-it.md#control-outgoing-mail) and [routine filters](docs/claude.md) are available. Disposable mailbox tests cover approved delivery and fallback to drafts. Local tests include distinct access limits, revocation, expiry, audit rotation and overnight retries. Field tests with two OAuth clients on a hosted installation and a test Claude routine remain open.
 
@@ -62,6 +62,7 @@ The [comparison](docs/comparatif.md) preserves the baseline and four source revi
 | 1.0.0-rc.7.1 · implemented, field tests pending | [Three sending modes](docs/ux-plan.md#rc71), confirmation in chat and retirement of web approvals | Preserve permissions on upgrade and test ChatGPT and Claude |
 | 1.0.0-rc.8 · public preview | Distribution and field sessions | Evidence by build, host and assistant |
 | 1.0.0-rc.9 · public preview | Recovery, Claude Code, resource limits and concurrency | Repeat affected journeys and measurements |
+| 1.0.0-rc.10 · public preview | Signature saves and HTTP test isolation | Check concurrent edits, account recovery and RC9 upgrades |
 | 1.0.0 · stable | All prior functional and security criteria remain required | [Field protocol](docs/validation.md) and [evidence](docs/tested-with.md) |
 
 ## Deciding when to ship 1.0
@@ -74,7 +75,7 @@ Freeze features after RC7.1. Record each revision and digest in the [matrix](doc
 - [ ] **Reliability** — on each host track control messages for seven days without loss or duplicates, including incidents. Measure delays and recovery using the [protocol](docs/validation.md). Check signatures received in Gmail, Outlook and Apple Mail in light and dark modes, including replies and forwards.
 - [ ] **Security** — obtain independent review of the revision, fix and retest. No known high or critical issues open. Document residual risks.
 - [ ] **Usability** — [five sessions](docs/ux-plan.md#rc6-sessions), independent first read and draft in under fifteen minutes, Bcc, drafts, confirmation and actual delivery, revocation, recovery and diagnostics. Include iPhone, Android, Safari, VoiceOver, NVDA, actual 200% zoom and reduced motion.
-- [ ] **RC9 in validation** — correct findings and rerun affected checks, including seven days if monitoring changes. Refresh guides, screenshots, limitations, migration, changelog and release notes in both languages.
+- [ ] **RC10 in validation** — correct findings and rerun affected checks, including seven days if monitoring changes. Refresh guides, screenshots, limitations, migration, changelog and release notes in both languages.
 - [ ] **Stable** — validate the final commit, bump to 1.0.0, merge, tag `v1.0.0`, check the ZIP, SHA-256 and Sigstore provenance in the GitHub draft. Install that ZIP, publish and monitor incidents. Decide separately on signing independently of the build service.
 
 ## Later

@@ -12,6 +12,31 @@ This table is filled in from real installations, one row per combination of host
 | O2Switch | Shared, cPanel, zip archive | cPanel | Claude (claude.ai) | 0.4.0-alpha | ✅ Everything works except alerts, which Claude does not handle yet | maintainer, Dec. 2026 |
 | OVH | VPS Ubuntu 24.04, Docker | Zimbra | ChatGPT | 0.5.1-alpha | ✅ Everything works, alerts included | maintainer, Dec. 2026 |
 
+## 1.0.0-rc.9 · public ZIP
+
+[Prerelease](https://github.com/charlydsly/estafette-mcp/releases/tag/v1.0.0-rc.9) · revision `975e8c3` · SHA-256 `de669eda78219957d45a2ed39af87aca142d80d46a54ed077799c612280e4caf`.
+
+**Provisional decision — defer stable release.** The public ZIP includes CommonMark 2.11.5. Ship the signature fix below and complete the [field protocol](validation.md).
+
+- **Network upgrade.** An isolated public RC8 installation detected RC9 on GitHub, checked the expected digest, downloaded through the development proxy, installed and rolled back to RC8. The configuration and storage marker remained identical across both steps. Installed source matched the public ZIP.
+- **Container.** ZIP mounted read-only on PHP/Apache. Replacing the container with the same volume preserved configuration, signature, permissions and token. OAuth discovery returned HTTP 200 and unauthenticated MCP returned 401 before and after. VPS testing is pending.
+- **GreenMail polling.** 101 folders and 1,000 synthetic messages. 49 events before downtime, 951 on restart, then zero. Polling in pages of 17 returned 1,000 distinct test subjects, no losses or duplicates. Peak PHP memory was 14 MiB. This local run does not cover seven days or live webhook delivery.
+- **Browser.** Chromium with two isolated sessions on a local PHP server, French at 390 px and English at 320 px. Invalid code rejected, valid code accepted, previous settings session invalidated and new signature saved. Repeat with `python3 tests/Browser/live.py` from the repository root.
+
+### Tag HTTP incident
+
+The [first attempt](https://github.com/charlydsly/estafette-mcp/actions/runs/52088751258/attempts/1) accepted login and returned a cookie. The settings test then saw an empty body and the MCP test saw cURL status zero, with no HTTP response. The [rerun](https://github.com/charlydsly/estafette-mcp/actions/runs/52088751258/attempts/2) passed on the same commit. The tests shared a server on port 8766, cast cURL failures to empty strings and recorded neither transport errors nor server state in CI.
+
+Stopping the server immediately after login reproduces both failures exactly. This explains a possible cascade. The original trigger remains unknown. All 40 runs of the original shared server setup without fault injection passed on PHP 8.2.36 and 8.3.37. The GitHub runners used 8.2.37 and 8.3.38.
+
+With separate servers, ports and files per scenario, the same interruption reports cURL 7 and signal 15 for settings, then MCP passes. No automatic retries. All 24 shuffled runs on PHP 8.2 and 8.3 and four simultaneous suites on PHP 8.4 passed. On recurrence, check method, path, duration, cURL code and process state before rerunning.
+
+### Signature and sender identity
+
+On the public ZIP, two simultaneous forms changed the signature while another process held the lock. An unavailable lock returned HTTP 400 but left the new signature with the old name. The local fix waits for the lock. Write failure tests check HTML and plain text restoration on creation, replacement and removal. This rollback does not cover abrupt process termination between file writes.
+
+**Local follow-up outside the public ZIP** — revisions `98c3cd5` and `c718597`. 232 tests and 1,605 assertions on PHP 8.4 with GreenMail, 191 unit tests on PHP 8.2 and 8.3, six channel tests and Chromium checks across nine widths in both languages with and without JavaScript. The recovery flow also passed on the patched version. Verify the next archive and its GitHub checks before release.
+
 ## 1.0.0-rc.9 · local candidate
 
 Revision `9e4c286` · local ZIP · SHA-256 `f2bd6aae22fbd3bebef80f29c5d28b212b699c679e197574e030132c74b40ad9`.

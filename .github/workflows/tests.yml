@@ -71,6 +71,7 @@ jobs:
       - run: composer install --no-interaction --no-progress
       - run: python3 -m pip install playwright==1.58.0
       - run: CHROMIUM="$(command -v google-chrome)" python3 tests/Browser/check.py
+      - run: CHROMIUM="$(command -v google-chrome)" python3 tests/Browser/live.py
 
   channel:
     runs-on: ubuntu-latest

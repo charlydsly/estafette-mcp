@@ -16,7 +16,7 @@ Sur Mac : `brew install php composer`. Sur un hébergement mutualisé avec accè
 
 ## 1. Installer
 
-Ces commandes installent `main`. Pour tester la RC9, lancez `git switch --detach v1.0.0-rc.9` dans le dépôt cloné avant de lancer Composer.
+Ces commandes installent `main`. Pour tester la RC10, lancez `git switch --detach v1.0.0-rc.10` dans le dépôt cloné avant de lancer Composer.
 
 ```bash
 git clone https://github.com/charlydsly/estafette-mcp.git

@@ -6,7 +6,7 @@ Estafette shows three kinds of pages to people: the installation (`/setup`), the
 
 OAuth consent authorizes a connection. Sending permissions are managed at `/settings#rules`.
 
-**Forgot your Estafette password?** On RC9, create an empty `estafette/storage/recovery-code.txt` in your hosting file manager. Reload `/settings`, reopen the file and enter its code on that page within an hour. The file is deleted on use. Never share this code. Existing agents remain connected.
+**Forgot your Estafette password?** On RC10, create an empty `estafette/storage/recovery-code.txt` in your hosting file manager. Reload `/settings`, reopen the file and enter its code on that page within an hour. The file is deleted on use. Never share this code. Existing agents remain connected.
 
 ## Files
 

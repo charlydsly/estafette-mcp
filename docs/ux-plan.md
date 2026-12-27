@@ -79,7 +79,7 @@ No sessions completed. Split five participants across shared hosting and VPS. Us
 
 ## RC7.1
 
-**Implemented in RC7.1. Field tests planned for RC9.** One confirmation in the conversation. The assistant asks in writing or through a button supported by its interface. No second approval in Estafette.
+**Implemented in RC7.1. Field tests planned for RC10.** One confirmation in the conversation. The assistant asks in writing or through a button supported by its interface. No second approval in Estafette.
 
 ### Setup and settings
 

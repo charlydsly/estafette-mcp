@@ -219,35 +219,67 @@ final class SettingsPage
         if ($errors !== []) {
             return $this->settingsPage($lang, $request, $errors);
         }
-        $path = $this->signaturePath();
-        $normalize = static fn (string $html): string => str_replace("\r\n", "\n", trim($html));
-        if ($path !== null && $normalize($signature) !== $normalize(is_file($path) ? (string) file_get_contents($path) : '')) {
-            if ($signature === '') {
-                if (is_file($path) && !@unlink($path)) {
-                    return $this->settingsPage($lang, $request, ['_general' => 'write_failed']);
-                }
-            } else {
-                if (!is_dir(dirname($path))) {
-                    @mkdir(dirname($path), 0700, true);
-                }
-                if (!PrivateFile::replace($path, $signature)) {
-                    return $this->settingsPage($lang, $request, ['_general' => 'write_failed']);
-                }
-            }
-            // A text version made on the command line would no longer match.
-            $text = preg_replace('/\.html?$/i', '.txt', $path);
-            if ($text !== $path && is_file((string) $text)) {
-                @unlink((string) $text);
-            }
-        }
-
         return $this->write($lang, $request, 'sending', static function (array $c) use ($name, $language, $timezone): array {
             $c['account'] = ['name' => $name] + (is_array($c['account'] ?? null) ? $c['account'] : []);
             $c['language'] = $language;
             $c['timezone'] = $timezone;
 
             return $c;
-        });
+        }, $signature);
+    }
+
+    /** Save both signature formats and the sender details under the same settings lock.
+     * @param array<string, mixed> $config
+     */
+    private function writeSender(array $config, string $signature): bool
+    {
+        $path = $this->signaturePath();
+        if ($path === null) {
+            return ConfigWriter::write($this->configPath, $config);
+        }
+        $old = is_file($path) ? @file_get_contents($path) : null;
+        if ($old === false) {
+            return false;
+        }
+        if (str_replace("\r\n", "\n", $signature) === str_replace("\r\n", "\n", trim($old ?? ''))) {
+            return ConfigWriter::write($this->configPath, $config);
+        }
+
+        // Do not lose a hand-written plain text alternative on a failed save.
+        $text = (string) preg_replace('/\.html?$/i', '.txt', $path);
+        $removeText = $text !== $path && is_file($text);
+        $oldText = $removeText ? @file_get_contents($text) : null;
+        if ($oldText === false || ($removeText && is_link($text)) || ($signature === '' && is_link($path))) {
+            return false;
+        }
+        if (!is_dir(dirname($path))) {
+            @mkdir(dirname($path), 0700, true);
+        }
+        if (!($signature === '' ? @unlink($path) : PrivateFile::replace($path, $signature))) {
+            return false;
+        }
+
+        $saved = false;
+        $removed = false;
+        try {
+            if ($removeText) {
+                $removed = @unlink($text);
+                if (!$removed) {
+                    return false;
+                }
+            }
+            $saved = ConfigWriter::write($this->configPath, $config);
+
+            return $saved;
+        } finally {
+            if (!$saved) {
+                $htmlOk = $old === null ? @unlink($path) : PrivateFile::replace($path, $old);
+                $textOk = !$removed || PrivateFile::replace($text, (string) $oldText);
+                if (!$htmlOk || !$textOk) {
+                    throw new \RuntimeException('Could not restore sender signature after a failed save.');
+                }
+            }
+        }
     }
 
     private function saveMailbox(Lang $lang, Request $request): Response
@@ -493,12 +525,14 @@ final class SettingsPage
     }
 
     /** @param \Closure(array<string, mixed>): array<string, mixed> $change */
-    private function write(Lang $lang, Request $request, string $section, \Closure $change): Response
+    private function write(Lang $lang, Request $request, string $section, \Closure $change, ?string $signature = null): Response
     {
-        $saved = PrivateFile::locked($this->app->storagePath() . '/settings.lock', function () use ($change): bool {
+        $saved = PrivateFile::locked($this->app->storagePath() . '/settings.lock', function () use ($change, $signature): bool {
             $config = Config::load($this->configPath)->all();
 
-            return ConfigWriter::write($this->configPath, $change($config));
+            return $signature === null
+                ? ConfigWriter::write($this->configPath, $change($config))
+                : $this->writeSender($change($config), $signature);
         });
         if (!$saved) {
             return $this->settingsPage($lang, $request, ['_general' => 'write_failed']);
