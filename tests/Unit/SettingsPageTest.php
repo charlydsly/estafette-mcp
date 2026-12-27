@@ -268,6 +268,49 @@ final class SettingsPageTest extends TestCase
         self::assertSame([], $this->app()->config()->get('delivery.allowed_recipients'));
     }
 
+    public function testFailedSettingsLockPreservesTheWholeSenderIdentity(): void
+    {
+        $cookie = $this->login();
+        $storage = $this->dir . '/storage/';
+        file_put_contents($storage . 'signature.html', '<p>Original</p>');
+        file_put_contents($storage . 'signature.txt', 'Original');
+        $form = ['token' => $this->token($cookie), 'action' => 'sending', 'name' => 'New name',
+            'language' => 'fr', 'timezone' => 'UTC', 'signature' => '<p>Replacement</p>'];
+        mkdir($storage . 'settings.lock');
+        self::assertSame(400, $this->request('POST', $form, $cookie)->status);
+        self::assertSame('Camille', $this->app()->config()->name());
+        self::assertSame('<p>Original</p>', file_get_contents($storage . 'signature.html'));
+        self::assertSame('Original', file_get_contents($storage . 'signature.txt'));
+        rmdir($storage . 'settings.lock');
+        self::assertSame(302, $this->request('POST', $form, $cookie)->status);
+        self::assertSame('New name', $this->app()->config()->name());
+        self::assertSame('<p>Replacement</p>', file_get_contents($storage . 'signature.html'));
+        self::assertFileDoesNotExist($storage . 'signature.txt');
+    }
+
+    public function testUnwritableConfigRollsBackSignatureCreationReplacementAndRemoval(): void
+    {
+        $cookie = $this->login();
+        $storage = $this->dir . '/storage/';
+        $form = ['token' => $this->token($cookie), 'action' => 'sending', 'name' => 'Changed',
+            'language' => 'fr', 'timezone' => 'UTC'];
+        chmod($this->configPath, 0400);
+        clearstatcache();
+        if (is_writable($this->configPath)) {
+            self::markTestSkipped('Requires a user subject to file permissions.');
+        }
+        self::assertSame(400, $this->request('POST', $form + ['signature' => 'New'], $cookie)->status);
+        self::assertFileDoesNotExist($storage . 'signature.html');
+        file_put_contents($storage . 'signature.html', '<p>Before</p>');
+        file_put_contents($storage . 'signature.txt', 'Plain');
+        foreach (['<p>New</p>', ''] as $value) {
+            self::assertSame(400, $this->request('POST', $form + ['signature' => $value], $cookie)->status);
+            self::assertSame('Camille', $this->app()->config()->name());
+            self::assertSame('<p>Before</p>', file_get_contents($storage . 'signature.html'));
+            self::assertSame('Plain', file_get_contents($storage . 'signature.txt'));
+        }
+    }
+
     public function testSignatureTestRequiresConfirmationAndCannotBeReplayedOrRedirected(): void
     {
         $cookie = $this->login();
